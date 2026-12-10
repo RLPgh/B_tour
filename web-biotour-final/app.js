@@ -1,0 +1,7581 @@
+/* ==========================================================================
+   BioTour — Controlador de Interfaz (Portal Público, Panel PYME y Admin)
+   ========================================================================== */
+
+(function (global) {
+  'use strict';
+
+  const Store = global.BioTourStore;
+  const SESSION_KEY = 'biotour_session_user_v6';
+
+  function isoOffset(days) {
+    const d = new Date();
+    d.setHours(12, 0, 0, 0);
+    d.setDate(d.getDate() + days);
+    return d.toISOString().slice(0, 10);
+  }
+
+  /* ---------- Diccionario Multilenguaje (ES | EN | PT) ---------- */
+  const I18N = {
+    es: {
+      tagline: '14 comunas · Turismo local y experiencias',
+      heroEyebrow: 'Provincia de Biobío · Cordillera, Ríos y Campo',
+      heroTitle: 'Vive la Provincia de Biobío: hospedajes, experiencias y servicios locales',
+      heroSubtitle:
+        'Explora hospedajes, experiencias y servicios en las 14 comunas de la provincia y reserva directo con el emprendedor.',
+      assistantBtn: '¿No sabes dónde ir? Te orientamos en 3 clics',
+      exploreBtn: 'Explorar destinos',
+      tabAloj: 'Hospedajes',
+      tabExp: 'Experiencias y servicios',
+      lblComuna: 'Comuna',
+      lblFechaIni: 'Fecha ingreso',
+      lblFechaFin: 'Fecha salida',
+      lblHuespedes: 'Huéspedes',
+      lblTipoExp: 'Categoría de experiencia o servicio',
+      lblFecha: 'Fecha',
+      btnBuscar: 'Buscar',
+      portadaTitle: 'Portada Destacada',
+      portadaSub: 'Selección especial de la provincia',
+      destAlojTitle: 'Hospedajes Destacados',
+      destAlojSub: 'Cabañas y refugios cordilleranos',
+      destExpTitle: 'Experiencias y servicios Destacados',
+      destExpSub: 'Tinajas, rafting, gastronomía y paseos por el día',
+      seeMore: 'Ver más →',
+      catHeadingAloj: 'Hospedajes en la Provincia de Biobío',
+      catSubAloj: 'Elige tus fechas y combina unidades disponibles en cada recinto.',
+      catHeadingExp: 'Experiencias y servicios en la Provincia de Biobío',
+      catSubExp: 'Tinajas, rafting, gastronomía y actividades en entornos naturales.',
+      clearFilters: 'Ver todos los destinos',
+      trust1Title: '1. Reserva 50% y 50% al llegar',
+      trust1Desc: 'Abonas el 50% de anticipo al enviar tu comprobante y el 50% restante al llegar al recinto.',
+      trust2Title: '2. Elige unidades a tu medida',
+      trust2Desc: 'Combina cabañas por capacidad y experiencias por horario en un mismo carrito.',
+      trust3Title: '3. Asistencia oficial BioTour',
+      trust3Desc: '¿Tienes dudas antes de reservar? Escribe directo al WhatsApp oficial de BioTour.',
+      btnViewBook: 'Ver detalles y reservar',
+      btnCheckout: 'Reservar / Ir a pagar',
+      btnLogin: 'Iniciar sesión',
+      btnRegisterPyme: 'Registrar mi emprendimiento',
+      footerDesc: 'Plataforma de turismo rural y experiencias de la Provincia de Biobío.',
+      footerCoverage: 'Cobertura en las 14 comunas de la Provincia de Biobío'
+    },
+    en: {
+      tagline: '14 districts · Local tourism & real experiences',
+      heroEyebrow: 'Biobío Province · Andes, Rivers & Countryside',
+      heroTitle: 'Discover cabins, hot tubs & experiences in Biobío',
+      heroSubtitle:
+        'Explore verified stays and day experiences across 14 districts and book with a 50% deposit.',
+      assistantBtn: 'Not sure where to go? Find your match in 3 clicks',
+      exploreBtn: 'Explore destinations',
+      tabAloj: 'Stays',
+      tabExp: 'Experiences & Services',
+      lblComuna: 'District',
+      lblFechaIni: 'Check-in',
+      lblFechaFin: 'Check-out',
+      lblHuespedes: 'Guests',
+      lblTipoExp: 'Experience or service category',
+      lblFecha: 'Date',
+      btnBuscar: 'Search',
+      portadaTitle: 'Featured Cover',
+      portadaSub: '15-day provincial spotlight',
+      destAlojTitle: 'Featured Stays',
+      destAlojSub: 'Cabins and mountain lodges',
+      destExpTitle: 'Featured Experiences & Services',
+      destExpSub: 'Hot tubs, rafting, food & day tours',
+      seeMore: 'See more →',
+      catHeadingAloj: 'Stays across Biobío Province',
+      catSubAloj: 'Select your dates and combine available units at each property.',
+      catHeadingExp: 'Experiences & Services across Biobío Province',
+      catSubExp: 'Hot tubs, rafting and outdoor day activities.',
+      clearFilters: 'View all destinations',
+      trust1Title: '1. Pay 50% now & 50% on arrival',
+      trust1Desc: 'Send your 50% deposit receipt to hold the dates and settle the balance on arrival.',
+      trust2Title: '2. Multi-unit property cart',
+      trust2Desc: 'Combine cabins by capacity and timed experiences in a single cart.',
+      trust3Title: '3. Official BioTour support',
+      trust3Desc: 'Need guidance before booking? Reach out via BioTour official WhatsApp.',
+      btnViewBook: 'View details & book',
+      btnCheckout: 'Book / Go to checkout',
+      btnLogin: 'Sign in',
+      btnRegisterPyme: 'List my business',
+      footerDesc: 'Rural tourism & experiences platform for Biobío Province, Chile.',
+      footerCoverage: 'Coverage across all 14 districts of Biobío Province'
+    },
+    pt: {
+      tagline: '14 comunas · Turismo rural e experiências reais',
+      heroEyebrow: 'Província de Biobío · Cordilheira, Rios e Campo',
+      heroTitle: 'Descubra cabanas, tinajas e experiências no Biobío',
+      heroSubtitle:
+        'Explore hospedagens e passeios diários nas 14 comunas e reserve com sinal de 50%.',
+      assistantBtn: 'Não sabe onde ir? Orientamos você em 3 cliques',
+      exploreBtn: 'Explorar destinos',
+      tabAloj: 'Hospedagens',
+      tabExp: 'Experiências e Serviços',
+      lblComuna: 'Comuna',
+      lblFechaIni: 'Check-in',
+      lblFechaFin: 'Check-out',
+      lblHuespedes: 'Hóspedes',
+      lblTipoExp: 'Categoria de experiência ou serviço',
+      lblFecha: 'Data',
+      btnBuscar: 'Buscar',
+      portadaTitle: 'Capa em Destaque',
+      portadaSub: 'Seleção especial da província',
+      destAlojTitle: 'Hospedagens em Destaque',
+      destAlojSub: 'Cabanas e refúgios na cordilheira',
+      destExpTitle: 'Experiências e Serviços em Destaque',
+      destExpSub: 'Tinajas, rafting, gastronomia e passeios',
+      seeMore: 'Ver mais →',
+      catHeadingAloj: 'Hospedagens na Província de Biobío',
+      catSubAloj: 'Escolha suas datas e combine unidades disponíveis em cada local.',
+      catHeadingExp: 'Experiências e Serviços na Província de Biobío',
+      catSubExp: 'Tinajas, rafting e atividades ao ar livre.',
+      clearFilters: 'Ver todos os destinos',
+      trust1Title: '1. Sinal de 50% e 50% na chegada',
+      trust1Desc: 'Envie o comprovante dos 50% de sinal e pague o restante ao chegar ao local.',
+      trust2Title: '2. Carrinho multi-unidade',
+      trust2Desc: 'Combine cabanas por capacidade e experiências por horário em um só pedido.',
+      trust3Title: '3. Atendimento oficial BioTour',
+      trust3Desc: 'Dúvidas antes de reservar? Fale com o WhatsApp oficial da BioTour.',
+      btnViewBook: 'Ver detalhes e reservar',
+      btnCheckout: 'Reservar / Pagar',
+      btnLogin: 'Entrar',
+      btnRegisterPyme: 'Cadastrar meu negócio',
+      footerDesc: 'Plataforma de turismo rural e experiências da Província de Biobío.',
+      footerCoverage: 'Cobertura nas 14 comunas da Província de Biobío'
+    }
+  };
+
+  function t(key) {
+    const lang = I18N[appState.lang] || I18N.es;
+    return lang[key] || I18N.es[key] || key;
+  }
+
+  function loadSessionUser() {
+    try {
+      const raw = global.sessionStorage && global.sessionStorage.getItem(SESSION_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch (_err) {
+      return null;
+    }
+  }
+
+  function saveSessionUser(user) {
+    try {
+      if (global.sessionStorage) {
+        if (user) {
+          const { password: _omitPassword, ...safeUser } = user;
+          global.sessionStorage.setItem(SESSION_KEY, JSON.stringify(safeUser));
+        } else {
+          global.sessionStorage.removeItem(SESSION_KEY);
+        }
+      }
+    } catch (_err) {}
+  }
+
+  const appState = {
+    lang: 'es',
+    currentUser: loadSessionUser(),
+    pendingAuthRedirect: null,
+    authModalTab: 'login',
+    authPromptNote: '',
+    activeRole: 'cliente',
+    empId: 'emp-huicaleifu',
+    empTab: 'calendario',
+    empResFilter: 'pendientes',
+    empResSearch: '',
+    adminTab: 'hoy',
+    adminSubTab: {
+      catalogo: 'moderacion',
+      ventas: 'movimientos',
+      red: 'afiliaciones'
+    },
+    calYear: new Date().getFullYear(),
+    calMonth: new Date().getMonth(),
+    calUnitId: 'all',
+    calSlot: 'Día completo',
+    calViewMode: 'mes',
+    calShowHorariosEditor: false,
+    calSelectedDate: isoOffset(0),
+    calAgendaFilter: 'todos',
+    calBlockDate: isoOffset(2),
+    empMediaSection: 'alojamiento',
+    empShowRuleBuilder: false,
+    empRailMobileOpen: false,
+    filters: {
+      modalidad: 'alojamiento',
+      comuna: 'Todas',
+      categoria: 'Todas',
+      tipoEvento: 'Todos',
+      personas: 0,
+      presupuestoMax: 0,
+      accesibilidad: 'Ninguna',
+      fechaInicio: isoOffset(3),
+      fechaFin: isoOffset(5),
+      fechaDia: isoOffset(3),
+      fromAssistant: false
+    },
+    assistant: {
+      step: 1,
+      categoria: 'Todas',
+      presupuestoMax: 0,
+      accesibilidad: 'Ninguna'
+    },
+    booking: {
+      fichaId: null,
+      step: 1,
+      fechaInicio: '',
+      fechaFin: '',
+      cartItems: [],
+      unitSlotDraft: {},
+      unitPaxDraft: {},
+      cuponCodigo: '',
+      cuponResult: null,
+      clienteNombre: '',
+      clienteEmail: '',
+      clienteTelefono: '',
+      notas: '',
+      aceptoTerminos: false,
+      expiraTransferenciaEn: null,
+      createdReserva: null
+    },
+    galleryModal: {
+      fichaId: null,
+      section: 'todas',
+      index: 0
+    },
+    directContact: {
+      fichaId: null,
+      canal: 'WhatsApp',
+      result: null
+    },
+    wizard: {
+      step: 1,
+      servicios: ['alojamiento'],
+      metodosFechas: ['cuaderno'],
+      tarifaBaja: 75000,
+      tarifaDiaPersona: 22000,
+      reglasPrecio: [],
+      showRuleBuilder: false
+    },
+    adminFilters: {
+      modHistoryFilter: 'todos',
+      movEmpFilter: 'Todos',
+      dirComuna: 'Todas',
+      dirEmp: 'Todos',
+      dirCanal: 'Todos',
+      auditQuery: ''
+    }
+  };
+
+  let checkoutTimerHandle = null;
+  function stopCheckoutTimer() {
+    if (checkoutTimerHandle) {
+      clearInterval(checkoutTimerHandle);
+      checkoutTimerHandle = null;
+    }
+  }
+
+  /* ---------- Guardia de carrusel y vista previa de video ---------- */
+  const cardCarouselIndexMap = new Map();
+  let activePreviewVideo = null;
+  let activePreviewWrap = null;
+  let hoverPreviewTimer = null;
+
+  function stopActivePreviewVideo() {
+    if (hoverPreviewTimer) {
+      clearTimeout(hoverPreviewTimer);
+      hoverPreviewTimer = null;
+    }
+    if (activePreviewVideo) {
+      try {
+        activePreviewVideo.pause();
+        activePreviewVideo.currentTime = 0;
+      } catch (_err) {}
+      activePreviewVideo = null;
+    }
+    if (activePreviewWrap) {
+      activePreviewWrap.classList.remove('active');
+      activePreviewWrap = null;
+    }
+  }
+
+  /* ---------- Utilidades UI ---------- */
+  function escapeHtml(str) {
+    return String(str == null ? '' : str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function formatCLP(amount) {
+    const val = Math.round(Number(amount) || 0);
+    return (val < 0 ? '-$' : '$') + Math.abs(val).toLocaleString('es-CL');
+  }
+
+  function formatDateLabel(iso) {
+    if (!iso) return '—';
+    const d = new Date(iso.length === 10 ? iso + 'T12:00:00' : iso);
+    if (isNaN(d.getTime())) return iso;
+    return d.toLocaleDateString('es-CL', { day: '2-digit', month: 'short', year: 'numeric' });
+  }
+
+  function formatDateTime(iso) {
+    if (!iso) return '—';
+    const raw = String(iso);
+    const d = new Date(raw.length === 10 ? raw + 'T12:00:00' : raw);
+    if (isNaN(d.getTime())) return raw;
+    return d.toLocaleString('es-CL', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  }
+
+  function formatCompactDateRange(startIso, endIso) {
+    if (!startIso) return '—';
+    if (!endIso || startIso === endIso) return formatDateLabel(startIso);
+    const d1 = new Date(startIso.length === 10 ? startIso + 'T12:00:00' : startIso);
+    const d2 = new Date(endIso.length === 10 ? endIso + 'T12:00:00' : endIso);
+    if (isNaN(d1.getTime()) || isNaN(d2.getTime())) return `${formatDateLabel(startIso)} – ${formatDateLabel(endIso)}`;
+    const day1 = d1.getDate();
+    const day2 = d2.getDate();
+    const month1 = d1.toLocaleDateString('es-CL', { month: 'short' }).replace(/\.$/, '');
+    const month2 = d2.toLocaleDateString('es-CL', { month: 'short' }).replace(/\.$/, '');
+    if (d1.getFullYear() === d2.getFullYear() && d1.getMonth() === d2.getMonth()) {
+      return `${day1}–${day2} ${month2} ${d2.getFullYear()}`;
+    }
+    if (d1.getFullYear() === d2.getFullYear()) {
+      return `${day1} ${month1} – ${day2} ${month2} ${d2.getFullYear()}`;
+    }
+    return `${day1} ${month1} ${d1.getFullYear()} – ${day2} ${month2} ${d2.getFullYear()}`;
+  }
+
+  function sanitizePhoneForWhatsApp(phone) {
+    return String(phone || '').replace(/[^\d]/g, '');
+  }
+
+  function copyToClipboard(text, successMsg = 'Copiado al portapapeles.') {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard
+        .writeText(text)
+        .then(() => showToast(successMsg))
+        .catch(() => fallbackCopy(text, successMsg));
+    } else {
+      fallbackCopy(text, successMsg);
+    }
+  }
+
+  function fallbackCopy(text, successMsg) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      document.execCommand('copy');
+      showToast(successMsg);
+    } catch (_err) {
+      showToast('No fue posible copiar automáticamente.', true);
+    }
+    ta.remove();
+  }
+
+  function showToast(message, isError = false) {
+    const container = document.getElementById('toast-container');
+    if (!container) return;
+    const el = document.createElement('div');
+    el.className = 'toast' + (isError ? ' error' : '');
+    el.textContent = message;
+    container.appendChild(el);
+    setTimeout(() => {
+      el.remove();
+    }, 4400);
+  }
+
+  function openModal(id) {
+    const el = document.getElementById(id);
+    if (el) el.classList.add('open');
+  }
+
+  function closeModal(id) {
+    const el = document.getElementById(id);
+    if (el) {
+      el.querySelectorAll('video').forEach((v) => {
+        try {
+          v.pause();
+        } catch (_err) {}
+      });
+      el.classList.remove('open');
+    }
+  }
+
+  async function hydrateIdbMedia(rootEl) {
+    const scope = rootEl || document;
+    const nodes = scope.querySelectorAll('[data-idb-key]');
+    for (const node of nodes) {
+      const key = node.getAttribute('data-idb-key');
+      if (!key) continue;
+      const url = await Store.getMediaBlobUrl(key);
+      if (url) {
+        if (node.tagName === 'VIDEO' || node.tagName === 'IMG') {
+          node.src = url;
+        } else if (node.tagName === 'A') {
+          node.href = url;
+        }
+      }
+    }
+  }
+
+  async function openFilePreview(title, fileMeta) {
+    const titleEl = document.getElementById('preview-title');
+    const bodyEl = document.getElementById('preview-body');
+    titleEl.textContent = title || 'Vista de archivo';
+
+    let resolvedUrl = null;
+    if (fileMeta && fileMeta.blobKey) {
+      resolvedUrl = await Store.getMediaBlobUrl(fileMeta.blobKey);
+    } else if (fileMeta && (fileMeta.previewUrl || fileMeta.src)) {
+      resolvedUrl = fileMeta.previewUrl || fileMeta.src;
+    }
+
+    if (!resolvedUrl) {
+      bodyEl.innerHTML = `<div class="notice notice-warn">No se encontró el archivo en el almacenamiento local.</div>`;
+      openModal('modal-preview');
+      return;
+    }
+
+    const mime = (fileMeta && fileMeta.mimeType) || '';
+    const isVideo = mime.startsWith('video/') || (fileMeta && fileMeta.tipo === 'video');
+    const fileName = (fileMeta && (fileMeta.fileName || fileMeta.titulo)) || 'archivo';
+    const safeUrl = typeof resolvedUrl === 'string' && /^(blob:|\/|\.\/assets\/|https:\/\/)/i.test(resolvedUrl) ? resolvedUrl : '';
+    bodyEl.textContent = '';
+    if (!safeUrl) {
+      const errP = document.createElement('p');
+      errP.className = 'field-hint';
+      errP.textContent = 'URL de archivo bloqueada por política de seguridad.';
+      bodyEl.appendChild(errP);
+      openModal('modal-preview');
+      return;
+    }
+
+    const labelP = document.createElement('p');
+    labelP.style.marginTop = '0';
+    const strongEl = document.createElement('strong');
+    strongEl.textContent = isVideo ? 'Video: ' : mime === 'application/pdf' ? 'Archivo PDF: ' : 'Archivo: ';
+    labelP.appendChild(strongEl);
+    labelP.appendChild(document.createTextNode(fileName));
+    bodyEl.appendChild(labelP);
+
+    if (isVideo) {
+      const vid = document.createElement('video');
+      vid.controls = true;
+      vid.autoplay = true;
+      vid.style.cssText = 'width:100%; max-height:460px; border-radius:10px; background:#000;';
+      vid.src = safeUrl;
+      bodyEl.appendChild(vid);
+    } else if (mime === 'application/pdf') {
+      const iframe = document.createElement('iframe');
+      iframe.src = safeUrl;
+      iframe.title = fileName;
+      iframe.setAttribute('sandbox', 'allow-downloads');
+      iframe.style.cssText = 'width:100%; height:440px; border:1px solid var(--borde); border-radius:10px;';
+      bodyEl.appendChild(iframe);
+      const wrap = document.createElement('div');
+      wrap.style.marginTop = '12px';
+      const link = document.createElement('a');
+      link.href = safeUrl;
+      link.download = fileName;
+      link.className = 'btn btn-forest btn-sm';
+      link.textContent = 'Descargar PDF';
+      wrap.appendChild(link);
+      bodyEl.appendChild(wrap);
+    } else {
+      const img = document.createElement('img');
+      img.src = safeUrl;
+      img.alt = fileName;
+      img.style.cssText = 'width:100%; max-height:520px; object-fit:contain; border-radius:10px; border:1px solid var(--borde); background:#141908;';
+      bodyEl.appendChild(img);
+    }
+    openModal('modal-preview');
+  }
+
+  /* ========================================================================
+     MOTOR DE GUÍA INTERACTIVA PASO A PASO (TourEngine)
+     ======================================================================== */
+  const TOURS = {
+    cliente: [
+      {
+        selector: '[data-tour="client-search"]',
+        title: '1. Busca Hospedajes o Experiencias',
+        desc: 'Alterna entre Hospedajes y Experiencias y servicios en las 14 comunas del Biobío, filtrando por fecha y disponibilidad real.'
+      },
+      {
+        selector: '[data-tour="client-portada"]',
+        title: '2. Portada Destacada y Secciones',
+        desc: 'Explora la Portada Destacada de 15 días y los bloques separados de Hospedajes Destacados y Experiencias y servicios Destacados.'
+      },
+      {
+        selector: '[data-tour="client-assistant"]',
+        title: '3. Orientación rápida en 3 clics',
+        desc: 'Responde 3 preguntas simples (experiencia, presupuesto y accesibilidad física) para recibir recomendaciones precisas.'
+      },
+      {
+        selector: '[data-tour="client-catalog"]',
+        title: '4. Multi-unidad, Carrito y Pago 50/50',
+        desc: 'En cada ficha puedes combinar múltiples cabañas o bloques horarios en el Carrito del Emprendimiento, iniciar sesión y abonar el 50% (Voucher 1) dentro de 15 minutos.'
+      },
+      {
+        selector: '[data-tour="client-trust"]',
+        title: '5. Asistencia oficial BioTour',
+        desc: 'Si necesitas resolver dudas antes de reservar, las consultas se canalizan al WhatsApp oficial de BioTour.'
+      },
+      {
+        selector: '[data-tour="notif-preview"]',
+        title: '6. Correos y avisos automáticos',
+        desc: 'Revisa los avisos de confirmación 50/50, validación de fotos en 24 h, alertas de reseñas y solicitudes de afiliación.'
+      }
+    ],
+    emprendedor: [
+      {
+        selector: '[data-tour="emp-wizard"]',
+        title: '1. Personaliza tu panel en 3 pasos',
+        desc: 'Configura si ofreces hospedajes o experiencias, sincronización de agenda (según tu plan) y reglas de tarifa.'
+      },
+      {
+        selector: '[data-tour="emp-today"]',
+        title: '2. Panel lateral "Hoy" y Acciones Rápidas',
+        desc: 'Visualiza pendientes por aprobar, llegadas y salidas de hoy, y registra reservas por teléfono o cierra un día completo.'
+      },
+      {
+        empTab: 'calendario',
+        selector: '[data-tour="emp-calendar"]',
+        title: '3. Calendario 1-Toque y Agenda del Día',
+        desc: 'Gestiona reservas por día y bloque horario. Incluye sincronización bidireccional con Google Calendar desde Plan 1 — Presencia Digital.'
+      },
+      {
+        empTab: 'reservas',
+        selector: '[data-tour="emp-reservas"]',
+        title: '4. Reservas 50/50 (Voucher 1 y Voucher 2)',
+        desc: 'Aprueba el comprobante del 50% anticipo (Voucher 1) para confirmar la fecha y registra el 50% restante (Voucher 2) al llegar el huésped.'
+      },
+      {
+        empTab: 'oferta',
+        selector: '[data-tour="emp-ficha"]',
+        title: '5. Mi Oferta: Hospedajes, Experiencias y Servicios',
+        desc: 'Activa si ofreces hospedaje o experiencias, define tu regla de anticipo (50% o 100%) y agrega cabañas, habitaciones, sitios o turnos.'
+      },
+      {
+        empTab: 'suscripcion',
+        selector: '[data-tour="emp-cupones-sub"]',
+        title: '6. Plan, Cupones y Estadísticas',
+        desc: 'Revisa los beneficios de tu plan actual, solicita portada destacada, gestiona tus cupones de Hospedaje y consulta tus estadísticas de clics.'
+      }
+    ],
+    admin: [
+      {
+        adminTab: 'hoy',
+        selector: '[data-tour="admin-hoy"]',
+        title: '1. Hoy: Ingresos, Cobertura y Urgencias',
+        desc: 'Controla en 1 mirada el ingreso total BioTour (suscripciones + Portada 15d), conversión global, comunas activas y entra directo a cada bandeja operativa.'
+      },
+      {
+        adminTab: 'catalogo',
+        adminSubTab: 'moderacion',
+        selector: '[data-tour="admin-moderacion"]',
+        title: '2. Catálogo, Moderación 24 h y 14 Comunas',
+        desc: 'Aprueba, rechaza o elimina fotos dentro del plazo de 24 horas, publica o pausa fichas y revisa la cobertura territorial.'
+      },
+      {
+        adminTab: 'ventas',
+        adminSubTab: 'movimientos',
+        selector: '[data-tour="admin-movimientos"]',
+        title: '3. Ventas, Conversión y WhatsApp BioTour',
+        desc: 'Mide ventas por PYME, porcentaje de clics convertidos en reserva, consultas al WhatsApp oficial y genera reportes mensuales.'
+      },
+      {
+        adminTab: 'planes',
+        selector: '[data-tour="admin-planes"]',
+        title: '4. 3 Planes Preliminares y Portada 15 días',
+        desc: 'Edita en vivo nombres, precios y capacidades de los planes, aprueba pagos, activa Portada 15 días y gestiona contenido mensual.'
+      },
+      {
+        adminTab: 'red',
+        adminSubTab: 'afiliaciones',
+        selector: '[data-tour="admin-afiliaciones"]',
+        title: '5. Red, Reseñas, Lista Negra y Cupones',
+        desc: 'Gestiona afiliaciones (auto-registro y adulto mayor con Deshacer), controla alertas de 1★, Lista Negra reversible y cupones.'
+      }
+    ]
+  };
+
+  const TourEngine = {
+    active: false,
+    role: 'cliente',
+    index: 0,
+    currentSelector: null,
+    _rafPending: false,
+
+    async start(role) {
+      const targetRole = role || appState.activeRole || 'cliente';
+      this.role = targetRole;
+      this.index = 0;
+      this.active = true;
+      if (appState.activeRole !== targetRole) {
+        await switchRole(targetRole);
+      }
+      await this.showCurrentStep();
+    },
+
+    stop() {
+      this.active = false;
+      this.currentSelector = null;
+      const layer = document.getElementById('tour-layer');
+      if (layer) layer.hidden = true;
+    },
+
+    async next() {
+      const steps = TOURS[this.role] || [];
+      if (this.index + 1 >= steps.length) {
+        this.stop();
+        showToast('Guía interactiva completada.');
+        return;
+      }
+      this.index += 1;
+      await this.showCurrentStep();
+    },
+
+    async prev() {
+      if (this.index <= 0) return;
+      this.index -= 1;
+      await this.showCurrentStep();
+    },
+
+    reposition() {
+      if (!this.active || !this.currentSelector || this._rafPending) return;
+      this._rafPending = true;
+      global.requestAnimationFrame(() => {
+        this._rafPending = false;
+        if (!this.active || !this.currentSelector) return;
+        const target = document.querySelector(this.currentSelector);
+        this.positionOverlay(target);
+      });
+    },
+
+    async showCurrentStep() {
+      const steps = TOURS[this.role] || [];
+      const step = steps[this.index];
+      if (!step) {
+        this.stop();
+        return;
+      }
+
+      if (this.role === 'emprendedor' && step.empTab && appState.empTab !== step.empTab) {
+        appState.empTab = step.empTab;
+        await renderEmprendedorPanel();
+      } else if (this.role === 'admin' && step.adminTab) {
+        const needsTab = appState.adminTab !== step.adminTab;
+        const needsSub = step.adminSubTab && appState.adminSubTab[step.adminTab] !== step.adminSubTab;
+        if (needsTab || needsSub) {
+          appState.adminTab = step.adminTab;
+          if (step.adminSubTab) appState.adminSubTab[step.adminTab] = step.adminSubTab;
+          await renderAdminPanel();
+        }
+      }
+
+      this.currentSelector = step.selector;
+      const layer = document.getElementById('tour-layer');
+      layer.hidden = false;
+      document.getElementById('tour-step-counter').textContent = `Paso ${this.index + 1} de ${steps.length}`;
+      document.getElementById('tour-step-title').textContent = step.title;
+      document.getElementById('tour-step-desc').textContent = step.desc;
+
+      const prevBtn = document.getElementById('tour-btn-prev');
+      const nextBtn = document.getElementById('tour-btn-next');
+      prevBtn.style.display = this.index === 0 ? 'none' : 'inline-flex';
+      nextBtn.textContent = this.index === steps.length - 1 ? 'Finalizar' : 'Siguiente';
+
+      const target = document.querySelector(step.selector);
+      if (target) {
+        target.scrollIntoView({ behavior: 'auto', block: 'center' });
+        global.requestAnimationFrame(() => {
+          this.positionOverlay(target);
+          setTimeout(() => this.reposition(), 80);
+        });
+      } else {
+        this.positionOverlay(null);
+      }
+    },
+
+    positionOverlay(target) {
+      if (!this.active) return;
+      const spotlight = document.getElementById('tour-spotlight');
+      const popover = document.getElementById('tour-popover');
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+
+      if (!target) {
+        spotlight.style.top = '50%';
+        spotlight.style.left = '50%';
+        spotlight.style.width = '0px';
+        spotlight.style.height = '0px';
+        popover.style.top = '20%';
+        popover.style.left = `${Math.max(12, (vw - popover.offsetWidth) / 2)}px`;
+        return;
+      }
+
+      const rect = target.getBoundingClientRect();
+      const pad = 6;
+      const visTop = Math.max(8, rect.top - pad);
+      const visBottom = Math.min(vh - 8, rect.bottom + pad);
+      const visLeft = Math.max(8, rect.left - pad);
+      const visRight = Math.min(vw - 8, rect.right + pad);
+      const width = Math.max(40, visRight - visLeft);
+      const height = Math.max(40, visBottom - visTop);
+
+      spotlight.style.top = `${visTop}px`;
+      spotlight.style.left = `${visLeft}px`;
+      spotlight.style.width = `${width}px`;
+      spotlight.style.height = `${height}px`;
+
+      const popW = Math.min(390, vw - 24);
+      const popH = popover.offsetHeight || 210;
+      let popLeft = visLeft;
+      if (popLeft + popW > vw - 12) popLeft = vw - popW - 12;
+      popLeft = Math.max(12, popLeft);
+
+      let popTop = visBottom + 14;
+      if (popTop + popH > vh - 12) {
+        const aboveTop = visTop - popH - 14;
+        if (aboveTop >= 12) {
+          popTop = aboveTop;
+        } else {
+          popTop = Math.max(12, vh - popH - 16);
+          popLeft = Math.max(12, vw - popW - 16);
+        }
+      }
+
+      popover.style.top = `${popTop}px`;
+      popover.style.left = `${popLeft}px`;
+    }
+  };
+
+  /* ========================================================================
+     HEADER AUTH, IDIOMA Y NOTIFICACIONES
+     ======================================================================== */
+  function renderHeaderAuthCluster() {
+    const el = document.getElementById('header-auth-cluster');
+    if (!el) return;
+    const u = appState.currentUser;
+    if (!u) {
+      el.innerHTML = `
+        <button type="button" class="btn-header-ghost" id="btn-header-self-affiliate">${escapeHtml(t('btnRegisterPyme'))}</button>
+        <button type="button" class="btn-header-accent" id="btn-header-login">${escapeHtml(t('btnLogin'))}</button>
+      `;
+      document.getElementById('btn-header-login').addEventListener('click', () => openAuthModal('login', ''));
+      document.getElementById('btn-header-self-affiliate').addEventListener('click', () => openAuthModal('register_pyme', ''));
+    } else {
+      const roleLabel = u.rol === 'admin' ? 'Admin' : u.rol === 'emprendedor' ? 'PYME' : 'Viajero';
+      el.innerHTML = `
+        <span class="header-user-pill">${escapeHtml(u.nombre)} · ${roleLabel}</span>
+        ${u.rol === 'viajero' ? `<button type="button" class="btn-header-ghost" id="btn-header-my-bookings">Mis reservas</button>` : ''}
+        <button type="button" class="btn-header-ghost" id="btn-header-logout">Cerrar sesión</button>
+      `;
+      const myBtn = document.getElementById('btn-header-my-bookings');
+      if (myBtn) myBtn.addEventListener('click', openMisReservasModal);
+      document.getElementById('btn-header-logout').addEventListener('click', () => {
+        appState.currentUser = null;
+        appState.pendingAuthRedirect = null;
+        saveSessionUser(null);
+        renderHeaderAuthCluster();
+        showToast('Sesión cerrada.');
+        if (document.getElementById('view-ficha-detalle').classList.contains('active')) {
+          renderFichaDetailView();
+        }
+      });
+    }
+  }
+
+  function applyLanguageTranslations() {
+    document.documentElement.lang = appState.lang === 'en' ? 'en' : appState.lang === 'pt' ? 'pt-BR' : 'es-CL';
+    document.querySelectorAll('.lang-btn').forEach((b) => {
+      b.classList.toggle('active', b.getAttribute('data-lang') === appState.lang);
+    });
+
+    const setTxt = (id, key) => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = t(key);
+    };
+    setTxt('header-tagline', 'tagline');
+    setTxt('hero-eyebrow-text', 'heroEyebrow');
+    setTxt('hero-title', 'heroTitle');
+    setTxt('hero-subtitle', 'heroSubtitle');
+    setTxt('btn-open-assistant', 'assistantBtn');
+    setTxt('btn-hero-explore', 'exploreBtn');
+    setTxt('tab-search-aloj', 'tabAloj');
+    setTxt('tab-search-exp', 'tabExp');
+    setTxt('lbl-comuna-aloj', 'lblComuna');
+    setTxt('lbl-fecha-inicio', 'lblFechaIni');
+    setTxt('lbl-fecha-fin', 'lblFechaFin');
+    setTxt('lbl-huespedes', 'lblHuespedes');
+    setTxt('lbl-comuna-exp', 'lblComuna');
+    setTxt('lbl-tipo-exp', 'lblTipoExp');
+    setTxt('lbl-fecha-exp', 'lblFecha');
+    setTxt('btn-search-aloj', 'btnBuscar');
+    setTxt('btn-search-exp', 'btnBuscar');
+    setTxt('heading-portada', 'portadaTitle');
+    setTxt('sub-portada', 'portadaSub');
+    setTxt('heading-dest-aloj', 'destAlojTitle');
+    setTxt('sub-dest-aloj', 'destAlojSub');
+    setTxt('heading-dest-exp', 'destExpTitle');
+    setTxt('sub-dest-exp', 'destExpSub');
+    setTxt('btn-ver-mas-aloj', 'seeMore');
+    setTxt('btn-ver-mas-exp', 'seeMore');
+    setTxt('btn-clear-filters', 'clearFilters');
+    setTxt('trust-1-title', 'trust1Title');
+    setTxt('trust-1-desc', 'trust1Desc');
+    setTxt('trust-2-title', 'trust2Title');
+    setTxt('trust-2-desc', 'trust2Desc');
+    setTxt('trust-3-title', 'trust3Title');
+    setTxt('trust-3-desc', 'trust3Desc');
+    setTxt('footer-desc', 'footerDesc');
+    setTxt('footer-coverage-title', 'footerCoverage');
+    setTxt('btn-footer-affiliate', 'btnRegisterPyme');
+
+    renderHeaderAuthCluster();
+  }
+
+  async function refreshNotificationBadge() {
+    const [notifs, mediaAll, alerts, afiliaciones] = await Promise.all([
+      Store.getNotifications(),
+      Store.getAllMedia(),
+      Store.getSustainedOneStarAlerts(),
+      Store.getAffiliations()
+    ]);
+    const unreadNotifs = notifs.filter((n) => !n.leida).length;
+    const pendingMedia = mediaAll.filter((m) => m.estado === 'pendiente').length;
+    const pendingAfi = afiliaciones.filter((a) => a.estado === 'En revisión').length;
+    const total = Math.max(unreadNotifs, pendingMedia + alerts.length + pendingAfi);
+    const badge = document.getElementById('notif-unread-badge');
+    if (badge) {
+      badge.textContent = String(total);
+      badge.style.display = total > 0 ? 'inline-flex' : 'none';
+    }
+  }
+
+  /* ========================================================================
+     MODAL AUTH (LOGIN + REGISTRO VIAJERO + AUTO-REGISTRO EMPRENDEDOR)
+     ======================================================================== */
+  function openAuthModal(initialTab = 'login', promptNote = '') {
+    appState.authModalTab = initialTab || 'login';
+    appState.authPromptNote = promptNote || '';
+    renderAuthModal();
+    openModal('modal-auth');
+  }
+
+  async function completeLoginSuccess(user) {
+    appState.currentUser = user;
+    saveSessionUser(user);
+    closeModal('modal-auth');
+    renderHeaderAuthCluster();
+    showToast(`Bienvenido/a, ${user.nombre}.`);
+
+    if (user.rol === 'emprendedor') {
+      appState.pendingAuthRedirect = null;
+      if (user.emprendedorId) appState.empId = user.emprendedorId;
+      await switchRole('emprendedor');
+      return;
+    }
+    if (user.rol === 'admin') {
+      appState.pendingAuthRedirect = null;
+      await switchRole('admin');
+      return;
+    }
+
+    // Viajero: verificar redirect-back exacto con carrito intacto (S4)
+    if (appState.pendingAuthRedirect && appState.pendingAuthRedirect.fichaId) {
+      const redir = appState.pendingAuthRedirect;
+      appState.pendingAuthRedirect = null;
+      appState.booking = {
+        ...redir.bookingDraft,
+        step: 2,
+        clienteNombre: redir.bookingDraft.clienteNombre || user.nombre || '',
+        clienteEmail: redir.bookingDraft.clienteEmail || user.email || '',
+        clienteTelefono: redir.bookingDraft.clienteTelefono || user.telefono || '',
+        expiraTransferenciaEn: Date.now() + Store.TRANSFER_HOLD_MINUTES * 60 * 1000
+      };
+      document.querySelectorAll('.role-view').forEach((v) => v.classList.remove('active'));
+      document.getElementById('view-ficha-detalle').classList.add('active');
+      await renderFichaDetailView();
+      const stickyEl = document.getElementById('sticky-booking-card');
+      if (stickyEl) stickyEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      showToast('Sesión iniciada: retomamos tu reserva con tu carrito intacto.');
+      return;
+    }
+
+    if (document.getElementById('view-ficha-detalle').classList.contains('active')) {
+      await renderFichaDetailView();
+    }
+  }
+
+  async function renderAuthModal() {
+    const body = document.getElementById('auth-modal-body');
+    const plans = await Store.getPlans();
+    const tab = appState.authModalTab || 'login';
+
+    const brandHead = `
+      <div class="auth-brand-head">
+        <img src="./assets/logo-negro.png" alt="BioTour">
+        <h3>${tab === 'login' ? 'Bienvenido de vuelta' : tab === 'register_traveler' ? 'Crea tu cuenta de Viajero' : 'Registra tu emprendimiento'}</h3>
+        <p>${
+          tab === 'login'
+            ? 'Accede a tus reservas, comprobantes y panel BioTour.'
+            : tab === 'register_traveler'
+            ? 'Guarda tus reservas y recibe confirmaciones directas.'
+            : 'Publica tus hospedajes, experiencias y servicios en las 14 comunas.'
+        }</p>
+      </div>
+    `;
+
+    const tabsHtml = `
+      ${brandHead}
+      ${appState.authPromptNote ? `<div class="notice notice-warn">${escapeHtml(appState.authPromptNote)}</div>` : ''}
+      ${
+        tab === 'register_pyme'
+          ? `<div style="margin-bottom:14px;"><button type="button" class="btn btn-outline btn-xs" data-auth-tab="login">&larr; Volver a Iniciar sesión</button></div>`
+          : `<div class="auth-tabs-bar" role="tablist">
+              <button type="button" class="auth-tab-btn ${tab === 'login' ? 'active' : ''}" data-auth-tab="login">Iniciar sesión</button>
+              <button type="button" class="auth-tab-btn ${tab === 'register_traveler' ? 'active' : ''}" data-auth-tab="register_traveler">Crear cuenta</button>
+            </div>`
+      }
+    `;
+
+    if (tab === 'login') {
+      body.innerHTML = `
+        ${tabsHtml}
+        <form id="form-auth-login">
+          <div class="field">
+            <label for="auth-email">Correo electrónico *</label>
+            <input type="email" id="auth-email" required placeholder="tu@correo.cl" autocomplete="email">
+          </div>
+          <div class="field">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <label for="auth-pass" style="margin-bottom:0;">Contraseña *</label>
+              <button type="button" class="link-btn" id="btn-auth-forgot" style="font-size:0.82rem;">¿Olvidaste tu contraseña?</button>
+            </div>
+            <input type="password" id="auth-pass" required placeholder="Ingresa tu contraseña" autocomplete="current-password" style="margin-top:6px;">
+          </div>
+          <button type="submit" class="btn btn-forest btn-block" style="margin-top:6px;">Ingresar a BioTour</button>
+        </form>
+        <div class="auth-footer-switch">
+          ¿Ofreces hospedajes o experiencias en el Biobío?
+          <button type="button" class="link-btn" data-auth-tab="register_pyme" style="margin-left:4px;">Registra tu emprendimiento &rarr;</button>
+        </div>
+      `;
+
+      const forgotBtn = document.getElementById('btn-auth-forgot');
+      if (forgotBtn) {
+        forgotBtn.addEventListener('click', () => showToast('Te enviaremos un enlace de recuperación a tu correo registrado.'));
+      }
+
+      document.getElementById('form-auth-login').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        try {
+          const user = await Store.loginUser(
+            document.getElementById('auth-email').value,
+            document.getElementById('auth-pass').value
+          );
+          await completeLoginSuccess(user);
+        } catch (err) {
+          showToast(err.message, true);
+        }
+      });
+    } else if (tab === 'register_traveler') {
+      body.innerHTML = `
+        ${tabsHtml}
+        <form id="form-auth-reg-traveler">
+          <div class="field">
+            <label for="reg-t-nombre">Nombre completo *</label>
+            <input type="text" id="reg-t-nombre" required placeholder="Ej: Camila Herrera">
+          </div>
+          <div class="form-grid-2">
+            <div class="field">
+              <label for="reg-t-email">Correo electrónico *</label>
+              <input type="email" id="reg-t-email" required placeholder="camila@correo.cl">
+            </div>
+            <div class="field">
+              <label for="reg-t-fono">Teléfono / WhatsApp *</label>
+              <input type="tel" id="reg-t-fono" required placeholder="+56 9 1234 5678">
+            </div>
+          </div>
+          <div class="field">
+            <label for="reg-t-pass">Contraseña *</label>
+            <input type="password" id="reg-t-pass" required minlength="3" placeholder="Mínimo 3 caracteres">
+          </div>
+          <button type="submit" class="btn btn-primary btn-block">Crear cuenta y continuar</button>
+        </form>
+      `;
+      document.getElementById('form-auth-reg-traveler').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        try {
+          const user = await Store.registerTraveler({
+            nombre: document.getElementById('reg-t-nombre').value,
+            email: document.getElementById('reg-t-email').value,
+            telefono: document.getElementById('reg-t-fono').value,
+            password: document.getElementById('reg-t-pass').value
+          });
+          await completeLoginSuccess(user);
+        } catch (err) {
+          showToast(err.message, true);
+        }
+      });
+    } else {
+      body.innerHTML = `
+        ${tabsHtml}
+        <p class="field-hint" style="margin-top:0;">
+          Envía tu solicitud sin necesidad de RUT de empresa (aceptamos <strong>RUT personal</strong>). Tu cuenta quedará <strong>En revisión</strong> para confirmación vía teléfono o panel por BioTour.
+        </p>
+        <form id="form-self-affiliation">
+          <div class="form-grid-2">
+            <div class="field">
+              <label for="afi-nombre">Nombre del emprendimiento *</label>
+              <input type="text" id="afi-nombre" required placeholder="Ej: Cabañas Salto del Laja">
+            </div>
+            <div class="field">
+              <label for="afi-titular">Titular / Anfitrión *</label>
+              <input type="text" id="afi-titular" required placeholder="Ej: Segundo Ortiz">
+            </div>
+          </div>
+          <div class="form-grid-2">
+            <div class="field">
+              <label for="afi-rut-tipo">Tipo de RUT *</label>
+              <select id="afi-rut-tipo">
+                <option value="personal">RUT personal (Persona natural)</option>
+                <option value="empresa">RUT empresa</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="afi-rut">RUT *</label>
+              <input type="text" id="afi-rut" required placeholder="Ej: 12.345.678-9">
+            </div>
+          </div>
+          <div class="form-grid-2">
+            <div class="field">
+              <label for="afi-comuna">Comuna *</label>
+              <select id="afi-comuna">
+                ${Store.COMUNAS_BIOBIO.map((c) => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('')}
+              </select>
+            </div>
+            <div class="field">
+              <label for="afi-fono">Teléfono / WhatsApp *</label>
+              <input type="tel" id="afi-fono" required placeholder="+56 9 7654 3210">
+            </div>
+          </div>
+          <div class="form-grid-2">
+            <div class="field">
+              <label for="afi-correo">Correo electrónico *</label>
+              <input type="email" id="afi-correo" required placeholder="contacto@miemprendimiento.cl">
+            </div>
+            <div class="field">
+              <label for="afi-plan">Plan inicial deseado</label>
+              <select id="afi-plan">
+                ${plans
+                  .map(
+                    (p) =>
+                      `<option value="${escapeHtml(p.id)}">${escapeHtml(p.nombre)} — ${p.esCotizable ? (p.precioTexto || 'Conversemos') : formatCLP(p.precioMensual) + '/mes'}</option>`
+                  )
+                  .join('')}
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <label>Servicios que ofreces</label>
+            <div class="toggle-checks-row" style="margin:0;">
+              <label><input type="checkbox" name="afi-srv" value="alojamiento" checked> Hospedaje / Cabañas</label>
+              <label><input type="checkbox" name="afi-srv" value="evento_dia"> Experiencias / Tinajas / Paseos</label>
+            </div>
+          </div>
+          <div class="field">
+            <label for="afi-desc">Descripción breve</label>
+            <textarea id="afi-desc" placeholder="Describe brevemente tus cabañas o experiencias"></textarea>
+          </div>
+
+          <!-- 8.1 Aviso obligatorio de registro: Compromiso con la calidad — Estándares de permanencia BioTour -->
+          <div class="quality-commitment-box">
+            <h4 style="margin:0 0 6px; color:var(--verde-bosque);">Compromiso con la calidad — Estándares de permanencia BioTour</h4>
+            <p class="field-hint" style="margin:0 0 10px;">
+              En BioTour promovemos un turismo confiable y de alta calidad en la Provincia de Biobío. Revisa los estados de permanencia según el promedio real de evaluaciones verificadas:
+            </p>
+            <div class="table-wrap" style="margin-bottom:10px;">
+              <table class="compact-table">
+                <thead>
+                  <tr><th>Promedio real</th><th>Nivel</th><th>Estado en BioTour</th></tr>
+                </thead>
+                <tbody>
+                  ${Store.ESTADOS_PERMANENCIA.map(
+                    (st) => `<tr>
+                      <td><strong>${escapeHtml(st.rango)}</strong></td>
+                      <td>${escapeHtml(st.nivel)}</td>
+                      <td><span class="badge ${st.badgeClass}">${escapeHtml(st.estado)}</span></td>
+                    </tr>`
+                  ).join('')}
+                </tbody>
+              </table>
+            </div>
+            <div class="notice notice-warn" style="margin-bottom:10px; font-size:0.86rem;">
+              <strong>Condición de permanencia:</strong> Los prestadores turísticos cuya calificación promedio sea inferior a <strong>3,0 estrellas</strong> y cuenten con al menos <strong>cinco evaluaciones verificadas</strong> serán suspendidos inmediatamente de BioTour. Su eventual reincorporación estará sujeta a evaluación, una vez transcurridos al menos <strong>30 días</strong> desde la suspensión.
+            </div>
+            <label class="quality-accept-label">
+              <input type="checkbox" id="afi-accept-quality" required>
+              <span>Declaro haber leído y comprendido los estándares de calidad y las condiciones de permanencia en BioTour.</span>
+            </label>
+            <div style="margin-top:6px;">
+              <button type="button" class="link-btn" id="btn-afi-open-terms" style="font-size:0.84rem;">Ver Términos y Condiciones para Prestadores Turísticos (v1.0 · 29 cláusulas) &rarr;</button>
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-block" id="btn-afi-submit" disabled style="margin-top:12px;">Continuar con el registro</button>
+        </form>
+      `;
+
+      const acceptQualityChk = document.getElementById('afi-accept-quality');
+      const submitAfiBtn = document.getElementById('btn-afi-submit');
+      if (acceptQualityChk && submitAfiBtn) {
+        acceptQualityChk.addEventListener('change', () => {
+          submitAfiBtn.disabled = !acceptQualityChk.checked;
+        });
+      }
+      const afiTermsBtn = document.getElementById('btn-afi-open-terms');
+      if (afiTermsBtn) {
+        afiTermsBtn.addEventListener('click', () => openTermsModal(null, 'prestadores'));
+      }
+
+      document.getElementById('form-self-affiliation').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const srvs = Array.from(body.querySelectorAll('input[name="afi-srv"]:checked')).map((i) => i.value);
+        try {
+          const sol = await Store.submitSelfAffiliation({
+            nombreComercial: document.getElementById('afi-nombre').value,
+            titular: document.getElementById('afi-titular').value,
+            rutTipo: document.getElementById('afi-rut-tipo').value,
+            rut: document.getElementById('afi-rut').value,
+            comuna: document.getElementById('afi-comuna').value,
+            telefono: document.getElementById('afi-fono').value,
+            correo: document.getElementById('afi-correo').value,
+            planInicialId: document.getElementById('afi-plan').value,
+            servicios: srvs.length > 0 ? srvs : ['alojamiento'],
+            descripcion: document.getElementById('afi-desc').value,
+            aceptoEstandaresCalidad: Boolean(acceptQualityChk && acceptQualityChk.checked)
+          });
+          body.innerHTML = `
+            <div class="notice">
+              <strong>Solicitud enviada correctamente</strong>
+              <p style="margin:6px 0 0;">
+                Tu emprendimiento <strong>${escapeHtml(sol.nombreComercial)}</strong> quedó en estado <strong>En revisión</strong>. El equipo BioTour validará tus datos vía teléfono o desde el panel administrativo.
+              </p>
+            </div>
+            <button type="button" class="btn btn-forest btn-block" id="btn-close-afi-sent">Entendido</button>
+          `;
+          document.getElementById('btn-close-afi-sent').addEventListener('click', () => closeModal('modal-auth'));
+          refreshNotificationBadge();
+          if (appState.activeRole === 'admin') renderAdminPanel();
+        } catch (err) {
+          showToast(err.message, true);
+        }
+      });
+    }
+
+    body.querySelectorAll('[data-auth-tab]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        appState.authModalTab = btn.getAttribute('data-auth-tab');
+        renderAuthModal();
+      });
+    });
+  }
+
+  /* ========================================================================
+     MODAL TÉRMINOS Y CONDICIONES v1.0 (VIAJEROS 35 + PRESTADORES 29) (S2, S8)
+     ======================================================================== */
+  async function openTermsModal(activePolicyKey = null, initialTab = 'viajeros') {
+    const body = document.getElementById('terminos-modal-body');
+    const legal = global.BioTourTerminos || null;
+    let currentTab = initialTab === 'prestadores' ? 'prestadores' : 'viajeros';
+
+    const renderTermsContent = () => {
+      const doc = legal ? (currentTab === 'prestadores' ? legal.prestadores : legal.viajeros) : null;
+      const clauses = (doc && Array.isArray(doc.clausulas)) ? doc.clausulas : [];
+
+      body.innerHTML = `
+        <div class="terms-tabs-bar" role="tablist">
+          <button type="button" class="terms-tab-btn ${currentTab === 'viajeros' ? 'active' : ''}" data-terms-tab="viajeros">
+            Términos para Viajeros (${legal && legal.viajeros ? legal.viajeros.totalClausulas : 35} cláusulas)
+          </button>
+          <button type="button" class="terms-tab-btn ${currentTab === 'prestadores' ? 'active' : ''}" data-terms-tab="prestadores">
+            Términos para Prestadores (${legal && legal.prestadores ? legal.prestadores.totalClausulas : 29} cláusulas)
+          </button>
+        </div>
+
+        <div class="notice notice-info" style="margin-bottom:12px;">
+          <strong>${escapeHtml(doc ? doc.titulo : 'Términos y Condiciones BioTour')}</strong> · Versión <strong>${escapeHtml(legal ? legal.version : '1.0')}</strong>.
+          <div class="field-hint" style="margin-top:4px;">
+            Plazos oficiales: respuesta a solicitud de cancelación máx. <strong>${Store.REFUND_SLAS.respuestaCancelacionHoras} horas corridas</strong> · ejecución de reembolso por transferencia bancaria máx. <strong>${Store.REFUND_SLAS.reembolsoDiasHabiles} días hábiles</strong> con envío de comprobante · reporte de incidencias máx. <strong>${Store.REFUND_SLAS.incidenciasHoras} horas corridas</strong>.
+          </div>
+        </div>
+
+        <details class="terms-policies-summary" ${activePolicyKey ? 'open' : ''} style="margin-bottom:12px;">
+          <summary style="cursor:pointer; font-weight:700; padding:8px 10px; background:var(--surface-subtle); border:1px solid var(--borde); border-radius:8px;">
+            Resumen rápido: 3 Políticas Estandarizadas de Cancelación BioTour
+          </summary>
+          <div class="item-list" style="margin-top:8px;">
+            ${Store.POLITICAS_CANCELACION.map(
+              (p) => `
+              <div class="policy-box" style="${activePolicyKey === p.key ? 'border-color:var(--verde-bosque); background:#edf5eb;' : ''}">
+                <strong>${escapeHtml(p.nombre)}${activePolicyKey === p.key ? ' (Vigente en este recinto)' : ''}</strong>
+                <div class="field-hint" style="margin-bottom:6px;">${escapeHtml(p.descripcion)}</div>
+                <div class="policy-tramos-grid">
+                  ${p.tramos
+                    .map(
+                      (tr) => `<div class="policy-tramo-pill pct-${tr.pct}">
+                        <span>${escapeHtml(tr.plazo)}</span>
+                        <strong>${tr.pct}%</strong>
+                      </div>`
+                    )
+                    .join('')}
+                </div>
+              </div>
+            `
+            ).join('')}
+          </div>
+        </details>
+
+        <div class="terms-clauses-scroll" aria-label="Cláusulas legales completas">
+          ${clauses
+            .map(
+              (cl) => `
+              <article class="terms-clause-item">
+                <h4>${cl.numero}. ${escapeHtml(cl.titulo)}</h4>
+                ${(cl.parrafos || []).map((pf) => `<p>${escapeHtml(pf)}</p>`).join('')}
+              </article>
+            `
+            )
+            .join('')}
+        </div>
+
+        <div style="margin-top:14px;">
+          <button type="button" class="btn btn-forest btn-block" id="btn-close-terms">Cerrar</button>
+        </div>
+      `;
+
+      body.querySelectorAll('[data-terms-tab]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          currentTab = btn.getAttribute('data-terms-tab');
+          renderTermsContent();
+        });
+      });
+      const closeBtn = document.getElementById('btn-close-terms');
+      if (closeBtn) closeBtn.addEventListener('click', () => closeModal('modal-terminos'));
+    };
+
+    renderTermsContent();
+    openModal('modal-terminos');
+  }
+
+  /* ========================================================================
+     MODAL MIS RESERVAS DEL VIAJERO + SISTEMA COMPLETO DE CALIFICACIÓN (S4, S7)
+     ======================================================================== */
+  async function openMisReservasModal() {
+    const u = appState.currentUser;
+    if (!u) {
+      openAuthModal('login', 'Inicia sesión para ver tus reservas.');
+      return;
+    }
+    const [reservasAll, fichas, reviews] = await Promise.all([
+      Store.getReservas({ clienteEmail: u.email }),
+      Store.getFichas({ includePaused: true }),
+      Store.getReviews()
+    ]);
+
+    const body = document.getElementById('mis-reservas-body');
+    const getFichaTitle = (fid) => {
+      const f = fichas.find((x) => x.id === fid);
+      return f ? f.titulo : fid;
+    };
+
+    body.innerHTML = `
+      <p style="margin-top:0;">Historial asociado a <strong>${escapeHtml(u.nombre)}</strong> (${escapeHtml(u.email)})</p>
+      ${
+        reservasAll.length === 0
+          ? '<div class="notice">Aún no registras reservas con esta cuenta.</div>'
+          : `<div class="item-list">
+              ${reservasAll
+                .map((r) => {
+                  const existingRev = reviews.find((rv) => rv.reservaId === r.id);
+                  const yaCalificada = Boolean(existingRev);
+                  const canRate = (r.estado === 'Reservado' || r.estado === 'Completada') && !yaCalificada;
+                  const anticipo = r.montoAnticipo50 != null ? r.montoAnticipo50 : Math.round(r.totalTransferir * 0.5);
+                  const saldo = r.saldoPendiente50 != null ? r.saldoPendiente50 : r.totalTransferir - anticipo;
+                  const addonsTxt = Array.isArray(r.serviciosAdicionales) && r.serviciosAdicionales.length > 0
+                    ? ` · Adicionales: ${r.serviciosAdicionales.map((a) => a.nombre).join(', ')}`
+                    : '';
+                  return `
+                    <div class="item-card">
+                      <div class="item-card-head">
+                        <div>
+                          <strong>${escapeHtml(getFichaTitle(r.fichaId))}</strong>
+                          <span class="badge badge-comuna" style="margin-left:6px;">${escapeHtml(r.codigo)}</span>
+                          <div class="field-hint">
+                            ${formatDateLabel(r.fechaInicio)}${r.fechaFin && r.fechaFin !== r.fechaInicio ? ' al ' + formatDateLabel(r.fechaFin) : ''} · ${escapeHtml(r.tarifaTipo)}${escapeHtml(addonsTxt)}
+                          </div>
+                        </div>
+                        <span class="badge ${r.estado === 'Reservado' || r.estado === 'Completada' ? 'badge-ok' : r.estado === 'Pendiente' ? 'badge-warn' : 'badge-danger'}">${escapeHtml(r.estado)}</span>
+                      </div>
+                      <div style="font-size:0.9rem;">
+                        <strong>Total:</strong> ${formatCLP(r.totalTransferir)} ·
+                        <strong>Voucher 1 (50%):</strong> ${formatCLP(anticipo)} ·
+                        <strong>Voucher 2 al llegar (50%):</strong> ${formatCLP(saldo)} (${r.voucher2Recibido ? 'Pagado' : 'Pendiente al llegar'})
+                      </div>
+                      ${
+                        canRate
+                          ? `
+                            <form class="form-rate-stay rate-form-box" data-rate-res-id="${escapeHtml(r.id)}" data-rate-ficha-id="${escapeHtml(r.fichaId)}" data-rate-code="${escapeHtml(r.codigo)}">
+                              <div class="rate-section-block">
+                                <strong class="rate-section-title">1. Calificación general (obligatoria)</strong>
+                                <p class="field-hint" style="margin:2px 0 8px;">¿Cómo evaluarías tu experiencia general?</p>
+                                <input type="hidden" id="rate-general-${escapeHtml(r.id)}" value="5">
+                                <div class="star-picker-row" data-star-picker-general="${escapeHtml(r.id)}" role="radiogroup" aria-label="Calificación general de 1 a 5 estrellas">
+                                  ${[1, 2, 3, 4, 5]
+                                    .map(
+                                      (val) => `<button type="button" class="star-pick-btn active" data-star-val="${val}" aria-label="${val} de 5 estrellas">★</button>`
+                                    )
+                                    .join('')}
+                                </div>
+                                <div class="rate-general-legend" id="rate-general-legend-${escapeHtml(r.id)}">
+                                  <strong>5 de 5 estrellas — Excelente:</strong> Superó las expectativas.
+                                </div>
+                              </div>
+
+                              <div class="rate-section-block">
+                                <strong class="rate-section-title">2. Evaluación específica (opcional)</strong>
+                                <p class="field-hint" style="margin:2px 0 8px;">Estos criterios ayudan a orientar a otros viajeros y no modifican el cálculo de tu calificación general.</p>
+                                <div class="criteria-grid">
+                                  ${Store.CRITERIOS_ESPECIFICOS.map(
+                                    (crit) => `
+                                    <div class="criteria-row">
+                                      <div>
+                                        <strong style="font-size:0.86rem;">${escapeHtml(crit.titulo)}</strong>
+                                        <div class="field-hint" style="font-size:0.78rem;">${escapeHtml(crit.descripcion)}</div>
+                                      </div>
+                                      <div class="star-picker-mini" data-crit-picker="${escapeHtml(r.id)}:${crit.key}" data-crit-val="0">
+                                        ${[1, 2, 3, 4, 5]
+                                          .map(
+                                            (val) => `<button type="button" class="star-mini-btn" data-mini-val="${val}" aria-label="${escapeHtml(crit.titulo)} ${val} estrellas">★</button>`
+                                          )
+                                          .join('')}
+                                      </div>
+                                    </div>
+                                  `
+                                  ).join('')}
+                                </div>
+                              </div>
+
+                              <div class="rate-section-block">
+                                <strong class="rate-section-title">3. Comparte tu experiencia</strong>
+                                <textarea id="rate-comment-${escapeHtml(r.id)}" rows="3" placeholder="¿Qué destacarías de tu experiencia? ¿Hay algo que podría mejorar?" style="width:100%; margin-top:6px;"></textarea>
+                                <p class="field-hint" style="margin:6px 0 0; font-size:0.8rem;">
+                                  Recuerda evaluar con honestidad, responsabilidad y respeto. Tu opinión contribuye a mejorar el turismo de nuestra región.
+                                </p>
+                              </div>
+
+                              <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-top:10px;">
+                                <span class="field-hint" style="font-size:0.8rem;">Todas las evaluaciones pasan por revisión de BioTour antes de publicarse.</span>
+                                <button type="submit" class="btn btn-primary btn-sm">Publicar evaluación</button>
+                              </div>
+                            </form>
+                          `
+                          : yaCalificada
+                          ? `<div style="margin-top:6px;">
+                              <span class="badge ${existingRev.estadoModeracion === 'aprobada' ? 'badge-ok' : 'badge-warn'}">
+                                ${existingRev.estadoModeracion === 'aprobada' ? '✓ Evaluación publicada' : '⏳ Evaluación enviada — pendiente de revisión por BioTour'}
+                              </span>
+                            </div>`
+                          : ''
+                      }
+                    </div>
+                  `;
+                })
+                .join('')}
+            </div>`
+      }
+    `;
+
+    // Interactive star pickers for general rating (7.1)
+    body.querySelectorAll('[data-star-picker-general]').forEach((picker) => {
+      const resId = picker.getAttribute('data-star-picker-general');
+      const hiddenInput = document.getElementById('rate-general-' + resId);
+      const legendEl = document.getElementById('rate-general-legend-' + resId);
+      const updateStars = (val) => {
+        if (hiddenInput) hiddenInput.value = String(val);
+        picker.querySelectorAll('[data-star-val]').forEach((btn) => {
+          btn.classList.toggle('active', Number(btn.getAttribute('data-star-val')) <= val);
+        });
+        const info = Store.CALIFICACION_GENERAL_ESCALA.find((x) => x.valor === val);
+        if (legendEl && info) {
+          legendEl.innerHTML = `<strong>${val} de 5 estrellas — ${escapeHtml(info.etiqueta)}:</strong> ${escapeHtml(info.descripcion)}`;
+        }
+      };
+      picker.querySelectorAll('[data-star-val]').forEach((btn) => {
+        btn.addEventListener('click', () => updateStars(Number(btn.getAttribute('data-star-val'))));
+      });
+    });
+
+    // Interactive star pickers for optional specific criteria (7.2)
+    body.querySelectorAll('[data-crit-picker]').forEach((picker) => {
+      picker.querySelectorAll('[data-mini-val]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const val = Number(btn.getAttribute('data-mini-val'));
+          const prev = Number(picker.getAttribute('data-crit-val')) || 0;
+          const next = prev === val ? 0 : val;
+          picker.setAttribute('data-crit-val', String(next));
+          picker.querySelectorAll('[data-mini-val]').forEach((b) => {
+            b.classList.toggle('active', Number(b.getAttribute('data-mini-val')) <= next);
+          });
+        });
+      });
+    });
+
+    body.querySelectorAll('.form-rate-stay').forEach((form) => {
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const resId = form.getAttribute('data-rate-res-id');
+        const fichaId = form.getAttribute('data-rate-ficha-id');
+        const code = form.getAttribute('data-rate-code');
+        const stars = Number(document.getElementById('rate-general-' + resId).value) || 5;
+        const comment = document.getElementById('rate-comment-' + resId).value;
+        const criteriosEspecificos = {};
+        form.querySelectorAll('[data-crit-picker]').forEach((picker) => {
+          const [, key] = picker.getAttribute('data-crit-picker').split(':');
+          const val = Number(picker.getAttribute('data-crit-val')) || 0;
+          if (val >= 1 && val <= 5) criteriosEspecificos[key] = val;
+        });
+        try {
+          await Store.createReview({
+            fichaId,
+            reservaCodigo: code,
+            clienteNombre: u.nombre,
+            clienteEmail: u.email,
+            calificacion: stars,
+            criteriosEspecificos,
+            comentario: comment
+          });
+          showToast('Evaluación enviada. Pasará por el filtro de moderación de BioTour antes de publicarse.');
+          await refreshNotificationBadge();
+          await openMisReservasModal();
+        } catch (err) {
+          showToast(err.message, true);
+        }
+      });
+    });
+
+    openModal('modal-mis-reservas');
+  }
+
+  /* ========================================================================
+     ROL 1: PORTAL PÚBLICO (PORTADA 15D + DESTACADOS + CATÁLOGO + FICHA)
+     ======================================================================== */
+  function initStaticClientElements() {
+    const comunaOptions =
+      `<option value="Todas">Todas las comunas (14)</option>` +
+      Store.COMUNAS_BIOBIO.map((c) => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+
+    document.getElementById('filter-comuna-aloj').innerHTML = comunaOptions;
+    document.getElementById('filter-comuna-evento').innerHTML = comunaOptions;
+
+    document.getElementById('footer-comunas').innerHTML = Store.COMUNAS_BIOBIO.map(
+      (c) => `<span>${escapeHtml(c)}</span>`
+    ).join('');
+
+    const cats = ['Todas', 'Hospedajes', ...Store.TIPOS_EVENTO_DIA];
+    const chipsCats = document.getElementById('chips-categorias');
+    chipsCats.innerHTML = cats
+      .map(
+        (c) =>
+          `<button type="button" class="chip chip-cat ${appState.filters.categoria === c ? 'active' : ''}" data-chip-cat="${escapeHtml(c)}">${c === 'Todas' ? 'Todas las categorías' : escapeHtml(c)}</button>`
+      )
+      .join('');
+
+    document.getElementById('filter-fecha-inicio').value = appState.filters.fechaInicio;
+    document.getElementById('filter-fecha-fin').value = appState.filters.fechaFin;
+    document.getElementById('filter-fecha-dia').value = appState.filters.fechaDia;
+  }
+
+  function syncSearchModeUI() {
+    const isEvento = appState.filters.modalidad === 'evento_dia';
+    document.querySelectorAll('[data-search-mode]').forEach((btn) => {
+      const match = btn.getAttribute('data-search-mode') === appState.filters.modalidad;
+      btn.classList.toggle('active', match);
+      btn.setAttribute('aria-selected', String(match));
+    });
+    document.getElementById('search-fields-alojamiento').style.display = isEvento ? 'none' : 'grid';
+    document.getElementById('search-fields-evento').style.display = isEvento ? 'grid' : 'none';
+
+    const heading = document.getElementById('catalog-heading');
+    const sub = document.getElementById('catalog-subtitle');
+    if (isEvento) {
+      heading.textContent = t('catHeadingExp');
+      sub.textContent = t('catSubExp');
+    } else {
+      heading.textContent = t('catHeadingAloj');
+      sub.textContent = t('catSubAloj');
+    }
+  }
+
+  async function renderHomepageSections() {
+    const [portadas, allFichas, allMedia] = await Promise.all([
+      Store.getDestacadosPortada(),
+      Store.getFichas({ modalidad: 'todas' }),
+      Store.getAllMedia()
+    ]);
+
+    const getFichaCoverSrc = (f) => {
+      const approvedPhoto = allMedia.find((m) => m.fichaId === f.id && m.estado === 'aprobado' && m.tipo !== 'video');
+      return approvedPhoto && !approvedPhoto.src.startsWith('idb:') ? approvedPhoto.src : f.imagenPortada;
+    };
+
+    // Sección A: Portada Destacada (15 días)
+    const portadaGrid = document.getElementById('portada-destacada-grid');
+    if (portadaGrid) {
+      if (portadas.length === 0) {
+        portadaGrid.innerHTML = `<div class="notice">No hay portadas activas en este momento.</div>`;
+      } else {
+        portadaGrid.innerHTML = portadas
+          .map((p) => {
+            const ficha = allFichas.find((f) => f.id === p.fichaId);
+            if (!ficha) return '';
+            return `
+              <article class="portada-card">
+                <div class="portada-card-media" style="cursor:pointer;" data-open-ficha="${escapeHtml(ficha.id)}">
+                  <img src="${escapeHtml(getFichaCoverSrc(ficha))}" alt="${escapeHtml(ficha.titulo)}">
+                </div>
+                <div class="portada-card-body">
+                  <div>
+                    <div class="ficha-card-meta-badges">
+                      <span class="badge badge-cupon">Destacado en Portada</span>
+                      <span class="badge badge-comuna">${escapeHtml(ficha.comuna)}</span>
+                    </div>
+                    <h3 style="margin:4px 0; cursor:pointer;" data-open-ficha="${escapeHtml(ficha.id)}">${escapeHtml(ficha.titulo)}</h3>
+                    <p class="ficha-sub">${escapeHtml(p.subtitulo || ficha.subtitulo)}</p>
+                  </div>
+                  <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-top:6px;">
+                    <strong>Desde ${formatCLP(ficha.tarifaBaja)} / noche</strong>
+                    <button type="button" class="btn btn-primary btn-sm" data-open-ficha="${escapeHtml(ficha.id)}">Ver destino &rarr;</button>
+                  </div>
+                </div>
+              </article>
+            `;
+          })
+          .join('');
+      }
+    }
+
+    // Sección B: Hospedajes Destacados y Experiencias y servicios Destacados
+    const destAloj = allFichas.filter((f) => f.destacado && (f.modalidades || []).includes('alojamiento')).slice(0, 3);
+    const destExp = allFichas.filter((f) => f.destacado && (f.modalidades || []).includes('evento_dia')).slice(0, 3);
+
+    const renderShowcaseCards = (list, mode) =>
+      list
+        .map((f) => {
+          const isExp = mode === 'evento_dia';
+          const units = (f.unidades || []).filter((u) => (isExp ? u.tipo === 'experiencia' : u.tipo === 'alojamiento'));
+          const minPrice =
+            units.length > 0
+              ? units.reduce((m, u) => Math.min(m, Number(u.precioBase) || 0), Number(units[0].precioBase))
+              : isExp
+              ? f.tarifaDiaPersona || f.tarifaBaja
+              : f.tarifaBaja;
+          return `
+            <article class="showcase-card">
+              <div class="showcase-card-img" data-open-ficha="${escapeHtml(f.id)}">
+                <img src="${escapeHtml(getFichaCoverSrc(f))}" alt="${escapeHtml(f.titulo)}">
+              </div>
+              <div class="showcase-card-body">
+                <div class="ficha-card-meta-badges">
+                  <span class="badge badge-comuna">${escapeHtml(f.comuna)}</span>
+                  <span class="badge ${isExp ? 'badge-cielo' : 'badge-bosque'}">${isExp ? 'Experiencia' : 'Hospedaje'}</span>
+                </div>
+                <h3 style="margin:0; font-size:1.15rem; cursor:pointer;" data-open-ficha="${escapeHtml(f.id)}">${escapeHtml(f.titulo)}</h3>
+                <p class="field-hint" style="margin:0;">${escapeHtml(f.subtitulo)}</p>
+                <div style="margin-top:auto; padding-top:8px; display:flex; align-items:center; justify-content:space-between; gap:8px;">
+                  <strong>Desde ${formatCLP(minPrice)}${isExp ? ' / pers.' : ' / noche'}</strong>
+                  <button type="button" class="btn btn-outline btn-sm" style="min-height:40px;" data-open-ficha="${escapeHtml(f.id)}">Explorar</button>
+                </div>
+              </div>
+            </article>
+          `;
+        })
+        .join('');
+
+    const alojGrid = document.getElementById('destacados-aloj-grid');
+    if (alojGrid) alojGrid.innerHTML = renderShowcaseCards(destAloj, 'alojamiento');
+
+    const expGrid = document.getElementById('destacados-exp-grid');
+    if (expGrid) expGrid.innerHTML = renderShowcaseCards(destExp, 'evento_dia');
+
+    document.querySelectorAll('#portada-destacada-section [data-open-ficha], #destacados-duales-section [data-open-ficha]').forEach((el) => {
+      el.addEventListener('click', () => openFichaDetail(el.getAttribute('data-open-ficha')));
+    });
+  }
+
+  async function renderClientCatalog() {
+    stopActivePreviewVideo();
+    syncSearchModeUI();
+    await renderHomepageSections();
+
+    const [fichas, allCoupons, allMedia, allPublicReviews] = await Promise.all([
+      Store.getFichas(appState.filters),
+      Store.getCoupons(),
+      Store.getAllMedia(),
+      Store.getReviews({ onlyPublic: true })
+    ]);
+    const grid = document.getElementById('fichas-grid');
+    const banner = document.getElementById('active-filter-banner');
+    const isEvento = appState.filters.modalidad === 'evento_dia';
+
+    document.querySelectorAll('[data-chip-cat]').forEach((btn) => {
+      btn.classList.toggle('active', btn.getAttribute('data-chip-cat') === appState.filters.categoria);
+    });
+    document.getElementById('filter-comuna-aloj').value = appState.filters.comuna;
+    document.getElementById('filter-comuna-evento').value = appState.filters.comuna;
+
+    if (appState.filters.fromAssistant) {
+      const ramaLbl = appState.filters.modalidad === 'evento_dia'
+        ? (appState.filters.tipoEvento && appState.filters.tipoEvento !== 'Todos' ? appState.filters.tipoEvento : 'Experiencias y servicios')
+        : 'Hospedajes';
+      const accLbl = Array.isArray(appState.filters.accesibilidad)
+        ? (appState.filters.accesibilidad.length > 0 ? appState.filters.accesibilidad.join(', ') : 'Sin filtro especial')
+        : appState.filters.accesibilidad;
+      banner.style.display = 'block';
+      banner.innerHTML = `<strong>Resultados sugeridos:</strong> <em>${escapeHtml(ramaLbl)}</em> · ${appState.filters.presupuestoMax ? 'Hasta ' + formatCLP(appState.filters.presupuestoMax) : 'Sin límite'} · Facilidades: <em>${escapeHtml(accLbl)}</em> (${fichas.length}).`;
+    } else {
+      banner.style.display = 'none';
+    }
+
+    if (fichas.length === 0) {
+      grid.innerHTML = `
+        <div class="panel-card" style="grid-column: 1 / -1; text-align:center;">
+          <h3>No encontramos resultados con esos filtros</h3>
+          <p>Prueba cambiando la comuna, fecha o limpiando los filtros para ver todo el catálogo.</p>
+          <button type="button" class="btn btn-primary" id="btn-empty-reset">${escapeHtml(t('clearFilters'))}</button>
+        </div>
+      `;
+      const btn = document.getElementById('btn-empty-reset');
+      if (btn) btn.addEventListener('click', clearClientFilters);
+      return;
+    }
+
+    const fichaSlidesMap = new Map();
+    const fichaVideoMap = new Map();
+
+    grid.innerHTML = fichas
+      .map((f) => {
+        const activeCoupon = allCoupons.find((c) => c.activo && (c.alcance === 'global' || c.fichaId === f.id));
+        const approvedMedia = allMedia.filter((m) => m.fichaId === f.id && m.estado === 'aprobado');
+        const approvedPhotos = approvedMedia.filter((m) => m.tipo !== 'video');
+        const approvedVideo = approvedMedia.find((m) => m.tipo === 'video') || null;
+        if (approvedVideo) fichaVideoMap.set(f.id, approvedVideo);
+
+        const slides =
+          approvedPhotos.length > 0
+            ? approvedPhotos
+            : [{ id: 'cover-' + f.id, tipo: 'imagen', titulo: f.titulo, src: f.imagenPortada, blobKey: null }];
+        fichaSlidesMap.set(f.id, slides);
+
+        const currentIdx = (cardCarouselIndexMap.get(f.id) || 0) % slides.length;
+        cardCarouselIndexMap.set(f.id, currentIdx);
+        const activeSlide = slides[currentIdx];
+        const isIdbSlide = activeSlide.src && activeSlide.src.startsWith('idb:');
+        const slideImgAttr = isIdbSlide
+          ? `data-idb-key="${escapeHtml(activeSlide.blobKey)}" src="${escapeHtml(f.imagenPortada)}"`
+          : `src="${escapeHtml(activeSlide.src)}"`;
+
+        const units = Array.isArray(f.unidades) ? f.unidades.filter((u) => u.activo !== false) : [];
+        const unitCountLabel = units.length > 0 ? `${units.length} modalidades` : '';
+        const fichaReviews = allPublicReviews.filter((r) => r.fichaId === f.id);
+        const avgPublic = fichaReviews.length > 0
+          ? fichaReviews.reduce((acc, r) => acc + (Number(r.calificacion) || 0), 0) / fichaReviews.length
+          : null;
+        const ratingInfo = Store.getRatingRangeInfo(avgPublic, fichaReviews.length);
+        const ratingLineHtml = ratingInfo.sinEvaluaciones
+          ? `<div class="ficha-rating-row"><span class="badge badge-cielo">Nuevo en BioTour</span><span class="field-hint" style="font-size:0.82rem;">Sin evaluaciones todavía</span></div>`
+          : `<div class="ficha-rating-row"><span class="star-pill star-pill-${escapeHtml(ratingInfo.bandKey || 'excelente')}">★ ${escapeHtml(ratingInfo.promedioTexto)} · ${escapeHtml(ratingInfo.etiqueta)}</span><span class="field-hint" style="font-size:0.82rem;">· ${ratingInfo.total} ${ratingInfo.total === 1 ? 'evaluación' : 'evaluaciones'}</span></div>`;
+
+        const headlinePriceHtml = isEvento
+          ? `
+            <span class="headline-price-main">Desde ${formatCLP(f.tarifaDiaPersona || f.tarifaBaja)} / persona</span>
+            <span class="headline-price-note">${escapeHtml(f.horarioDia || 'Por horario')} · ${escapeHtml(unitCountLabel)}</span>
+          `
+          : `
+            <span class="headline-price-main">Desde ${formatCLP(f.tarifaParejas || f.tarifaBaja)} / noche</span>
+            <span class="headline-price-note">Mín. ${f.minNoches} noche(s) · ${escapeHtml(unitCountLabel)}</span>
+          `;
+
+        const dotsHtml =
+          slides.length > 1
+            ? `
+              <div class="card-carousel-dots" aria-label="Selector de fotos">
+                ${slides
+                  .slice(0, 6)
+                  .map(
+                    (_s, idx) =>
+                      `<button type="button" class="card-carousel-dot ${idx === currentIdx ? 'active' : ''}" data-carousel-dot="${idx}" data-ficha-id="${escapeHtml(f.id)}" aria-label="Foto ${idx + 1}"></button>`
+                  )
+                  .join('')}
+              </div>
+            `
+            : '';
+
+        return `
+          <article class="ficha-card">
+            <div class="ficha-media" data-card-media="${escapeHtml(f.id)}">
+              <img class="ficha-media-img" ${slideImgAttr} alt="${escapeHtml(activeSlide.titulo || f.titulo)} en ${escapeHtml(f.comuna)}">
+              ${
+                approvedVideo
+                  ? `<div class="card-hover-video-wrap" data-video-wrap="${escapeHtml(f.id)}"><span class="card-video-badge">▶ Video</span></div>`
+                  : ''
+              }
+              ${
+                slides.length > 1
+                  ? `
+                    <button type="button" class="card-carousel-btn prev" data-carousel-prev="${escapeHtml(f.id)}" aria-label="Foto anterior">&lsaquo;</button>
+                    <button type="button" class="card-carousel-btn next" data-carousel-next="${escapeHtml(f.id)}" aria-label="Foto siguiente">&rsaquo;</button>
+                  `
+                  : ''
+              }
+              ${dotsHtml}
+            </div>
+            <div class="ficha-body">
+              <div class="ficha-card-meta-badges">
+                <span class="badge badge-comuna">${escapeHtml(f.comuna)}</span>
+                ${f.destacado ? `<span class="badge badge-bosque">Destacado Biobío</span>` : ''}
+                ${activeCoupon ? `<span class="badge badge-cupon">Cupón: ${escapeHtml(activeCoupon.codigo)}</span>` : ''}
+              </div>
+              <div>
+                <h3 class="ficha-title" style="cursor:pointer;" data-open-ficha="${escapeHtml(f.id)}">${escapeHtml(f.titulo)}</h3>
+                ${ratingLineHtml}
+                <p class="ficha-sub">${escapeHtml(f.subtitulo)}</p>
+              </div>
+
+              <div class="service-tags">
+                ${f.servicios
+                  .slice(0, 3)
+                  .map((s) => `<span class="service-tag">${escapeHtml(s)}</span>`)
+                  .join('')}
+              </div>
+
+              <div class="ficha-headline-price">
+                ${headlinePriceHtml}
+              </div>
+
+              <div class="ficha-footer">
+                <span style="font-size:0.88rem; color:var(--texto-suave);">
+                  ${
+                    !(f.modalidades || []).includes('alojamiento') && Number(f.porcentajeAnticipoExperiencia) === 100
+                      ? 'Pago 100% al reservar (Voucher 1)'
+                      : 'Pago 50% anticipo + 50% al llegar'
+                  }
+                </span>
+                <button type="button" class="btn btn-primary" data-open-ficha="${escapeHtml(f.id)}">
+                  ${escapeHtml(t('btnViewBook'))}
+                </button>
+              </div>
+            </div>
+          </article>
+        `;
+      })
+      .join('');
+
+    await hydrateIdbMedia(grid);
+
+    const updateCardSlide = async (fichaId, nextIdx) => {
+      const slides = fichaSlidesMap.get(fichaId);
+      if (!slides || slides.length === 0) return;
+      const safeIdx = ((nextIdx % slides.length) + slides.length) % slides.length;
+      cardCarouselIndexMap.set(fichaId, safeIdx);
+      const slide = slides[safeIdx];
+      const mediaEl = grid.querySelector(`[data-card-media="${fichaId}"]`);
+      if (!mediaEl) return;
+      const img = mediaEl.querySelector('.ficha-media-img');
+      if (img) {
+        if (slide.src && slide.src.startsWith('idb:') && slide.blobKey) {
+          const url = await Store.getMediaBlobUrl(slide.blobKey);
+          if (url) img.src = url;
+        } else {
+          img.src = slide.src;
+        }
+        img.alt = slide.titulo || fichaId;
+      }
+      mediaEl.querySelectorAll('.card-carousel-dot').forEach((d, idx) => {
+        d.classList.toggle('active', idx === safeIdx);
+      });
+    };
+
+    grid.querySelectorAll('[data-carousel-prev]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const fid = btn.getAttribute('data-carousel-prev');
+        updateCardSlide(fid, (cardCarouselIndexMap.get(fid) || 0) - 1);
+      });
+    });
+
+    grid.querySelectorAll('[data-carousel-next]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const fid = btn.getAttribute('data-carousel-next');
+        updateCardSlide(fid, (cardCarouselIndexMap.get(fid) || 0) + 1);
+      });
+    });
+
+    grid.querySelectorAll('[data-carousel-dot]').forEach((dot) => {
+      dot.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const fid = dot.getAttribute('data-ficha-id');
+        const idx = Number(dot.getAttribute('data-carousel-dot')) || 0;
+        updateCardSlide(fid, idx);
+      });
+    });
+
+    grid.querySelectorAll('[data-card-media]').forEach((mediaEl) => {
+      const fid = mediaEl.getAttribute('data-card-media');
+      mediaEl.addEventListener('click', () => openFichaDetail(fid));
+
+      const videoItem = fichaVideoMap.get(fid);
+      const isDesktopHover =
+        typeof window.matchMedia === 'function' && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+
+      if (videoItem && isDesktopHover) {
+        mediaEl.addEventListener('mouseenter', () => {
+          if (hoverPreviewTimer) clearTimeout(hoverPreviewTimer);
+          hoverPreviewTimer = setTimeout(async () => {
+            stopActivePreviewVideo();
+            const wrap = mediaEl.querySelector(`[data-video-wrap="${fid}"]`);
+            if (!wrap) return;
+            let vid = wrap.querySelector('video');
+            if (!vid) {
+              vid = document.createElement('video');
+              vid.className = 'card-hover-video';
+              vid.muted = true;
+              vid.loop = true;
+              vid.playsInline = true;
+              vid.preload = 'none';
+              wrap.insertBefore(vid, wrap.firstChild);
+            }
+            const resolvedUrl = videoItem.blobKey ? await Store.getMediaBlobUrl(videoItem.blobKey) : videoItem.src;
+            if (!resolvedUrl) return;
+            if (vid.src !== resolvedUrl) vid.src = resolvedUrl;
+            wrap.classList.add('active');
+            activePreviewVideo = vid;
+            activePreviewWrap = wrap;
+            vid.play().catch(() => {});
+          }, 400);
+        });
+
+        mediaEl.addEventListener('mouseleave', () => {
+          if (hoverPreviewTimer) {
+            clearTimeout(hoverPreviewTimer);
+            hoverPreviewTimer = null;
+          }
+          const wrap = mediaEl.querySelector(`[data-video-wrap="${fid}"]`);
+          if (wrap && activePreviewWrap === wrap) stopActivePreviewVideo();
+        });
+      }
+    });
+
+    grid.querySelectorAll('[data-open-ficha]').forEach((btn) => {
+      btn.addEventListener('click', () => openFichaDetail(btn.getAttribute('data-open-ficha')));
+    });
+  }
+
+  function clearClientFilters() {
+    appState.filters = {
+      ...appState.filters,
+      comuna: 'Todas',
+      categoria: 'Todas',
+      tipoEvento: 'Todos',
+      personas: 0,
+      presupuestoMax: 0,
+      accesibilidad: 'Ninguna',
+      fechaInicio: '',
+      fechaFin: '',
+      fechaDia: '',
+      fromAssistant: false
+    };
+    document.getElementById('filter-personas-aloj').value = '0';
+    document.getElementById('filter-tipo-evento').value = 'Todos';
+    document.getElementById('filter-fecha-inicio').value = '';
+    document.getElementById('filter-fecha-fin').value = '';
+    document.getElementById('filter-fecha-dia').value = '';
+    renderClientCatalog();
+  }
+
+  /* ---------- Orientación en 3 Clics ---------- */
+  function openAssistantModal() {
+    appState.assistant = { step: 1, modalidad: 'alojamiento', tipoEvento: 'Todos', categoria: 'Todas', presupuestoMax: 0, accesibilidad: [] };
+    renderAssistantStep();
+    openModal('modal-assistant');
+  }
+
+  function renderAssistantStep() {
+    const body = document.getElementById('assistant-body');
+    const st = appState.assistant;
+    if (!Array.isArray(st.accesibilidad)) st.accesibilidad = [];
+    const stepperHtml = `
+      <div class="stepper">
+        <div class="step-pill ${st.step === 1 ? 'active' : st.step > 1 ? 'done' : ''}">1. Qué buscas</div>
+        <div class="step-pill ${st.step === 2 ? 'active' : st.step > 2 ? 'done' : ''}">2. Presupuesto</div>
+        <div class="step-pill ${st.step === 3 ? 'active' : ''}">3. Facilidades</div>
+      </div>
+    `;
+
+    if (st.step === 1) {
+      body.innerHTML = `
+        ${stepperHtml}
+        <h3 style="margin-bottom:10px;">¿Qué estás buscando en el Biobío?</h3>
+        <div class="item-list" style="margin-bottom:14px;">
+          <button type="button" class="btn btn-outline btn-block" data-asist-pick="hospedaje">Hospedajes (cabañas, hoteles, hostales, campings)</button>
+          <button type="button" class="btn btn-outline btn-block" data-asist-pick="experiencias">Todas las Experiencias y servicios</button>
+        </div>
+        <div style="font-size:0.84rem; font-weight:700; color:var(--texto-suave); margin-bottom:8px;">O elige una categoría de experiencia o servicio:</div>
+        <div style="display:flex; flex-wrap:wrap; gap:8px;">
+          ${Store.TIPOS_EVENTO_DIA.map(
+            (cat) => `<button type="button" class="chip chip-cat" data-asist-exp-cat="${escapeHtml(cat)}">${escapeHtml(cat)}</button>`
+          ).join('')}
+        </div>
+      `;
+      body.querySelectorAll('[data-asist-pick]').forEach((b) => {
+        b.addEventListener('click', () => {
+          const pick = b.getAttribute('data-asist-pick');
+          st.modalidad = pick === 'experiencias' ? 'evento_dia' : 'alojamiento';
+          st.tipoEvento = 'Todos';
+          st.categoria = 'Todas';
+          st.step = 2;
+          renderAssistantStep();
+        });
+      });
+      body.querySelectorAll('[data-asist-exp-cat]').forEach((b) => {
+        b.addEventListener('click', () => {
+          st.modalidad = 'evento_dia';
+          st.tipoEvento = b.getAttribute('data-asist-exp-cat');
+          st.categoria = 'Todas';
+          st.step = 2;
+          renderAssistantStep();
+        });
+      });
+    } else if (st.step === 2) {
+      const isExp = st.modalidad === 'evento_dia';
+      const options = isExp
+        ? [
+            { val: 25000, label: 'Hasta $25.000' },
+            { val: 50000, label: 'Hasta $50.000' },
+            { val: 0, label: 'Sin límite de presupuesto' }
+          ]
+        : [
+            { val: 65000, label: 'Hasta $65.000' },
+            { val: 95000, label: 'Hasta $95.000' },
+            { val: 0, label: 'Sin límite de presupuesto' }
+          ];
+      body.innerHTML = `
+        ${stepperHtml}
+        <h3 style="margin-bottom:10px;">¿Cuál es tu presupuesto aproximado?</h3>
+        <div class="item-list">
+          ${options
+            .map(
+              (o) =>
+                `<button type="button" class="btn btn-outline btn-block" data-asist-budget="${o.val}">${escapeHtml(o.label)}</button>`
+            )
+            .join('')}
+        </div>
+        <div style="margin-top:14px;">
+          <button type="button" class="btn btn-sm btn-outline" id="asist-back-1">&larr; Volver</button>
+        </div>
+      `;
+      body.querySelectorAll('[data-asist-budget]').forEach((b) => {
+        b.addEventListener('click', () => {
+          st.presupuestoMax = Number(b.getAttribute('data-asist-budget'));
+          st.step = 3;
+          renderAssistantStep();
+        });
+      });
+      document.getElementById('asist-back-1').addEventListener('click', () => {
+        st.step = 1;
+        renderAssistantStep();
+      });
+    } else {
+      const options = [
+        { val: 'Acceso sin escaleras', label: 'Acceso sin escaleras' },
+        { val: 'Baño accesible', label: 'Baño accesible en el recinto' },
+        { val: 'Estacionamiento', label: 'Estacionamiento cercano al recinto' }
+      ];
+      body.innerHTML = `
+        ${stepperHtml}
+        <h3 style="margin-bottom:6px;">¿Necesitas alguna facilidad de acceso?</h3>
+        <p class="field-hint" style="margin-top:0; margin-bottom:12px;">Opcional: marca una o más facilidades si las requieres.</p>
+        <div class="item-list" style="margin-bottom:16px;">
+          ${options
+            .map(
+              (o) => `
+              <label class="offer-mode-card" style="box-shadow:none; padding:10px 14px;">
+                <input type="checkbox" class="asist-acc-check" value="${escapeHtml(o.val)}" ${st.accesibilidad.includes(o.val) ? 'checked' : ''}>
+                <span>${escapeHtml(o.label)}</span>
+              </label>
+            `
+            )
+            .join('')}
+        </div>
+        <div style="display:flex; gap:10px; align-items:center; justify-content:space-between;">
+          <button type="button" class="btn btn-sm btn-outline" id="asist-back-2">&larr; Volver</button>
+          <button type="button" class="btn btn-primary" id="asist-apply-btn" style="flex:1;">Ver recomendaciones</button>
+        </div>
+      `;
+      document.getElementById('asist-apply-btn').addEventListener('click', async () => {
+        const checked = Array.from(body.querySelectorAll('.asist-acc-check:checked')).map((el) => el.value);
+        st.accesibilidad = checked;
+        appState.filters.modalidad = st.modalidad || 'alojamiento';
+        appState.filters.categoria = 'Todas';
+        appState.filters.tipoEvento = st.tipoEvento || 'Todos';
+        appState.filters.presupuestoMax = st.presupuestoMax;
+        appState.filters.accesibilidad = checked.length > 0 ? checked : 'Ninguna';
+        appState.filters.comuna = 'Todas';
+        appState.filters.fechaInicio = '';
+        appState.filters.fechaFin = '';
+        appState.filters.fechaDia = '';
+        appState.filters.fromAssistant = true;
+        const tipoSel = document.getElementById('filter-tipo-evento');
+        if (tipoSel) tipoSel.value = appState.filters.tipoEvento;
+        syncSearchModeUI();
+        await Store.recordVisit('asistente');
+        closeModal('modal-assistant');
+        await renderClientCatalog();
+        document.getElementById('catalogo-experiencias').scrollIntoView({ behavior: 'smooth' });
+        showToast('Mostrando recomendaciones según tus preferencias.');
+      });
+      document.getElementById('asist-back-2').addEventListener('click', () => {
+        st.step = 2;
+        renderAssistantStep();
+      });
+    }
+  }
+
+  /* ---------- S5: Consulta vía WhatsApp Oficial BioTour (Catalina) ---------- */
+  async function openDirectContactModal(fichaId, canal) {
+    appState.directContact = { fichaId, canal: canal || 'WhatsApp', result: null };
+    await renderDirectContactModal();
+    openModal('modal-direct-contact');
+  }
+
+  async function renderDirectContactModal() {
+    const dc = appState.directContact;
+    const [ficha, cfg] = await Promise.all([Store.getFichaById(dc.fichaId), Store.getBioTourConfig()]);
+    const bioPhone = cfg.whatsappOficial || cfg.telefonoComercial || '+56 9 8200 4410';
+    const body = document.getElementById('direct-contact-body');
+
+    if (!dc.result) {
+      const isWa = dc.canal === 'WhatsApp';
+      body.innerHTML = `
+        <p style="margin-top:0;">
+          Te conectaremos con el <strong>equipo oficial BioTour</strong> para orientarte sobre disponibilidad, horarios o accesibilidad en <strong>${escapeHtml(ficha.titulo)}</strong> (${escapeHtml(ficha.comuna)}).
+        </p>
+        <form id="form-direct-contact">
+          <div class="field">
+            <label for="dc-nombre">Tu nombre (opcional)</label>
+            <input type="text" id="dc-nombre" placeholder="Ej: Rosa Sepúlveda">
+          </div>
+          <div class="field">
+            <label for="dc-motivo">Motivo de consulta</label>
+            <select id="dc-motivo">
+              <option value="Disponibilidad">Disponibilidad de fechas</option>
+              <option value="Accesibilidad">Accesibilidad y detalles del recinto</option>
+              <option value="Evento grupal">Experiencia o evento grupal</option>
+              <option value="Consulta general">Consulta general antes de reservar</option>
+            </select>
+          </div>
+          <button type="submit" class="btn ${isWa ? 'btn-whatsapp' : 'btn-dark'} btn-block">
+            ${isWa ? 'Abrir WhatsApp oficial BioTour' : 'Ver teléfono oficial BioTour'}
+          </button>
+        </form>
+      `;
+
+      document.getElementById('form-direct-contact').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const res = await Store.registerDirectContact({
+          fichaId: ficha.id,
+          emprendedorId: ficha.emprendedorId,
+          canal: dc.canal,
+          clienteNombre: document.getElementById('dc-nombre').value || 'Viajero BioTour',
+          motivo: document.getElementById('dc-motivo').value
+        });
+        dc.result = res;
+        renderDirectContactModal();
+      });
+      return;
+    }
+
+    const { record, telBioTour } = dc.result;
+    const phoneDigits = sanitizePhoneForWhatsApp(telBioTour || bioPhone);
+    const waText = encodeURIComponent(
+      `Hola equipo BioTour, consulto por ${ficha.titulo} (${ficha.comuna}) — Motivo: ${record.motivo}. Ref:${record.codigo}`
+    );
+    const waUrl = `https://wa.me/${phoneDigits}?text=${waText}`;
+
+    body.innerHTML = `
+      <div style="text-align:center; padding:6px 0 12px;">
+        <span class="badge badge-ok" style="font-size:0.95rem; padding:7px 14px;">Código: ${escapeHtml(record.codigo)}</span>
+        <h3 style="margin:12px 0 4px;">WhatsApp Oficial BioTour</h3>
+        <p style="margin:0 0 12px; color:var(--texto-suave);">
+          Consulta sobre: <strong>${escapeHtml(ficha.titulo)}</strong>
+        </p>
+      </div>
+
+      ${
+        record.canal === 'WhatsApp'
+          ? `<a href="${waUrl}" target="_blank" rel="noopener" class="btn btn-whatsapp btn-block" style="margin-bottom:10px;">
+              Abrir WhatsApp BioTour (${escapeHtml(telBioTour || bioPhone)})
+            </a>`
+          : `<a href="tel:${escapeHtml((telBioTour || bioPhone).replace(/\s+/g, ''))}" class="btn btn-dark btn-block" style="margin-bottom:10px; font-size:1.1rem;">
+              Llamar a BioTour: ${escapeHtml(telBioTour || bioPhone)}
+            </a>`
+      }
+
+      <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <button type="button" class="btn btn-outline" style="flex:1;" id="btn-copy-dir-code">Copiar número y código</button>
+        <button type="button" class="btn btn-forest" style="flex:1;" data-close-dc>Cerrar</button>
+      </div>
+    `;
+
+    document.getElementById('btn-copy-dir-code').addEventListener('click', () => {
+      copyToClipboard(`BioTour (${telBioTour || bioPhone}) — ${ficha.titulo} — Ref: ${record.codigo}`, 'Datos copiados.');
+    });
+    body.querySelector('[data-close-dc]').addEventListener('click', () => closeModal('modal-direct-contact'));
+  }
+
+  function renderDirectContactBlockHtml(fichaId) {
+    return `
+      <div class="direct-contact-box">
+        <strong style="color:var(--verde-musgo); display:block;">¿Tienes dudas antes de reservar?</strong>
+        <span class="field-hint">Te atendemos desde el canal oficial de BioTour para orientarte.</span>
+        <div class="direct-contact-actions">
+          <button type="button" class="btn btn-whatsapp" data-direct-canal="WhatsApp" data-direct-ficha="${escapeHtml(fichaId)}">
+            WhatsApp BioTour
+          </button>
+          <button type="button" class="btn btn-outline" data-direct-canal="Teléfono" data-direct-ficha="${escapeHtml(fichaId)}">
+            Llamar a BioTour
+          </button>
+        </div>
+      </div>
+    `;
+  }
+
+  function bindDirectContactButtons(scopeEl) {
+    scopeEl.querySelectorAll('[data-direct-canal]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        openDirectContactModal(btn.getAttribute('data-direct-ficha'), btn.getAttribute('data-direct-canal'));
+      });
+    });
+  }
+
+  /* ========================================================================
+     FICHA COMPLETA: MULTI-UNIDAD + CARRITO + AUTH-GATE + 50/50 + 15 MIN
+     ======================================================================== */
+  async function openFichaDetail(fichaId) {
+    stopActivePreviewVideo();
+    stopCheckoutTimer();
+    const ficha = await Store.getFichaById(fichaId);
+    if (!ficha) return;
+    await Store.trackFichaView(fichaId);
+
+    const start = appState.filters.fechaInicio || appState.filters.fechaDia || isoOffset(3);
+    const end =
+      appState.filters.fechaFin && appState.filters.fechaFin > start
+        ? appState.filters.fechaFin
+        : isoOffset(3 + Math.max(1, ficha.minNoches || 1));
+
+    const unitSlotDraft = {};
+    const unitPaxDraft = {};
+    (ficha.unidades || []).forEach((u) => {
+      if (u.tipo === 'experiencia') {
+        unitSlotDraft[u.id] = (u.bloquesHorarios && u.bloquesHorarios[0]) || 'Día completo';
+        unitPaxDraft[u.id] = 2;
+      }
+    });
+
+    appState.booking = {
+      fichaId,
+      step: 1,
+      fechaInicio: start,
+      fechaFin: end,
+      cartItems: [],
+      selectedAddons: [],
+      unitSlotDraft,
+      unitPaxDraft,
+      cuponCodigo: '',
+      cuponResult: null,
+      clienteNombre: (appState.currentUser && appState.currentUser.nombre) || '',
+      clienteEmail: (appState.currentUser && appState.currentUser.email) || '',
+      clienteTelefono: (appState.currentUser && appState.currentUser.telefono) || '',
+      notas: '',
+      aceptoTerminos: false,
+      expiraTransferenciaEn: null,
+      createdReserva: null
+    };
+
+    document.querySelectorAll('.role-view').forEach((v) => v.classList.remove('active'));
+    document.getElementById('view-ficha-detalle').classList.add('active');
+    await renderFichaDetailView();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  async function closeFichaDetail() {
+    stopCheckoutTimer();
+    document.querySelectorAll('.role-view').forEach((v) => v.classList.remove('active'));
+    document.getElementById('view-cliente').classList.add('active');
+    appState.activeRole = 'cliente';
+    await renderClientCatalog();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  async function openGalleryFullscreen(fichaId, initialIndex = 0, section = 'todas') {
+    appState.galleryModal = { fichaId, section, index: initialIndex };
+    await renderGalleryFullscreen();
+    openModal('modal-gallery-fullscreen');
+  }
+
+  async function renderGalleryFullscreen() {
+    const gm = appState.galleryModal;
+    const ficha = await Store.getFichaById(gm.fichaId);
+    if (!ficha) return;
+    const rawMedia = await Store.getMediaByFicha(ficha.id, false);
+    const allItems =
+      rawMedia.length > 0
+        ? rawMedia
+        : [
+            {
+              id: 'cover-fallback',
+              tipo: 'imagen',
+              seccionGaleria: 'instalaciones',
+              titulo: ficha.titulo,
+              src: ficha.imagenPortada,
+              blobKey: null
+            }
+          ];
+
+    const filtered =
+      gm.section === 'todas'
+        ? allItems
+        : allItems.filter((m) => Store.normalizeSeccionGaleriaKey(m.seccionGaleria) === gm.section);
+    const items = filtered.length > 0 ? filtered : allItems;
+    if (gm.index >= items.length || gm.index < 0) gm.index = 0;
+    const current = items[gm.index];
+    const currIsIdb = current.src && current.src.startsWith('idb:');
+    const currAttr = currIsIdb ? `data-idb-key="${escapeHtml(current.blobKey)}"` : `src="${escapeHtml(current.src)}"`;
+
+    document.getElementById('gallery-fullscreen-title').textContent = `Galería — ${ficha.titulo} (${items.length})`;
+    const bodyEl = document.getElementById('gallery-fullscreen-body');
+
+    const sectionPillsHtml = `
+      <div class="section-pills-row" role="tablist" aria-label="Filtrar galería por etiqueta">
+        <button type="button" class="section-pill-btn ${gm.section === 'todas' ? 'active' : ''}" data-gfs-sec="todas">
+          Todas (${allItems.length})
+        </button>
+        ${Store.SECCIONES_GALERIA.map((sec) => {
+          const cnt = allItems.filter((m) => Store.normalizeSeccionGaleriaKey(m.seccionGaleria) === sec.key).length;
+          if (cnt === 0) return '';
+          return `<button type="button" class="section-pill-btn ${gm.section === sec.key ? 'active' : ''}" data-gfs-sec="${sec.key}">${escapeHtml(sec.label)} (${cnt})</button>`;
+        }).join('')}
+      </div>
+    `;
+
+    bodyEl.innerHTML = `
+      ${sectionPillsHtml}
+      <div class="gallery-fs-stage">
+        ${
+          current.tipo === 'video'
+            ? `<video controls preload="metadata" ${currAttr}></video>`
+            : `<img ${currAttr} alt="${escapeHtml(current.titulo)}">`
+        }
+        ${
+          items.length > 1
+            ? `
+              <button type="button" class="gallery-fs-nav prev" id="gfs-prev" aria-label="Archivo anterior">&lsaquo;</button>
+              <button type="button" class="gallery-fs-nav next" id="gfs-next" aria-label="Archivo siguiente">&rsaquo;</button>
+            `
+            : ''
+        }
+      </div>
+      <div class="gallery-stage-bar">
+        <span><strong>${gm.index + 1} / ${items.length}:</strong> ${escapeHtml(current.titulo)}</span>
+        <span class="badge badge-bosque">${escapeHtml(Store.getSeccionGaleriaLabel(current.seccionGaleria))}</span>
+      </div>
+      ${
+        items.length > 1
+          ? `
+            <div class="gallery-thumbs">
+              ${items
+                .map((m, idx) => {
+                  const isIdb = m.src && m.src.startsWith('idb:');
+                  const attr = isIdb ? `data-idb-key="${escapeHtml(m.blobKey)}"` : `src="${escapeHtml(m.src)}"`;
+                  return `
+                    <button type="button" class="gallery-thumb ${idx === gm.index ? 'active' : ''}" data-gfs-thumb="${idx}" aria-label="${escapeHtml(m.titulo)}">
+                      ${
+                        m.tipo === 'video'
+                          ? `<div class="gallery-thumb-video"><span>▶</span><span>Video</span></div>`
+                          : `<img ${attr} alt="${escapeHtml(m.titulo)}">`
+                      }
+                    </button>
+                  `;
+                })
+                .join('')}
+            </div>
+          `
+          : ''
+      }
+    `;
+
+    await hydrateIdbMedia(bodyEl);
+
+    bodyEl.querySelectorAll('[data-gfs-sec]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        gm.section = btn.getAttribute('data-gfs-sec');
+        gm.index = 0;
+        renderGalleryFullscreen();
+      });
+    });
+
+    bodyEl.querySelectorAll('[data-gfs-thumb]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        gm.index = Number(btn.getAttribute('data-gfs-thumb')) || 0;
+        renderGalleryFullscreen();
+      });
+    });
+
+    const prevBtn = document.getElementById('gfs-prev');
+    const nextBtn = document.getElementById('gfs-next');
+    if (prevBtn) {
+      prevBtn.addEventListener('click', () => {
+        gm.index = (gm.index - 1 + items.length) % items.length;
+        renderGalleryFullscreen();
+      });
+    }
+    if (nextBtn) {
+      nextBtn.addEventListener('click', () => {
+        gm.index = (gm.index + 1) % items.length;
+        renderGalleryFullscreen();
+      });
+    }
+  }
+
+  function updateCartQuantity(ficha, unit, delta) {
+    const b = appState.booking;
+    const existingIdx = b.cartItems.findIndex((c) => c.unidadId === unit.id);
+    if (existingIdx === -1 && delta > 0) {
+      b.cartItems.push({
+        unidadId: unit.id,
+        nombre: unit.nombre,
+        tipo: unit.tipo,
+        cantidad: 1,
+        personas: unit.porPersona ? b.unitPaxDraft[unit.id] || 2 : unit.capacidad,
+        bloqueHorario: unit.tipo === 'experiencia' ? b.unitSlotDraft[unit.id] || (unit.bloquesHorarios && unit.bloquesHorarios[0]) || 'Día completo' : null,
+        precioUnitario: unit.precioBase
+      });
+    } else if (existingIdx !== -1) {
+      const nextQty = Math.min(unit.stock || 5, (b.cartItems[existingIdx].cantidad || 1) + delta);
+      if (nextQty <= 0) {
+        b.cartItems.splice(existingIdx, 1);
+      } else {
+        b.cartItems[existingIdx].cantidad = nextQty;
+      }
+    }
+  }
+
+  async function renderFichaDetailView() {
+    stopCheckoutTimer();
+    const b = appState.booking;
+    const ficha = await Store.getFichaById(b.fichaId);
+    if (!ficha) {
+      await closeFichaDetail();
+      return;
+    }
+
+    const [emps, media, disp, couponsAll, reviewsAll] = await Promise.all([
+      Store.getEmprendedores(),
+      Store.getMediaByFicha(ficha.id, false),
+      Store.getDisponibilidad(ficha.id),
+      Store.getCoupons(),
+      Store.getReviews({ fichaId: ficha.id, onlyPublic: true })
+    ]);
+
+    const emp = emps.find((e) => e.id === ficha.emprendedorId);
+    const coupons = couponsAll.filter((c) => c.activo && (c.alcance === 'global' || c.fichaId === ficha.id));
+    const policy = Store.getCancellationPolicyInfo(ficha.politicaCancelacion);
+
+    const galleryItems =
+      media.length > 0
+        ? media
+        : [
+            {
+              id: 'cover-fallback',
+              tipo: 'imagen',
+              seccionGaleria: 'instalaciones',
+              titulo: ficha.titulo,
+              src: ficha.imagenPortada,
+              blobKey: null
+            }
+          ];
+
+    const mainItem = galleryItems[0];
+    const sideItems = galleryItems.slice(1, 5);
+    const renderBentoMedia = (m) => {
+      const isIdb = m.src && m.src.startsWith('idb:');
+      const attr = isIdb ? `data-idb-key="${escapeHtml(m.blobKey)}"` : `src="${escapeHtml(m.src)}"`;
+      if (m.tipo === 'video') {
+        return `
+          <video muted preload="metadata" ${attr}></video>
+          <div class="bento-video-overlay">
+            <span class="bento-play-icon">▶</span>
+            <span>Ver video</span>
+          </div>
+        `;
+      }
+      return `<img ${attr} alt="${escapeHtml(m.titulo)}">`;
+    };
+
+    const units = Array.isArray(ficha.unidades) ? ficha.unidades.filter((u) => u.activo !== false) : [];
+    const addonsAll = Array.isArray(ficha.serviciosAdicionales)
+      ? ficha.serviciosAdicionales.filter((a) => a.activo !== false)
+      : [];
+    const selectedUnitIds = new Set((b.cartItems || []).map((c) => c.unidadId));
+    const avgPublic = reviewsAll.length > 0
+      ? reviewsAll.reduce((acc, r) => acc + (Number(r.calificacion) || 0), 0) / reviewsAll.length
+      : null;
+    const ratingInfo = Store.getRatingRangeInfo(avgPublic, reviewsAll.length);
+    const stickyHtml = await buildPropertyCartAndCheckoutHtml(ficha, emp, disp, coupons, policy);
+
+    const container = document.getElementById('view-ficha-detalle');
+    container.innerHTML = `
+      <div class="ficha-detail-topbar">
+        <div class="container ficha-detail-topbar-inner">
+          <button type="button" class="btn btn-outline btn-sm" id="btn-back-to-catalog">&larr; Volver al catálogo</button>
+          <span class="ficha-breadcrumb">Provincia de Biobío · ${escapeHtml(ficha.comuna)} · ${escapeHtml(ficha.titulo)}</span>
+        </div>
+      </div>
+
+      <div class="container ficha-detail-wrap">
+        <div class="ficha-detail-hero-head">
+          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+            <span class="badge badge-comuna">${escapeHtml(ficha.comuna)}</span>
+            <span class="badge badge-ok">✓ Recinto verificado BioTour</span>
+            <span class="badge badge-bosque">${escapeHtml(policy.nombre)}</span>
+            ${
+              ratingInfo.sinEvaluaciones
+                ? `<span class="badge badge-cielo">Nuevo en BioTour</span><span class="field-hint" style="font-size:0.86rem;">Sin evaluaciones todavía</span>`
+                : `<span class="star-pill star-pill-${escapeHtml(ratingInfo.bandKey || 'excelente')}">★ ${escapeHtml(ratingInfo.promedioTexto)} · ${escapeHtml(ratingInfo.etiqueta)} · ${ratingInfo.total} ${ratingInfo.total === 1 ? 'evaluación' : 'evaluaciones'}</span>`
+            }
+          </div>
+          <h1>${escapeHtml(ficha.titulo)}</h1>
+          <p class="section-subtitle" style="font-size:1.04rem;">${escapeHtml(ficha.subtitulo)}</p>
+        </div>
+
+        <div class="bento-gallery ${sideItems.length > 0 ? 'has-side' : ''}">
+          <button type="button" class="bento-main" data-open-gallery-idx="0" aria-label="Abrir galería en ${escapeHtml(mainItem.titulo)}">
+            ${renderBentoMedia(mainItem)}
+          </button>
+          ${
+            sideItems.length > 0
+              ? `<div class="bento-side side-count-${sideItems.length}">
+                  ${sideItems
+                    .map(
+                      (m, idx) => `
+                      <button type="button" class="bento-tile" data-open-gallery-idx="${idx + 1}" aria-label="Ver ${escapeHtml(m.titulo)}">
+                        ${renderBentoMedia(m)}
+                      </button>
+                    `
+                    )
+                    .join('')}
+                </div>`
+              : ''
+          }
+          <button type="button" class="bento-open-all-btn" id="btn-open-full-gallery">
+            Ver galería (${galleryItems.length})
+          </button>
+        </div>
+
+        <div class="ficha-detail-layout">
+          <div class="ficha-detail-main">
+            <!-- S3: Opciones y Unidades disponibles (Booking-style, sin carditis) -->
+            <section style="margin-bottom:6px;">
+              <h3 style="margin-bottom:12px;">Opciones y Unidades disponibles</h3>
+              <div class="units-list">
+                ${units
+                  .map((u) => {
+                    const cartEntry = b.cartItems.find((c) => c.unidadId === u.id);
+                    const qty = cartEntry ? cartEntry.cantidad : 0;
+                    const isExp = u.tipo === 'experiencia';
+                    const slotVal = (cartEntry && cartEntry.bloqueHorario) || b.unitSlotDraft[u.id] || (u.bloquesHorarios && u.bloquesHorarios[0]) || '';
+                    const paxVal = (cartEntry && cartEntry.personas) || b.unitPaxDraft[u.id] || 2;
+                    return `
+                      <div class="unit-row ${qty > 0 ? 'in-cart' : ''}">
+                        <div class="unit-info">
+                          <div class="unit-title-line">
+                            <strong>${escapeHtml(u.nombre)}</strong>
+                            <span class="badge ${isExp ? 'badge-cielo' : 'badge-bosque'}">${isExp ? 'Experiencia' : 'Hospedaje'}</span>
+                            <span class="badge badge-comuna">Hasta ${u.capacidad} pers.</span>
+                          </div>
+                          ${u.descripcion ? `<div class="field-hint">${escapeHtml(u.descripcion)}</div>` : ''}
+                          <div style="margin-top:4px; font-weight:700; color:var(--verde-musgo);">
+                            ${formatCLP(u.precioBase)} ${u.porPersona ? '/ persona' : isExp ? '/ servicio' : '/ noche'}
+                          </div>
+                          ${
+                            isExp && ((Array.isArray(u.bloquesHorarios) && u.bloquesHorarios.length > 0) || u.porPersona)
+                              ? `<div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;">
+                                  ${
+                                    Array.isArray(u.bloquesHorarios) && u.bloquesHorarios.length > 0
+                                      ? `<select data-unit-slot="${escapeHtml(u.id)}" aria-label="Horario ${escapeHtml(u.nombre)}" style="min-height:38px; padding:4px 8px; border-radius:8px; border:1px solid #b8c29c; font-size:0.86rem;">
+                                          ${u.bloquesHorarios
+                                            .map((sl) => `<option value="${escapeHtml(sl)}" ${slotVal === sl ? 'selected' : ''}>${escapeHtml(sl)}</option>`)
+                                            .join('')}
+                                        </select>`
+                                      : ''
+                                  }
+                                  ${
+                                    u.porPersona
+                                      ? `<label style="font-size:0.84rem; display:inline-flex; align-items:center; gap:4px;">
+                                          Personas:
+                                          <input type="number" min="1" max="${u.capacidad}" value="${paxVal}" data-unit-pax="${escapeHtml(u.id)}" style="width:68px; min-height:38px; padding:4px 6px; border-radius:8px; border:1px solid #b8c29c;">
+                                        </label>`
+                                      : ''
+                                  }
+                                </div>`
+                              : ''
+                          }
+                        </div>
+                        <div class="unit-controls">
+                          ${
+                            qty === 0
+                              ? `<button type="button" class="btn btn-primary btn-sm" data-unit-add="${escapeHtml(u.id)}">+ Agregar</button>`
+                              : `<div class="unit-qty-stepper">
+                                  <button type="button" data-unit-dec="${escapeHtml(u.id)}" aria-label="Disminuir">&minus;</button>
+                                  <span>${qty}</span>
+                                  <button type="button" data-unit-inc="${escapeHtml(u.id)}" aria-label="Aumentar">+</button>
+                                </div>`
+                          }
+                        </div>
+                      </div>
+                    `;
+                  })
+                  .join('')}
+              </div>
+
+              ${
+                addonsAll.length > 0
+                  ? `<div class="addons-section-box" style="margin-top:16px;">
+                      <h4 style="margin:0 0 4px;">Servicios adicionales opcionales</h4>
+                      <p class="field-hint" style="margin:0 0 10px;">
+                        ${
+                          selectedUnitIds.size === 0
+                            ? 'Agrega primero una modalidad al carrito para habilitar los servicios adicionales compatibles y calcular automáticamente el total.'
+                            : 'Marca los servicios adicionales compatibles con tu modalidad seleccionada. Se suman automáticamente al total.'
+                        }
+                      </p>
+                      <div class="addons-list">
+                        ${addonsAll
+                          .map((ad) => {
+                            const compat = Array.isArray(ad.modalidadesCompatibles) ? ad.modalidadesCompatibles : [];
+                            const isCompat = selectedUnitIds.size > 0 && (compat.length === 0 || compat.some((uid) => selectedUnitIds.has(uid)));
+                            const checked = isCompat && (b.selectedAddons || []).includes(ad.id);
+                            const compatNames = compat
+                              .map((uid) => {
+                                const u = (ficha.unidades || []).find((x) => x.id === uid);
+                                return u ? u.nombre : null;
+                              })
+                              .filter(Boolean);
+                            return `
+                              <label class="addon-check-row ${checked ? 'selected' : ''} ${!isCompat ? 'disabled' : ''}">
+                                <input type="checkbox" data-addon-toggle="${escapeHtml(ad.id)}" ${checked ? 'checked' : ''} ${!isCompat ? 'disabled' : ''}>
+                                <div class="addon-check-info">
+                                  <strong>${escapeHtml(ad.nombre)}</strong>
+                                  ${ad.descripcion ? `<div class="field-hint">${escapeHtml(ad.descripcion)}</div>` : ''}
+                                  ${compatNames.length > 0 ? `<div class="field-hint" style="font-size:0.78rem;">Compatible con: ${escapeHtml(compatNames.join(', '))}</div>` : ''}
+                                </div>
+                                <strong class="addon-check-price">+ ${formatCLP(ad.precio)}${ad.porPersona ? ' / pers.' : ''}</strong>
+                              </label>
+                            `;
+                          })
+                          .join('')}
+                      </div>
+                    </div>`
+                  : ''
+              }
+            </section>
+
+            <div class="panel-card" style="margin-bottom:0;">
+              <h3>Sobre este emprendimiento</h3>
+              <p style="margin:0 0 12px;">${escapeHtml(ficha.descripcion)}</p>
+              <div class="policy-box">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:4px;">
+                  <strong>Política de Cancelación: ${escapeHtml(policy.nombre)}</strong>
+                  <span class="badge badge-bosque">Visible antes de reservar</span>
+                </div>
+                <div class="field-hint" style="margin-bottom:8px;">${escapeHtml(policy.descripcion || policy.resumen)}</div>
+                <div class="policy-tramos-grid">
+                  ${(policy.tramos || [])
+                    .map(
+                      (tr) => `
+                      <div class="policy-tramo-card pct-${tr.pct}">
+                        <div class="policy-tramo-head">
+                          <span>${escapeHtml(tr.plazo)}</span>
+                          <strong>${tr.pct}%</strong>
+                        </div>
+                        <div class="policy-bar-track"><div class="policy-bar-fill pct-${tr.pct}" style="width:${Math.max(8, tr.pct)}%;"></div></div>
+                        <div class="field-hint" style="font-size:0.78rem;">${escapeHtml(tr.detalle)}</div>
+                      </div>
+                    `
+                    )
+                    .join('')}
+                </div>
+                <div class="field-hint" style="margin-top:8px; font-size:0.8rem;">
+                  Plazos de reembolso BioTour: respuesta en máx. <strong>${Store.REFUND_SLAS.respuestaCancelacionHoras} horas corridas</strong> · devolución por transferencia bancaria en máx. <strong>${Store.REFUND_SLAS.reembolsoDiasHabiles} días hábiles</strong> con envío de comprobante.
+                </div>
+              </div>
+              <h4 style="margin:14px 0 8px;">Servicios y accesibilidad</h4>
+              <div class="service-tags">
+                ${(ficha.servicios || []).map((s) => `<span class="service-tag">${escapeHtml(s)}</span>`).join('')}
+                ${(ficha.accesibilidad || []).map((a) => `<span class="service-tag">${escapeHtml(a)}</span>`).join('')}
+              </div>
+            </div>
+
+            ${
+              ficha.googleReviews && ficha.googleReviews.conectado
+                ? `<div class="panel-card google-reviews-card" style="margin-bottom:0;">
+                    <div class="item-card-head" style="margin-bottom:8px;">
+                      <div>
+                        <span class="badge badge-comuna" style="margin-bottom:4px;">Indicador externo complementario · Google</span>
+                        <h3 style="margin:0;">Calificación y reseñas en Google</h3>
+                      </div>
+                      <div style="text-align:right;">
+                        <div style="font-size:1.25rem; font-weight:800; color:var(--verde-bosque);">
+                          ★ ${Number(ficha.googleReviews.promedio || 0).toFixed(1).replace('.', ',')} / 5,0
+                        </div>
+                        <div class="field-hint" style="font-size:0.8rem;">${Number(ficha.googleReviews.totalResenas || 0)} reseñas en Google</div>
+                      </div>
+                    </div>
+                    <p class="field-hint" style="margin:0 0 10px; font-size:0.82rem;">
+                      Información referencial sincronizada desde la ficha de Google del prestador. Es independiente de la calificación verificada BioTour (que rige los estándares de permanencia).
+                    </p>
+                    ${
+                      Array.isArray(ficha.googleReviews.resenasDestacadas) && ficha.googleReviews.resenasDestacadas.length > 0
+                        ? `<div class="item-list" style="margin-bottom:10px;">
+                            ${ficha.googleReviews.resenasDestacadas
+                              .map(
+                                (gr) => `
+                                <div class="review-card" style="background:var(--surface-subtle);">
+                                  <div style="display:flex; justify-content:space-between; gap:8px;">
+                                    <strong>${escapeHtml(gr.autor)}</strong>
+                                    <span class="star-rating">${'★'.repeat(Number(gr.calificacion) || 5)}</span>
+                                  </div>
+                                  <p style="margin:4px 0 0; font-size:0.9rem;">${escapeHtml(gr.texto)}</p>
+                                </div>
+                              `
+                              )
+                              .join('')}
+                          </div>`
+                        : ''
+                    }
+                    <p class="field-hint" style="margin:6px 0 0; font-size:0.82rem;">Ubicación exacta y enlace directo de Google Maps se habilitan al confirmar tu reserva (Cláusula 5 T&amp;C).</p>
+                  </div>`
+                : ''
+            }
+
+            <!-- S4 + S7: Evaluaciones verificadas BioTour -->
+            <div class="panel-card" style="margin-bottom:0;">
+              <div class="item-card-head" style="margin-bottom:10px;">
+                <div>
+                  <h3 style="margin:0;">Evaluaciones verificadas BioTour (${reviewsAll.length})</h3>
+                  ${
+                    ratingInfo.sinEvaluaciones
+                      ? `<div style="display:flex; gap:8px; align-items:center; margin-top:4px;"><span class="badge badge-cielo">Nuevo en BioTour</span><span class="field-hint">Sin evaluaciones todavía</span></div>`
+                      : `<div class="field-hint" style="margin-top:2px;"><strong>★ ${escapeHtml(ratingInfo.promedioTexto)} · ${escapeHtml(ratingInfo.etiqueta)}</strong> — ${escapeHtml(ratingInfo.descripcion)}</div>`
+                  }
+                </div>
+                <button type="button" class="btn btn-outline btn-sm" id="btn-open-rate-from-ficha">${(ficha.modalidades || []).includes('alojamiento') ? 'Calificar estadía' : 'Calificar experiencia'}</button>
+              </div>
+              ${
+                reviewsAll.length === 0
+                  ? '<p class="field-hint" style="margin:0;">Sin evaluaciones todavía. Sé el primero en evaluar tras completar tu reserva en BioTour.</p>'
+                  : `<div class="item-list">
+                      ${reviewsAll
+                        .map((rv) => {
+                          const critObj = rv.criteriosEspecificos || {};
+                          const critChips = Store.CRITERIOS_ESPECIFICOS.filter((c) => critObj[c.key])
+                            .map((c) => `<span class="service-tag" style="font-size:0.76rem;">${escapeHtml(c.titulo)}: ${critObj[c.key]}★</span>`)
+                            .join('');
+                          return `
+                          <div class="review-card">
+                            <div style="display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+                              <strong>${escapeHtml(rv.clienteNombre)} <span class="badge badge-ok" style="margin-left:4px;">✓ Evaluación verificada</span></strong>
+                              <span class="star-rating">${'★'.repeat(rv.calificacion)}<span class="star-empty">${'☆'.repeat(5 - rv.calificacion)}</span></span>
+                            </div>
+                            ${rv.comentario ? `<p style="margin:4px 0 0; font-size:0.93rem;">${escapeHtml(rv.comentario)}</p>` : ''}
+                            ${critChips ? `<div class="service-tags" style="margin-top:6px;">${critChips}</div>` : ''}
+                            ${
+                              rv.respuestaEmprendedor && rv.respuestaEmprendedor.texto
+                                ? `<div class="provider-reply-box">
+                                    <strong>Respuesta del anfitrión:</strong>
+                                    <p style="margin:2px 0 0; font-size:0.88rem;">${escapeHtml(rv.respuestaEmprendedor.texto)}</p>
+                                  </div>`
+                                : ''
+                            }
+                          </div>
+                        `;
+                        })
+                        .join('')}
+                    </div>`
+              }
+            </div>
+          </div>
+
+          <aside class="booking-sticky-col" aria-label="Carrito del Emprendimiento y Reserva">
+            <div class="booking-sticky-card" id="sticky-booking-card">
+              ${stickyHtml}
+            </div>
+            ${renderDirectContactBlockHtml(ficha.id)}
+          </aside>
+        </div>
+      </div>
+    `;
+
+    await hydrateIdbMedia(container);
+
+    document.getElementById('btn-back-to-catalog').addEventListener('click', closeFichaDetail);
+
+    container.querySelectorAll('[data-open-gallery-idx]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const idx = Number(btn.getAttribute('data-open-gallery-idx')) || 0;
+        openGalleryFullscreen(ficha.id, idx, 'todas');
+      });
+    });
+
+    document.getElementById('btn-open-full-gallery').addEventListener('click', () => {
+      openGalleryFullscreen(ficha.id, 0, 'todas');
+    });
+
+    // Multi-unit handlers
+    container.querySelectorAll('[data-unit-slot]').forEach((sel) => {
+      sel.addEventListener('change', () => {
+        const uid = sel.getAttribute('data-unit-slot');
+        b.unitSlotDraft[uid] = sel.value;
+        const entry = b.cartItems.find((c) => c.unidadId === uid);
+        if (entry) {
+          entry.bloqueHorario = sel.value;
+          renderFichaDetailView();
+        }
+      });
+    });
+
+    container.querySelectorAll('[data-unit-pax]').forEach((inp) => {
+      inp.addEventListener('change', () => {
+        const uid = inp.getAttribute('data-unit-pax');
+        const val = Math.max(1, Number(inp.value) || 2);
+        b.unitPaxDraft[uid] = val;
+        const entry = b.cartItems.find((c) => c.unidadId === uid);
+        if (entry) {
+          entry.personas = val;
+          renderFichaDetailView();
+        }
+      });
+    });
+
+    const handleQtyChange = async (uid, delta) => {
+      const unit = units.find((u) => u.id === uid);
+      if (!unit) return;
+      if (delta > 0) await Store.trackUnitClick(ficha.id);
+      updateCartQuantity(ficha, unit, delta);
+      b.step = 1;
+      await renderFichaDetailView();
+    };
+
+    container.querySelectorAll('[data-unit-add]').forEach((btn) => {
+      btn.addEventListener('click', () => handleQtyChange(btn.getAttribute('data-unit-add'), 1));
+    });
+    container.querySelectorAll('[data-unit-inc]').forEach((btn) => {
+      btn.addEventListener('click', () => handleQtyChange(btn.getAttribute('data-unit-inc'), 1));
+    });
+    container.querySelectorAll('[data-unit-dec]').forEach((btn) => {
+      btn.addEventListener('click', () => handleQtyChange(btn.getAttribute('data-unit-dec'), -1));
+    });
+
+    container.querySelectorAll('[data-addon-toggle]').forEach((chk) => {
+      chk.addEventListener('change', () => {
+        const aid = chk.getAttribute('data-addon-toggle');
+        if (!Array.isArray(b.selectedAddons)) b.selectedAddons = [];
+        if (chk.checked) {
+          if (!b.selectedAddons.includes(aid)) b.selectedAddons.push(aid);
+        } else {
+          b.selectedAddons = b.selectedAddons.filter((x) => x !== aid);
+        }
+        renderFichaDetailView();
+      });
+    });
+
+    document.getElementById('btn-open-rate-from-ficha').addEventListener('click', () => {
+      if (!appState.currentUser) {
+        openAuthModal('login', 'Inicia sesión como Viajero con tu reserva confirmada para calificar.');
+      } else {
+        openMisReservasModal();
+      }
+    });
+
+    bindStickyBookingEvents(container, ficha, emp, disp);
+    bindDirectContactButtons(container);
+  }
+
+  async function buildPropertyCartAndCheckoutHtml(ficha, emp, _disp, coupons, policy) {
+    const Formalizacion = global.BioTourFormalizacion;
+    const Payments = global.BioTourPayments;
+    const opMode = Formalizacion ? Formalizacion.getOperatingMode(emp) : { esEmpresa: true, canUseBookings: true };
+
+    if (!opMode.canUseBookings) {
+      const waMsg = encodeURIComponent(`Hola, vi ${ficha.titulo} en BioTour y me gustaría consultar disponibilidad y tarifas.`);
+      const waDigits = String((emp && (emp.whatsapp || emp.telefono)) || '56982004410').replace(/\D/g, '');
+      return `
+        <div class="vitrina-only-card">
+          <span class="badge badge-cielo" style="margin-bottom:8px;">Vitrina informativa · Sin reservas online</span>
+          <h3 style="margin:4px 0 8px;">Contacto directo con el emprendedor</h3>
+          <p class="field-hint" style="margin:0 0 12px;">${escapeHtml(opMode.legalNotice)}</p>
+          <a href="https://wa.me/${escapeHtml(waDigits)}?text=${waMsg}" target="_blank" rel="noopener noreferrer" class="btn btn-whatsapp" style="width:100%;">
+            Consultar por WhatsApp &nearr;
+          </a>
+          <div style="margin-top:12px; padding-top:10px; border-top:1px solid var(--borde);">
+            <p class="field-hint" style="margin:0 0 8px; font-size:0.84rem;">¿Eres el titular y quieres activar reservas online con pasarela?</p>
+            <button type="button" class="btn btn-outline btn-sm" style="width:100%;" data-open-emprende="1">Formalizarme en BioTour Emprende</button>
+          </div>
+        </div>
+      `;
+    }
+
+    const b = appState.booking;
+    if (!b.metodoPago) b.metodoPago = 'kushki';
+    const cartPricing = Store.calculateCartPricing(ficha, b.cartItems, b.fechaInicio, b.fechaFin, b.selectedAddons || []);
+
+    if (b.cuponResult && b.cuponResult.valid && b.cuponCodigo && cartPricing.precioBruto > 0) {
+      b.cuponResult = await Store.validateCoupon(
+        b.cuponCodigo,
+        ficha.id,
+        cartPricing.alojamientoSubtotal,
+        cartPricing.noches,
+        b.clienteEmail,
+        cartPricing.alojamientoSubtotal > 0 ? 'alojamiento' : 'evento_dia'
+      );
+    }
+
+    const descuento = b.cuponResult && b.cuponResult.valid ? b.cuponResult.descuento : 0;
+    const montoNeto = Math.max(0, cartPricing.precioBruto - descuento);
+    const payBreak = Payments
+      ? Payments.calculatePaymentBreakdown(montoNeto, b.metodoPago)
+      : { montoNeto, iva: Math.round(montoNeto * 0.19), comisionPasarela: Math.round(montoNeto * 0.02), montoTotal: Math.round(montoNeto * 1.21), etiquetaValidacion: 'Validación inmediata en línea' };
+    const total = payBreak.montoTotal;
+    const hasAloj = cartPricing.items.some((i) => i.tipo === 'alojamiento');
+    const isOnlyExp = cartPricing.items.length > 0 && !hasAloj;
+    const pctAnticipo = isOnlyExp && Number(ficha.porcentajeAnticipoExperiencia) === 100 ? 100 : 50;
+    const anticipo50 = pctAnticipo === 100 ? total : Math.round(total * 0.5);
+    const saldo50 = Math.max(0, total - anticipo50);
+    const lblVoucher1 = pctAnticipo === 100 ? '100% pago al reservar (Voucher 1)' : '50% anticipo ahora (Voucher 1)';
+    const lblVoucher2 = pctAnticipo === 100 ? 'Saldo al llegar al recinto' : '50% al llegar al recinto (Voucher 2)';
+
+    const stepperHtml = `
+      <div class="stepper" style="margin-bottom:14px;">
+        <div class="step-pill ${b.step === 1 ? 'active' : b.step > 1 ? 'done' : ''}">1. Carrito</div>
+        <div class="step-pill ${b.step === 2 ? 'active' : b.step > 2 ? 'done' : ''}">2. ${pctAnticipo === 100 ? 'Pago 100%' : 'Pago 50/50'}</div>
+        <div class="step-pill ${b.step === 3 ? 'active' : ''}">3. Solicitud</div>
+      </div>
+    `;
+
+    const fichaHasAloj = Array.isArray(ficha.modalidades) && ficha.modalidades.includes('alojamiento');
+
+    if (b.step === 1) {
+      return `
+        <div>
+          <h3 style="margin:0 0 8px;">Carrito del Emprendimiento</h3>
+          ${stepperHtml}
+          <div class="form-grid-2">
+            <div class="field">
+              <label for="bk-inicio">${hasAloj || (b.cartItems.length === 0 && fichaHasAloj) ? 'Fecha ingreso' : 'Fecha'}</label>
+              <input type="date" id="bk-inicio" value="${escapeHtml(b.fechaInicio)}">
+            </div>
+            ${
+              hasAloj || (b.cartItems.length === 0 && fichaHasAloj)
+                ? `<div class="field">
+                    <label for="bk-fin">Fecha salida</label>
+                    <input type="date" id="bk-fin" value="${escapeHtml(b.fechaFin)}">
+                  </div>`
+                : ''
+            }
+          </div>
+
+          ${
+            cartPricing.items.length === 0
+              ? ''
+              : `<div class="cart-items-list">
+                  ${cartPricing.items
+                    .map(
+                      (it) => `
+                      <div class="cart-item-row">
+                        <div>
+                          <strong>${it.cantidad}× ${escapeHtml(it.nombre)}</strong>
+                          <div class="field-hint">${it.tipo === 'alojamiento' ? `${it.noches} noche(s)` : escapeHtml(it.bloqueHorario || 'Experiencia')}</div>
+                        </div>
+                        <div style="display:flex; align-items:center; gap:6px;">
+                          <strong>${formatCLP(it.subtotal)}</strong>
+                          <button type="button" class="btn btn-outline btn-xs" data-cart-remove="${escapeHtml(it.unidadId)}" aria-label="Quitar">&times;</button>
+                        </div>
+                      </div>
+                    `
+                    )
+                    .join('')}
+                  ${(cartPricing.serviciosAdicionales || [])
+                    .map(
+                      (ad) => `
+                      <div class="cart-item-row" style="background:#f5f9f2;">
+                        <div>
+                          <strong>+ ${escapeHtml(ad.nombre)}</strong>
+                          <div class="field-hint">${ad.porPersona ? `${ad.cantidad} pers.` : 'Servicio adicional'}</div>
+                        </div>
+                        <strong>${formatCLP(ad.subtotal)}</strong>
+                      </div>
+                    `
+                    )
+                    .join('')}
+                </div>`
+          }
+
+          <div style="padding:10px 0; margin-bottom:10px; border-top:1px solid var(--borde);">
+            <strong style="font-size:0.88rem; display:block; margin-bottom:6px;">Cupón de descuento (solo Hospedaje)</strong>
+            <div style="display:flex; gap:6px;">
+              <input type="text" id="bk-cupon" placeholder="Ingresa tu código" value="${escapeHtml(b.cuponCodigo)}" style="flex:1; min-width:0; min-height:42px; padding:6px 10px; border-radius:8px; border:1.5px solid #b8c29c;">
+              <button type="button" class="btn btn-forest btn-sm" id="btn-apply-coupon" style="min-height:42px;">Aplicar</button>
+            </div>
+            ${
+              b.cuponResult
+                ? `<div style="margin-top:6px; font-weight:700; font-size:0.85rem; color:${b.cuponResult.valid ? 'var(--exito)' : 'var(--peligro)'};">${escapeHtml(b.cuponResult.message)}</div>`
+                : ''
+            }
+          </div>
+
+          <div class="payment-split-box">
+            <div class="payment-split-row">
+              <span>Total reserva</span>
+              <strong>${formatCLP(total)} CLP</strong>
+            </div>
+            ${
+              descuento > 0
+                ? `<div class="payment-split-row" style="color:var(--exito);">
+                    <span>Descuento aplicado</span>
+                    <strong>- ${formatCLP(descuento)}</strong>
+                  </div>`
+                : ''
+            }
+            <div class="payment-split-row" style="border-top:1px solid var(--borde); padding-top:6px; margin-top:4px;">
+              <span>${lblVoucher1}</span>
+              <strong style="color:var(--verde-musgo);">${formatCLP(anticipo50)} CLP</strong>
+            </div>
+            <div class="payment-split-row">
+              <span>${lblVoucher2}</span>
+              <strong>${formatCLP(saldo50)} CLP</strong>
+            </div>
+          </div>
+
+          <button type="button" class="btn btn-primary btn-block" id="btn-goto-step2" ${cartPricing.items.length === 0 ? 'disabled' : ''}>
+            ${escapeHtml(t('btnCheckout'))}
+          </button>
+        </div>
+      `;
+    }
+
+    if (b.step === 2) {
+      const remSec = b.expiraTransferenciaEn ? Math.max(0, Math.floor((b.expiraTransferenciaEn - Date.now()) / 1000)) : 900;
+      const expired = remSec <= 0;
+      const mins = String(Math.floor(remSec / 60)).padStart(2, '0');
+      const secs = String(remSec % 60).padStart(2, '0');
+
+      return `
+        <div>
+          <h3 style="margin:0 0 8px;">${pctAnticipo === 100 ? 'Pago 100% y Comprobante' : 'Pago 50/50 y Comprobante'}</h3>
+          ${stepperHtml}
+
+          <div class="countdown-box">
+            <div>
+              <strong>Tiempo para transferir anticipo:</strong>
+              <div style="font-size:0.82rem;">Sin comprobante (Voucher 1) la fecha no queda reservada.</div>
+            </div>
+            <span class="countdown-clock" id="checkout-countdown-clock">${mins}:${secs}</span>
+          </div>
+
+          ${
+            expired
+              ? `<div class="notice notice-warn">
+                  El tiempo de 15 minutos expiró. Reinicia tu reserva para confirmar disponibilidad.
+                  <div style="margin-top:8px;">
+                    <button type="button" class="btn btn-primary btn-sm" id="btn-reset-15m">Reiniciar 15:00</button>
+                  </div>
+                </div>`
+              : ''
+          }
+
+          <div class="payment-split-box">
+            <div class="payment-split-row">
+              <span><strong>${lblVoucher1}:</strong></span>
+              <strong style="font-size:1.1rem; color:var(--verde-musgo);">${formatCLP(anticipo50)} CLP</strong>
+            </div>
+            <div class="payment-split-row">
+              <span>${lblVoucher2}:</span>
+              <strong>${formatCLP(saldo50)} CLP</strong>
+            </div>
+            <div class="field-hint" style="margin-top:4px;">Política de Cancelación: <strong>${escapeHtml(policy.nombre)}</strong> — ${escapeHtml(policy.resumen)}</div>
+          </div>
+
+          <div class="bank-card" style="padding:12px 14px; font-size:0.88rem;">
+            <strong style="display:block; margin-bottom:4px;">Cuenta del recinto (${escapeHtml(emp.nombreComercial)})</strong>
+            <div><strong>Banco:</strong> ${escapeHtml(emp.banco.institucion)} (${escapeHtml(emp.banco.tipoCuenta)})</div>
+            <div><strong>Cuenta:</strong> ${escapeHtml(emp.banco.numero)} · <strong>RUT:</strong> ${escapeHtml(emp.banco.rut)}</div>
+            <div><strong>Titular:</strong> ${escapeHtml(emp.banco.titular)}</div>
+            <div><strong>Correo:</strong> ${escapeHtml(emp.banco.correoComprobante)}</div>
+          </div>
+
+          <form id="form-voucher1">
+            <div class="field">
+              <label for="bk-nombre">Nombre completo *</label>
+              <input type="text" id="bk-nombre" required value="${escapeHtml(b.clienteNombre)}">
+            </div>
+            <div class="field">
+              <label for="bk-email">Correo electrónico *</label>
+              <input type="email" id="bk-email" required value="${escapeHtml(b.clienteEmail)}">
+            </div>
+            <div class="field">
+              <label for="bk-fono">Teléfono / WhatsApp *</label>
+              <input type="tel" id="bk-fono" required value="${escapeHtml(b.clienteTelefono)}">
+            </div>
+            <div class="field">
+              <label for="bk-notas">Comentarios (opcional)</label>
+              <input type="text" id="bk-notas" value="${escapeHtml(b.notas)}" placeholder="Ej: Llegamos a las 16:00">
+            </div>
+            <div class="field">
+              <label for="bk-voucher-file">Comprobante de ${pctAnticipo === 100 ? 'pago 100%' : 'anticipo 50%'} (Voucher 1) *</label>
+              <input type="file" id="bk-voucher-file" accept="image/*,application/pdf" required ${expired ? 'disabled' : ''}>
+            </div>
+
+            <label class="terms-check-row">
+              <input type="checkbox" id="bk-accept-terms" ${b.aceptoTerminos ? 'checked' : ''} required>
+              <span>
+                Acepto los <button type="button" class="link-btn" id="btn-open-terms-inline">Términos y Condiciones</button> y la Política de Cancelación (${escapeHtml(policy.nombre)}).
+              </span>
+            </label>
+
+            <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;">
+              <button type="button" class="btn btn-outline btn-sm" id="btn-back-step1">Volver al carrito</button>
+              <button type="submit" class="btn btn-primary" style="flex:1;" ${expired ? 'disabled' : ''}>
+                Enviar solicitud y Voucher 1
+              </button>
+            </div>
+          </form>
+        </div>
+      `;
+    }
+
+    if (b.step === 3 && b.createdReserva) {
+      const r = b.createdReserva;
+      return `
+        <div>
+          <h3 style="margin:0 0 8px;">Solicitud enviada</h3>
+          ${stepperHtml}
+          <div style="text-align:center; padding:6px 0 12px;">
+            <span class="badge badge-warn" style="padding:7px 14px;">Pendiente de confirmación PYME</span>
+            <h3 style="font-size:1.6rem; margin:12px 0 6px;">${escapeHtml(r.codigo)}</h3>
+            <p style="margin:0; font-size:0.92rem;">
+              Tu comprobante (Voucher 1) fue enviado a <strong>${escapeHtml(emp.nombreComercial)}</strong>. Al validar el abono, la reserva quedará confirmada.
+            </p>
+          </div>
+          <div class="summary-box" style="padding:12px 14px; font-size:0.9rem;">
+            <div class="summary-row"><span>Recinto</span><strong>${escapeHtml(ficha.titulo)}</strong></div>
+            <div class="summary-row"><span>Unidades</span><strong>${escapeHtml(r.tarifaTipo)}</strong></div>
+            <div class="summary-row"><span>${r.saldoPendiente50 === 0 ? 'Pago 100% al reservar (Voucher 1)' : '50% Anticipo (Voucher 1)'}</span><strong>${formatCLP(r.montoAnticipo50)}</strong></div>
+            ${r.saldoPendiente50 > 0 ? `<div class="summary-row"><span>50% al llegar (Voucher 2)</span><strong>${formatCLP(r.saldoPendiente50)}</strong></div>` : '<div class="summary-row"><span>Saldo al llegar</span><strong>$0 (Pagado 100%)</strong></div>'}
+            <div class="summary-row total"><span>Total reserva</span><span>${formatCLP(r.totalTransferir)} CLP</span></div>
+          </div>
+          <div style="display:flex; flex-direction:column; gap:8px;">
+            <button type="button" class="btn btn-forest btn-block" id="btn-close-done">Volver al catálogo</button>
+            <button type="button" class="btn btn-outline btn-block" id="btn-view-my-bookings-after">Ver mis reservas</button>
+          </div>
+        </div>
+      `;
+    }
+
+    return '';
+  }
+
+  function bindStickyBookingEvents(container, ficha, _emp, disp) {
+    const b = appState.booking;
+    const card = container.querySelector('#sticky-booking-card');
+    if (!card) return;
+
+    if (b.step === 1) {
+      const syncDates = () => {
+        const ini = document.getElementById('bk-inicio');
+        const fin = document.getElementById('bk-fin');
+        const cup = document.getElementById('bk-cupon');
+        if (ini) b.fechaInicio = ini.value;
+        if (fin) b.fechaFin = fin.value;
+        if (cup) b.cuponCodigo = cup.value.trim().toUpperCase();
+      };
+
+      ['bk-inicio', 'bk-fin'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener('change', () => { syncDates(); renderFichaDetailView(); });
+      });
+
+      card.querySelectorAll('[data-cart-remove]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const uid = btn.getAttribute('data-cart-remove');
+          b.cartItems = b.cartItems.filter((c) => c.unidadId !== uid);
+          renderFichaDetailView();
+        });
+      });
+
+      const applyCouponNow = async (code) => {
+        syncDates();
+        if (code != null) b.cuponCodigo = code;
+        const pNow = Store.calculateCartPricing(ficha, b.cartItems, b.fechaInicio, b.fechaFin, b.selectedAddons || []);
+        b.cuponResult = await Store.validateCoupon(
+          b.cuponCodigo,
+          ficha.id,
+          pNow.alojamientoSubtotal,
+          pNow.noches,
+          b.clienteEmail,
+          pNow.alojamientoSubtotal > 0 ? 'alojamiento' : 'evento_dia'
+        );
+        renderFichaDetailView();
+      };
+
+      card.querySelectorAll('[data-try-coupon]').forEach((btn) => {
+        btn.addEventListener('click', () => applyCouponNow(btn.getAttribute('data-try-coupon')));
+      });
+
+      const applyBtn = document.getElementById('btn-apply-coupon');
+      if (applyBtn) applyBtn.addEventListener('click', () => applyCouponNow(null));
+
+      const nextBtn = document.getElementById('btn-goto-step2');
+      if (nextBtn) {
+        nextBtn.addEventListener('click', async () => {
+          syncDates();
+          if (b.cartItems.length === 0) {
+            showToast('Agrega al menos una unidad a tu carrito.', true);
+            return;
+          }
+          if (!b.fechaInicio) {
+            showToast('Selecciona la fecha de ingreso.', true);
+            return;
+          }
+          const hasAloj = b.cartItems.some((c) => c.tipo === 'alojamiento');
+          if (hasAloj) {
+            if (!b.fechaFin || b.fechaFin <= b.fechaInicio) {
+              showToast('La fecha de salida debe ser posterior al ingreso.', true);
+              return;
+            }
+            const chk = Store.calculateCartPricing(ficha, b.cartItems, b.fechaInicio, b.fechaFin, b.selectedAddons || []);
+            if (chk.noches < (ficha.minNoches || 1)) {
+              showToast(`Este recinto requiere un mínimo de ${ficha.minNoches} noche(s).`, true);
+              return;
+            }
+          }
+
+          // S4: Auth-Gate con redirect-back conservando carrito intacto
+          if (!appState.currentUser || appState.currentUser.rol !== 'viajero') {
+            appState.pendingAuthRedirect = {
+              fichaId: ficha.id,
+              bookingDraft: JSON.parse(JSON.stringify(b))
+            };
+            openAuthModal(
+              'login',
+              'Inicia sesión o regístrate como Viajero para pagar tu reserva. Tu carrito y fechas quedarán intactos.'
+            );
+            return;
+          }
+
+          b.clienteNombre = b.clienteNombre || appState.currentUser.nombre;
+          b.clienteEmail = b.clienteEmail || appState.currentUser.email;
+          b.clienteTelefono = b.clienteTelefono || appState.currentUser.telefono;
+          b.expiraTransferenciaEn = Date.now() + Store.TRANSFER_HOLD_MINUTES * 60 * 1000;
+          b.step = 2;
+          await renderFichaDetailView();
+        });
+      }
+      return;
+    }
+
+    if (b.step === 2) {
+      if (!b.expiraTransferenciaEn) {
+        b.expiraTransferenciaEn = Date.now() + Store.TRANSFER_HOLD_MINUTES * 60 * 1000;
+      }
+
+      const tickClock = () => {
+        const clockEl = document.getElementById('checkout-countdown-clock');
+        if (!clockEl || !b.expiraTransferenciaEn) return;
+        const rem = Math.max(0, Math.floor((b.expiraTransferenciaEn - Date.now()) / 1000));
+        const mins = String(Math.floor(rem / 60)).padStart(2, '0');
+        const secs = String(rem % 60).padStart(2, '0');
+        clockEl.textContent = `${mins}:${secs}`;
+        if (rem <= 0) {
+          stopCheckoutTimer();
+          renderFichaDetailView();
+        }
+      };
+      checkoutTimerHandle = setInterval(tickClock, 1000);
+
+      const reset15Btn = document.getElementById('btn-reset-15m');
+      if (reset15Btn) {
+        reset15Btn.addEventListener('click', () => {
+          b.expiraTransferenciaEn = Date.now() + Store.TRANSFER_HOLD_MINUTES * 60 * 1000;
+          renderFichaDetailView();
+        });
+      }
+
+      const termsBtn = document.getElementById('btn-open-terms-inline');
+      if (termsBtn) {
+        termsBtn.addEventListener('click', (e) => {
+          e.preventDefault();
+          openTermsModal(ficha.politicaCancelacion);
+        });
+      }
+
+      const syncStep2 = () => {
+        const n = document.getElementById('bk-nombre');
+        const e = document.getElementById('bk-email');
+        const f = document.getElementById('bk-fono');
+        const nt = document.getElementById('bk-notas');
+        const tm = document.getElementById('bk-accept-terms');
+        if (n) b.clienteNombre = n.value;
+        if (e) b.clienteEmail = e.value;
+        if (f) b.clienteTelefono = f.value;
+        if (nt) b.notas = nt.value;
+        if (tm) b.aceptoTerminos = tm.checked;
+      };
+
+      const backBtn = document.getElementById('btn-back-step1');
+      if (backBtn) {
+        backBtn.addEventListener('click', () => {
+          stopCheckoutTimer();
+          syncStep2();
+          b.step = 1;
+          renderFichaDetailView();
+        });
+      }
+
+      const form = document.getElementById('form-voucher1');
+      if (form) {
+        form.addEventListener('submit', async (ev) => {
+          ev.preventDefault();
+          syncStep2();
+          const fileInput = document.getElementById('bk-voucher-file');
+          const file = fileInput && fileInput.files && fileInput.files[0];
+          try {
+            const created = await Store.createReserva(
+              {
+                fichaId: ficha.id,
+                items: b.cartItems,
+                serviciosAdicionales: b.selectedAddons || [],
+                clienteNombre: b.clienteNombre,
+                clienteEmail: b.clienteEmail,
+                clienteTelefono: b.clienteTelefono,
+                fechaInicio: b.fechaInicio,
+                fechaFin: b.fechaFin,
+                cuponCodigo: b.cuponResult && b.cuponResult.valid ? b.cuponResult.coupon.codigo : null,
+                notas: b.notas,
+                aceptoTerminos: b.aceptoTerminos,
+                expiraTransferenciaEn: b.expiraTransferenciaEn
+              },
+              file
+            );
+            stopCheckoutTimer();
+            b.createdReserva = created;
+            b.step = 3;
+            showToast(`Solicitud ${created.codigo} registrada.`);
+            await refreshNotificationBadge();
+            await renderFichaDetailView();
+          } catch (err) {
+            showToast(err.message || 'Error al registrar reserva.', true);
+          }
+        });
+      }
+      return;
+    }
+
+    if (b.step === 3) {
+      const doneBtn = document.getElementById('btn-close-done');
+      if (doneBtn) doneBtn.addEventListener('click', closeFichaDetail);
+
+      const myBtn = document.getElementById('btn-view-my-bookings-after');
+      if (myBtn) myBtn.addEventListener('click', openMisReservasModal);
+    }
+  }
+
+  /* ========================================================================
+     ROL 2: PANEL EMPRENDEDOR (PYME) + FEATURE GATING + VOUCHER 2 + UNIDADES
+     ======================================================================== */
+  function getRuleTypeBadgeLabel(tipo) {
+    const map = { temporada: 'Temporada', personas: 'Personas', bloque_horario: 'Horario', estadia_larga: 'Estadía larga' };
+    return map[tipo] || 'Regla';
+  }
+
+  function describePriceRule(rule) {
+    const c = rule.condicion || {};
+    if (rule.tipo === 'temporada') return `${Store.formatMMDDLabel(c.inicioMMDD)} al ${Store.formatMMDDLabel(c.finMMDD)}`;
+    if (rule.tipo === 'personas') {
+      if (c.exacto != null && c.exacto !== '') return `Exactamente ${c.exacto} personas`;
+      if (c.min != null) return `${c.min} o más personas`;
+      return 'Según personas';
+    }
+    if (rule.tipo === 'estadia_larga') return `${c.minNoches || 3} o más noches`;
+    if (rule.tipo === 'bloque_horario') return c.bloque || 'Bloque horario';
+    return '';
+  }
+
+  function renderRuleBuilderFormHtml(prefix, bloquesHorarios) {
+    const slots = Array.isArray(bloquesHorarios) && bloquesHorarios.length > 0 ? bloquesHorarios : ['Mañana', 'Tarde', 'Noche'];
+    return `
+      <div class="rule-builder-box" id="${prefix}-rule-builder">
+        <h4 style="margin-bottom:8px;">Nueva regla de precio</h4>
+        <div class="form-grid-2">
+          <div class="field">
+            <label for="${prefix}-r-tipo">Tipo</label>
+            <select id="${prefix}-r-tipo">
+              <option value="temporada">Temporada</option>
+              <option value="personas">Cantidad de personas</option>
+              <option value="estadia_larga">Estadía larga</option>
+              <option value="bloque_horario">Bloque horario</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="${prefix}-r-nombre">Nombre *</label>
+            <input type="text" id="${prefix}-r-nombre" placeholder="Ej: Verano, 3+ noches">
+          </div>
+        </div>
+        <div id="${prefix}-cond-temporada" class="form-grid-2">
+          <div class="field"><label for="${prefix}-r-ini">Inicio (MM-DD)</label><input type="text" id="${prefix}-r-ini" value="12-01"></div>
+          <div class="field"><label for="${prefix}-r-fin">Término (MM-DD)</label><input type="text" id="${prefix}-r-fin" value="03-15"></div>
+        </div>
+        <div id="${prefix}-cond-personas" class="form-grid-2" style="display:none;">
+          <div class="field">
+            <label for="${prefix}-r-pmodo">Condición</label>
+            <select id="${prefix}-r-pmodo"><option value="min">Desde X personas</option><option value="exacto">Exacto X personas</option></select>
+          </div>
+          <div class="field"><label for="${prefix}-r-pcant">Cantidad</label><input type="number" id="${prefix}-r-pcant" value="15" min="1"></div>
+        </div>
+        <div id="${prefix}-cond-estadia" class="field" style="display:none;">
+          <label for="${prefix}-r-minnoches">Mínimo noches</label>
+          <input type="number" id="${prefix}-r-minnoches" value="3" min="2">
+        </div>
+        <div id="${prefix}-cond-bloque" class="field" style="display:none;">
+          <label for="${prefix}-r-bloque">Bloque horario</label>
+          <select id="${prefix}-r-bloque">${slots.map((s) => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('')}</select>
+        </div>
+        <div class="form-grid-2">
+          <div class="field">
+            <label for="${prefix}-r-ajuste">Ajuste</label>
+            <select id="${prefix}-r-ajuste"><option value="precio_fijo">Precio fijo (CLP)</option><option value="porcentaje">Porcentaje (%)</option></select>
+          </div>
+          <div class="field"><label for="${prefix}-r-valor">Valor *</label><input type="number" id="${prefix}-r-valor" value="95000"></div>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button type="button" class="btn btn-forest btn-sm" id="${prefix}-btn-save-rule">Agregar regla</button>
+          <button type="button" class="btn btn-outline btn-sm" id="${prefix}-btn-cancel-rule">Cancelar</button>
+        </div>
+      </div>
+    `;
+  }
+
+  function bindRuleBuilderEvents(scopeEl, prefix, onAdd, onCancel) {
+    const tipoSel = scopeEl.querySelector(`#${prefix}-r-tipo`);
+    if (!tipoSel) return;
+    const syncCondPanels = () => {
+      const tVal = tipoSel.value;
+      scopeEl.querySelector(`#${prefix}-cond-temporada`).style.display = tVal === 'temporada' ? 'grid' : 'none';
+      scopeEl.querySelector(`#${prefix}-cond-personas`).style.display = tVal === 'personas' ? 'grid' : 'none';
+      scopeEl.querySelector(`#${prefix}-cond-estadia`).style.display = tVal === 'estadia_larga' ? 'flex' : 'none';
+      scopeEl.querySelector(`#${prefix}-cond-bloque`).style.display = tVal === 'bloque_horario' ? 'flex' : 'none';
+    };
+    tipoSel.addEventListener('change', syncCondPanels);
+    syncCondPanels();
+
+    scopeEl.querySelector(`#${prefix}-btn-save-rule`).addEventListener('click', () => {
+      const tipo = tipoSel.value;
+      const nombre = (scopeEl.querySelector(`#${prefix}-r-nombre`).value || '').trim();
+      const ajusteTipo = scopeEl.querySelector(`#${prefix}-r-ajuste`).value;
+      const valor = Number(scopeEl.querySelector(`#${prefix}-r-valor`).value);
+      if (!nombre || isNaN(valor) || valor === 0) {
+        showToast('Completa nombre y valor válido.', true);
+        return;
+      }
+      let condicion = {};
+      let aplicaA = 'todas';
+      if (tipo === 'temporada') {
+        condicion = {
+          inicioMMDD: scopeEl.querySelector(`#${prefix}-r-ini`).value.trim(),
+          finMMDD: scopeEl.querySelector(`#${prefix}-r-fin`).value.trim()
+        };
+      } else if (tipo === 'personas') {
+        const pm = scopeEl.querySelector(`#${prefix}-r-pmodo`).value;
+        const pc = Math.max(1, Number(scopeEl.querySelector(`#${prefix}-r-pcant`).value) || 2);
+        condicion = pm === 'exacto' ? { exacto: pc } : { min: pc };
+      } else if (tipo === 'estadia_larga') {
+        condicion = { minNoches: Math.max(2, Number(scopeEl.querySelector(`#${prefix}-r-minnoches`).value) || 3) };
+        aplicaA = 'alojamiento';
+      } else if (tipo === 'bloque_horario') {
+        condicion = { bloque: scopeEl.querySelector(`#${prefix}-r-bloque`).value };
+        aplicaA = 'evento_dia';
+      }
+      onAdd({ id: 'reg-' + Date.now().toString(36), nombre, tipo, activa: true, aplicaA, condicion, ajusteTipo, valor });
+    });
+
+    scopeEl.querySelector(`#${prefix}-btn-cancel-rule`).addEventListener('click', onCancel);
+  }
+
+  async function openEmpWizardModal() {
+    const state = await Store.getState();
+    const emps = state.emprendedores;
+    const emp = emps.find((e) => e.id === appState.empId) || emps[0];
+    const fichas = await Store.getFichas({ includePaused: true });
+    const ficha = fichas.find((f) => f.emprendedorId === emp.id) || fichas[0];
+    const caps = Store.getEntrepreneurCapabilities(state, emp.id);
+    const ob = emp.onboarding || { servicios: ['alojamiento'], metodosFechas: ['cuaderno'] };
+    const metodos = Store.normalizeMetodosFechas(ob);
+    const rulesCopy = Store.getNormalizedReglasPrecio(ficha).map((r) => ({ ...r, condicion: { ...(r.condicion || {}) } }));
+
+    appState.wizard = {
+      step: 1,
+      servicios: [...(ob.servicios || ['alojamiento'])],
+      metodosFechas: caps.permiteIcal ? [...metodos] : ['cuaderno'],
+      tarifaBaja: ficha.tarifaBaja || 75000,
+      tarifaDiaPersona: ficha.tarifaDiaPersona || 20000,
+      bloquesHorarios: [...(ficha.bloquesHorarios || ['Día completo'])],
+      reglasPrecio: rulesCopy,
+      showRuleBuilder: false
+    };
+    renderEmpWizardModal(emp, caps);
+    openModal('modal-emp-wizard');
+  }
+
+  function renderEmpWizardModal(emp, caps) {
+    const w = appState.wizard;
+    const body = document.getElementById('emp-wizard-body');
+    const stepperHtml = `
+      <div class="stepper">
+        <div class="step-pill ${w.step === 1 ? 'active' : w.step > 1 ? 'done' : ''}">1. Servicios</div>
+        <div class="step-pill ${w.step === 2 ? 'active' : w.step > 2 ? 'done' : ''}">2. Agenda</div>
+        <div class="step-pill ${w.step === 3 ? 'active' : ''}">3. Tarifas</div>
+      </div>
+    `;
+
+    if (w.step === 1) {
+      const checks = [
+        { key: 'alojamiento', title: 'Cabañas / Hospedaje', desc: 'Activa tarifa por noche y unidades habitacionales.' },
+        { key: 'evento_dia', title: 'Experiencias por el día', desc: 'Activa bloques horarios y capacidad grupal.' },
+        { key: 'tinajas', title: 'Tinajas / Piscina / Actividades', desc: 'Servicios complementarios por bloque horario.' }
+      ];
+      body.innerHTML = `
+        ${stepperHtml}
+        <h3>¿Qué ofreces en ${escapeHtml(emp.nombreComercial)}?</h3>
+        ${checks
+          .map(
+            (c) => `
+            <label class="wizard-choice">
+              <input type="checkbox" name="wiz-srv" value="${c.key}" ${w.servicios.includes(c.key) ? 'checked' : ''}>
+              <div><strong>${c.title}</strong><div class="field-hint">${c.desc}</div></div>
+            </label>
+          `
+          )
+          .join('')}
+        <button type="button" class="btn btn-primary btn-block" id="wiz-next-1">Continuar al Paso 2</button>
+      `;
+      document.getElementById('wiz-next-1').addEventListener('click', () => {
+        const selected = Array.from(body.querySelectorAll('input[name="wiz-srv"]:checked')).map((i) => i.value);
+        if (selected.length === 0) return showToast('Selecciona al menos una opción.', true);
+        w.servicios = selected;
+        w.step = 2;
+        renderEmpWizardModal(emp, caps);
+      });
+    } else if (w.step === 2) {
+      const opts = [
+        { key: 'google', title: 'Google Calendar (Sincronización bidireccional)', desc: 'Conecta tu cuenta Google Calendar para sincronizar reservas y bloqueos automáticamente. Incluido desde Plan 1 — Presencia Digital.', locked: !caps.permiteGoogleCalendar },
+        { key: 'cuaderno', title: 'Cuaderno / WhatsApp', desc: 'Bloqueas en 1 toque las reservas recibidas fuera de BioTour.', locked: false },
+        { key: 'booking', title: 'Exportación iCal (.ics) — Opción secundaria', desc: 'Enlace .ics opcional para calendarios externos como Booking o Airbnb.', locked: !caps.permiteIcal }
+      ];
+      body.innerHTML = `
+        ${stepperHtml}
+        <h3>¿Cómo llevas tus fechas?</h3>
+        <div class="notice notice-info" style="font-size:0.86rem;">
+          <strong>Google Calendar incluido desde Plan 1 — Presencia Digital:</strong> sincroniza tu disponibilidad y reservas en tiempo real.
+        </div>
+        ${opts
+          .map(
+            (o) => `
+            <label class="wizard-choice" style="${o.locked ? 'opacity:0.6;' : ''}">
+              <input type="checkbox" name="wiz-cal" value="${o.key}" ${w.metodosFechas.includes(o.key) ? 'checked' : ''} ${o.locked ? 'disabled' : ''}>
+              <div><strong>${o.title}</strong><div class="field-hint">${o.desc}</div></div>
+            </label>
+          `
+          )
+          .join('')}
+        <div style="display:flex; gap:10px; margin-top:12px;">
+          <button type="button" class="btn btn-outline" id="wiz-back-1">Volver</button>
+          <button type="button" class="btn btn-primary" style="flex:1;" id="wiz-next-2">Continuar al Paso 3</button>
+        </div>
+      `;
+      document.getElementById('wiz-back-1').addEventListener('click', () => { w.step = 1; renderEmpWizardModal(emp, caps); });
+      document.getElementById('wiz-next-2').addEventListener('click', () => {
+        const checked = Array.from(body.querySelectorAll('input[name="wiz-cal"]:checked')).map((i) => i.value);
+        w.metodosFechas = checked.length > 0 ? checked : ['cuaderno'];
+        w.step = 3;
+        renderEmpWizardModal(emp, caps);
+      });
+    } else {
+      body.innerHTML = `
+        ${stepperHtml}
+        <h3>Tarifas Base y Reglas</h3>
+        <div class="form-grid-2">
+          <div class="field"><label for="wiz-tarifa-base">Tarifa Hospedaje (CLP)</label><input type="number" id="wiz-tarifa-base" value="${w.tarifaBaja}" min="1000"></div>
+          <div class="field"><label for="wiz-tarifa-dia">Tarifa Experiencia (CLP)</label><input type="number" id="wiz-tarifa-dia" value="${w.tarifaDiaPersona}" min="0"></div>
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <strong>Reglas (${w.reglasPrecio.length})</strong>
+          <button type="button" class="btn btn-outline btn-sm" id="wiz-btn-add-rule">+ Agregar regla</button>
+        </div>
+        ${w.showRuleBuilder ? renderRuleBuilderFormHtml('wiz', w.bloquesHorarios) : ''}
+        <div style="display:flex; gap:10px; margin-top:14px;">
+          <button type="button" class="btn btn-outline" id="wiz-back-2">Volver</button>
+          <button type="button" class="btn btn-forest" style="flex:1;" id="wiz-save">Guardar</button>
+        </div>
+      `;
+      document.getElementById('wiz-btn-add-rule').addEventListener('click', () => {
+        w.showRuleBuilder = !w.showRuleBuilder;
+        renderEmpWizardModal(emp, caps);
+      });
+      if (w.showRuleBuilder) {
+        bindRuleBuilderEvents(
+          body,
+          'wiz',
+          (r) => { w.reglasPrecio.push(r); w.showRuleBuilder = false; renderEmpWizardModal(emp, caps); },
+          () => { w.showRuleBuilder = false; renderEmpWizardModal(emp, caps); }
+        );
+      }
+      document.getElementById('wiz-back-2').addEventListener('click', () => { w.step = 2; renderEmpWizardModal(emp, caps); });
+      document.getElementById('wiz-save').addEventListener('click', async () => {
+        await Store.saveOnboarding(emp.id, {
+          servicios: w.servicios,
+          metodosFechas: w.metodosFechas,
+          tarifaBaja: Number(document.getElementById('wiz-tarifa-base').value),
+          tarifaDiaPersona: Number(document.getElementById('wiz-tarifa-dia').value),
+          reglasPrecio: w.reglasPrecio
+        });
+        closeModal('modal-emp-wizard');
+        showToast('Configuración guardada.');
+        await renderEmprendedorPanel();
+      });
+    }
+  }
+
+  function classifyEmpReservas(reservas) {
+    const todayIso = isoOffset(0);
+    const pendientes = [];
+    const enCurso = [];
+    const terminanHoy = [];
+    const proximas = [];
+    const historial = [];
+    const rechazadas = [];
+
+    reservas.forEach((r) => {
+      if (r.estado === 'Pendiente') {
+        pendientes.push(r);
+      } else if (r.estado === 'Reservado') {
+        if (r.fechaFin === todayIso) terminanHoy.push(r);
+        if (r.fechaInicio <= todayIso && r.fechaFin >= todayIso) enCurso.push(r);
+        else if (r.fechaInicio > todayIso) proximas.push(r);
+        else historial.push(r);
+      } else if (r.estado === 'Completada') {
+        historial.push(r);
+      } else if (r.estado === 'Rechazada') {
+        rechazadas.push(r);
+      }
+    });
+    return { todayIso, pendientes, enCurso, terminanHoy, proximas, historial, rechazadas };
+  }
+
+  function openEmpQuickManualModal(emp, ficha, prefillDate = null, prefillSlot = null, prefillUnitId = null) {
+    const titleEl = document.getElementById('emp-quick-modal-title');
+    const bodyEl = document.getElementById('emp-quick-modal-body');
+    const units = Array.isArray(ficha.unidades) ? ficha.unidades : [];
+    const targetUnitId = prefillUnitId || (appState.calUnitId && appState.calUnitId !== 'all' ? appState.calUnitId : (units[0] ? units[0].id : null));
+    const targetUnit = units.find((u) => u.id === targetUnitId) || null;
+    const rawSlots = targetUnit
+      ? (Array.isArray(targetUnit.bloquesHorarios) && targetUnit.bloquesHorarios.length > 0 ? targetUnit.bloquesHorarios : ['Día completo'])
+      : (Array.isArray(ficha.bloquesHorarios) && ficha.bloquesHorarios.length > 0 ? ficha.bloquesHorarios : ['Día completo']);
+    const hasCustomSlots = rawSlots.some((s) => s !== 'Día completo');
+    const calendarSlots = hasCustomSlots ? ['Día completo', ...rawSlots.filter((s) => s !== 'Día completo')] : ['Día completo'];
+    const defaultSlot = calendarSlots.includes(prefillSlot || appState.calSlot) ? prefillSlot || appState.calSlot : 'Día completo';
+    const defaultDate = prefillDate || appState.calSelectedDate || isoOffset(2);
+
+    titleEl.textContent = '+ Reserva teléfono / WhatsApp';
+    const buildSlotFieldHtml = (unitObj, selSlot) => {
+      const slotsRaw = unitObj
+        ? (Array.isArray(unitObj.bloquesHorarios) && unitObj.bloquesHorarios.length > 0 ? unitObj.bloquesHorarios : ['Día completo'])
+        : (Array.isArray(ficha.bloquesHorarios) && ficha.bloquesHorarios.length > 0 ? ficha.bloquesHorarios : ['Día completo']);
+      const hasCustom = slotsRaw.some((s) => s !== 'Día completo');
+      if (!hasCustom) return '';
+      const opts = ['Día completo', ...slotsRaw.filter((s) => s !== 'Día completo')];
+      const active = opts.includes(selSlot) ? selSlot : 'Día completo';
+      return `<div class="field"><label for="quick-manual-slot">Bloque horario</label><select id="quick-manual-slot">${opts.map((sl) => `<option value="${escapeHtml(sl)}" ${active === sl ? 'selected' : ''}>${escapeHtml(sl)}</option>`).join('')}</select></div>`;
+    };
+
+    bodyEl.innerHTML = `
+      <form id="form-emp-quick-manual">
+        ${
+          units.length > 0
+            ? `<div class="field"><label for="quick-manual-unit">Unidad / servicio</label><select id="quick-manual-unit">${units.map((u) => `<option value="${escapeHtml(u.id)}" ${u.id === targetUnitId ? 'selected' : ''}>${escapeHtml(u.nombre)} (${u.tipo === 'experiencia' ? 'Turnos' : `Cupos: ${u.stock || 1}`})</option>`).join('')}</select></div>`
+            : ''
+        }
+        <div class="field"><label for="quick-manual-date">Fecha</label><input type="date" id="quick-manual-date" required value="${escapeHtml(defaultDate)}"></div>
+        <div id="quick-manual-slot-wrap">${buildSlotFieldHtml(targetUnit, defaultSlot)}</div>
+        <div class="field"><label for="quick-manual-note">Nombre o nota *</label><input type="text" id="quick-manual-note" required placeholder="Ej: Familia Muñoz"></div>
+        <button type="submit" class="btn btn-primary btn-block">Bloquear fecha</button>
+      </form>
+    `;
+    openModal('modal-emp-quick-action');
+    const unitSelectEl = document.getElementById('quick-manual-unit');
+    if (unitSelectEl) {
+      unitSelectEl.addEventListener('change', () => {
+        const nextU = units.find((u) => u.id === unitSelectEl.value) || null;
+        const wrap = document.getElementById('quick-manual-slot-wrap');
+        if (wrap) wrap.innerHTML = buildSlotFieldHtml(nextU, 'Día completo');
+      });
+    }
+    document.getElementById('form-emp-quick-manual').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try {
+        const slotEl = document.getElementById('quick-manual-slot');
+        const unitEl = document.getElementById('quick-manual-unit');
+        await Store.registerManualBooking(
+          ficha.id,
+          document.getElementById('quick-manual-date').value,
+          document.getElementById('quick-manual-note').value,
+          slotEl ? slotEl.value : 'Día completo',
+          unitEl ? unitEl.value : targetUnitId
+        );
+        closeModal('modal-emp-quick-action');
+        showToast('Bloqueo registrado.');
+        await renderEmprendedorPanel();
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    });
+  }
+
+  function openEmpQuickBlockDayModal(_emp, ficha) {
+    const units = Array.isArray(ficha.unidades) ? ficha.unidades : [];
+    const activeUnitId = appState.calUnitId && appState.calUnitId !== 'all' ? appState.calUnitId : '';
+    document.getElementById('emp-quick-modal-title').textContent = 'Cerrar día completo';
+    document.getElementById('emp-quick-modal-body').innerHTML = `
+      <form id="form-emp-quick-block-day">
+        ${
+          units.length > 0
+            ? `<div class="field"><label for="quick-block-unit">Aplicar a</label><select id="quick-block-unit"><option value="">Todo el recinto</option>${units.map((u) => `<option value="${escapeHtml(u.id)}" ${u.id === activeUnitId ? 'selected' : ''}>Solo ${escapeHtml(u.nombre)}</option>`).join('')}</select></div>`
+            : ''
+        }
+        <div class="field"><label for="quick-block-date">Fecha</label><input type="date" id="quick-block-date" required value="${escapeHtml(appState.calBlockDate || isoOffset(2))}"></div>
+        <div class="field"><label for="quick-block-note">Motivo (opcional)</label><input type="text" id="quick-block-note" placeholder="Ej: Mantención o evento privado"></div>
+        <button type="submit" class="btn btn-danger btn-block">Cerrar día completo</button>
+      </form>
+    `;
+    openModal('modal-emp-quick-action');
+    document.getElementById('form-emp-quick-block-day').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try {
+        const unitEl = document.getElementById('quick-block-unit');
+        await Store.blockFullDay(
+          ficha.id,
+          document.getElementById('quick-block-date').value,
+          document.getElementById('quick-block-note').value || 'Cerrado por emprendedor',
+          unitEl && unitEl.value ? unitEl.value : null
+        );
+        closeModal('modal-emp-quick-action');
+        showToast('Día completo cerrado.');
+        await renderEmprendedorPanel();
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    });
+  }
+
+  function renderEmpTodayRail(emp, ficha, reservasEmp, caps) {
+    const rail = document.getElementById('emp-today-rail');
+    if (!rail) return;
+    const cls = classifyEmpReservas(reservasEmp);
+    const expired24hCount = cls.pendientes.filter((r) => r.porVencer24h).length;
+
+    rail.innerHTML = `
+      <div class="emp-today-metrics">
+        <strong style="font-family:var(--font-heading); font-size:1.05rem; color:var(--verde-musgo); margin-right:4px;">Hoy</strong>
+        <span class="badge badge-cupon">${escapeHtml(caps.plan.nombre)}</span>
+        <button type="button" class="emp-strip-pill ${cls.pendientes.length > 0 ? 'is-alert' : ''}" id="today-jump-pendientes">
+          <span>Por aprobar</span>
+          ${expired24hCount > 0 ? '<span class="today-tag-24h">+24h</span>' : ''}
+          <strong>${cls.pendientes.length}</strong>
+        </button>
+        <button type="button" class="emp-strip-pill" id="today-jump-encurso">
+          <span>En curso / Llegan</span>
+          <strong>${cls.enCurso.length}</strong>
+        </button>
+        <span class="emp-strip-pill" style="cursor:default;">
+          <span>Salidas hoy</span>
+          <strong>${cls.terminanHoy.length}</strong>
+          ${cls.terminanHoy.length > 0 ? '<button type="button" class="btn-rail-inline" id="btn-close-todays-checkouts" style="margin-left:4px;">Cerrar</button>' : ''}
+        </span>
+      </div>
+      <div class="emp-today-actions">
+        <button type="button" class="btn btn-primary btn-sm" id="btn-emp-quick-manual">+ Reserva Tel/WA</button>
+        <button type="button" class="btn btn-outline btn-sm" id="btn-emp-quick-block-day">Cerrar día</button>
+      </div>
+    `;
+
+    document.getElementById('today-jump-pendientes').addEventListener('click', () => {
+      appState.empTab = 'reservas';
+      appState.empResFilter = 'pendientes';
+      renderEmprendedorPanel();
+    });
+    document.getElementById('today-jump-encurso').addEventListener('click', () => {
+      appState.empTab = 'reservas';
+      appState.empResFilter = 'en_curso';
+      renderEmprendedorPanel();
+    });
+    const closeBtn = document.getElementById('btn-close-todays-checkouts');
+    if (closeBtn) {
+      closeBtn.addEventListener('click', async () => {
+        const res = await Store.completeTodaysCheckouts(emp.id);
+        if (res.count > 0) {
+          showToast(`${res.count} salida(s) archivadas.`);
+          await renderEmprendedorPanel();
+        }
+      });
+    }
+    document.getElementById('btn-emp-quick-manual').addEventListener('click', () => openEmpQuickManualModal(emp, ficha));
+    document.getElementById('btn-emp-quick-block-day').addEventListener('click', () => openEmpQuickBlockDayModal(emp, ficha));
+  }
+
+  async function renderEmprendedorPanel() {
+    const state = await Store.getState();
+    const emps = state.emprendedores;
+    const selector = document.getElementById('emp-selector');
+    selector.innerHTML = emps
+      .map((e) => {
+        const c = Store.getEntrepreneurCapabilities(state, e.id);
+        return `<option value="${escapeHtml(e.id)}" ${e.id === appState.empId ? 'selected' : ''}>${escapeHtml(e.nombreComercial)} (${escapeHtml(c.plan.nombre)})</option>`;
+      })
+      .join('');
+
+    const emp = emps.find((e) => e.id === appState.empId) || emps[0];
+    appState.empId = emp.id;
+    const caps = Store.getEntrepreneurCapabilities(state, emp.id);
+    const fichas = await Store.getFichas({ includePaused: true });
+    const ficha = fichas.find((f) => f.emprendedorId === emp.id) || fichas[0];
+    const reservasEmp = await Store.getReservas({ emprendedorId: emp.id });
+
+    renderEmpTodayRail(emp, ficha, reservasEmp, caps);
+
+    const pendingResCount = reservasEmp.filter((r) => r.estado === 'Pendiente').length;
+    const resBadge = document.getElementById('badge-emp-res');
+    if (resBadge) {
+      resBadge.textContent = String(pendingResCount);
+      resBadge.style.display = pendingResCount > 0 ? 'inline-flex' : 'none';
+    }
+
+    if (appState.empTab === 'cupones') appState.empTab = 'suscripcion';
+    document.querySelectorAll('[data-emp-tab]').forEach((btn) => {
+      btn.classList.toggle('active', btn.getAttribute('data-emp-tab') === appState.empTab);
+    });
+
+    const container = document.getElementById('emp-tab-content');
+    if (appState.empTab === 'calendario') {
+      await renderEmpCalendarTab(container, emp, ficha, reservasEmp, caps);
+    } else if (appState.empTab === 'reservas') {
+      await renderEmpReservasTab(container, emp, ficha);
+    } else if (appState.empTab === 'oferta') {
+      await renderEmpOfertaTab(container, emp, ficha, caps);
+    } else if (appState.empTab === 'ficha') {
+      await renderEmpFichaMediaTab(container, emp, ficha, caps);
+    } else if (appState.empTab === 'suscripcion') {
+      container.innerHTML = `<div id="emp-sub-section"></div><div id="emp-cup-section"></div>`;
+      await renderEmpSuscripcionTab(document.getElementById('emp-sub-section'), emp, caps);
+      await renderEmpCuponesTab(document.getElementById('emp-cup-section'), emp, ficha, caps);
+    }
+  }
+
+  function formatCalDateHuman(isoDate) {
+    if (!isoDate) return '';
+    const d = new Date(isoDate + 'T12:00:00');
+    if (isNaN(d.getTime())) return isoDate;
+    const base = d.toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'short' });
+    const cap = base.charAt(0).toUpperCase() + base.slice(1);
+    if (isoDate === isoOffset(0)) return `Hoy · ${cap}`;
+    if (isoDate === isoOffset(1)) return `Mañana · ${cap}`;
+    return cap;
+  }
+
+  function getReservationsForDate(reservasEmp, isoDate) {
+    return (reservasEmp || [])
+      .filter((r) => {
+        if (!r || r.estado === 'Rechazada') return false;
+        if (r.modalidad === 'evento_dia') return r.fechaInicio === isoDate;
+        const start = r.fechaInicio || '';
+        const end = r.fechaFin || start;
+        if (!start) return false;
+        return (start <= isoDate && isoDate < end) || start === isoDate || end === isoDate;
+      })
+      .map((r) => {
+        let stayRole = r.bloqueHorario || 'Experiencia';
+        if (r.modalidad === 'alojamiento') {
+          if (r.fechaFin === isoDate && r.fechaInicio < isoDate) stayRole = 'Check-out hoy';
+          else if (r.fechaInicio === isoDate) stayRole = `Check-in (${r.noches || 1} noche(s))`;
+          else stayRole = 'En estadía';
+        }
+        return { ...r, stayRole };
+      });
+  }
+
+  const UNIT_CAL_COLORS = ['#3a6332', '#c25934', '#2b7da3', '#c97a16', '#5e4b8b', '#2d6a4f'];
+
+  function getUnitCalColor(index) {
+    return UNIT_CAL_COLORS[index % UNIT_CAL_COLORS.length];
+  }
+
+  function filterReservasForUnit(reservas, unit) {
+    if (!unit) return reservas;
+    return reservas.filter((r) => {
+      if (Array.isArray(r.items) && r.items.length > 0) {
+        return r.items.some((it) => (it.unidadId || it.unitId) === unit.id || it.nombre === unit.nombre);
+      }
+      if (r.unidadId) return r.unidadId === unit.id;
+      if (unit.tipo === 'experiencia') return r.modalidad === 'evento_dia';
+      return r.modalidad === 'alojamiento';
+    });
+  }
+
+  function getUnitReservedQtyForDate(unitReservas, unit) {
+    if (!unit) return unitReservas.length;
+    return unitReservas.reduce((acc, r) => {
+      if (Array.isArray(r.items) && r.items.length > 0) {
+        const match = r.items.find((it) => (it.unidadId || it.unitId) === unit.id || it.nombre === unit.nombre);
+        return acc + Math.max(1, Number((match && match.cantidad) || 1));
+      }
+      return acc + 1;
+    }, 0);
+  }
+
+  function parseSlotToInputs(slotLabel) {
+    const clean = String(slotLabel || '').trim();
+    const match = clean.match(/^(.*?)\s*\((\d{2}:\d{2})\s*[–-]\s*(\d{2}:\d{2})\)$/);
+    if (match) return { nombre: match[1].trim() || 'Turno', inicio: match[2], fin: match[3] };
+    const timeOnly = clean.match(/^(\d{2}:\d{2})\s*[–-]\s*(\d{2}:\d{2})$/);
+    if (timeOnly) return { nombre: 'Turno', inicio: timeOnly[1], fin: timeOnly[2] };
+    return { nombre: clean || 'Turno', inicio: '10:00', fin: '13:00' };
+  }
+
+  function getDaySnapshot(isoDate, ficha, disp, reservasEmp, activeUnit = null) {
+    const rawSlots = activeUnit
+      ? (Array.isArray(activeUnit.bloquesHorarios) && activeUnit.bloquesHorarios.length > 0 ? activeUnit.bloquesHorarios : ['Día completo'])
+      : (Array.isArray(ficha.bloquesHorarios) && ficha.bloquesHorarios.length > 0 ? ficha.bloquesHorarios : ['Día completo']);
+    const customSlots = rawSlots.filter((s) => s !== 'Día completo');
+    const unitIdKey = activeUnit ? activeUnit.id : null;
+    const allReservas = filterReservasForUnit(getReservationsForDate(reservasEmp, isoDate), activeUnit);
+    const activeReservas = allReservas.filter((r) => r.estado === 'Pendiente' || r.estado === 'Reservado');
+    const pendingReservas = activeReservas.filter((r) => r.estado === 'Pendiente');
+    const baseKey = Store.makeAvailabilityKey(isoDate, null, unitIdKey);
+    const wholeDayDisp = disp[baseKey] || (unitIdKey ? null : disp[isoDate]) || null;
+    const isWholeDayManual = Boolean(wholeDayDisp && wholeDayDisp.estado === 'manual');
+    const fullDayReservas = activeReservas.filter(
+      (r) => (activeUnit ? activeUnit.tipo !== 'experiencia' : r.modalidad === 'alojamiento') || !r.bloqueHorario || r.bloqueHorario === 'Día completo'
+    );
+    const stockTotal = activeUnit ? Math.max(1, Number(activeUnit.stock) || 1) : 1;
+    const stockUsado = activeUnit && activeUnit.tipo !== 'experiencia' ? getUnitReservedQtyForDate(fullDayReservas, activeUnit) : fullDayReservas.length;
+    const stockLibre = Math.max(0, stockTotal - stockUsado);
+
+    const slotStates = customSlots.map((slot) => {
+      const key = Store.makeAvailabilityKey(isoDate, slot, unitIdKey);
+      const entry = disp[key] || null;
+      const slotReservas = activeReservas.filter((r) => {
+        if (Array.isArray(r.items) && r.items.length > 0 && activeUnit) {
+          return r.items.some((it) => (it.unitId === activeUnit.id || it.nombre === activeUnit.nombre) && it.bloqueHorario === slot);
+        }
+        return r.bloqueHorario === slot;
+      });
+      let status = 'libre';
+      if (slotReservas.some((r) => r.estado === 'Pendiente')) status = 'pendiente';
+      else if (slotReservas.some((r) => r.estado === 'Reservado')) status = 'ocupado';
+      else if (entry && entry.estado === 'pendiente') status = 'pendiente';
+      else if (entry && entry.estado === 'ocupado') status = 'ocupado';
+      else if ((entry && entry.estado === 'manual') || isWholeDayManual) status = 'manual';
+      return { slot, status, dispEntry: entry, blockedByWholeDay: !entry && isWholeDayManual, reservas: slotReservas };
+    });
+
+    const manualCount = (isWholeDayManual ? 1 : 0) + slotStates.filter((s) => s.dispEntry && s.dispEntry.estado === 'manual').length;
+    const freeSlotsCount = slotStates.filter((s) => s.status === 'libre').length;
+
+    return {
+      isoDate,
+      unit: activeUnit,
+      customSlots,
+      activeReservas,
+      pendingReservas,
+      fullDayReservas,
+      wholeDayDisp,
+      isWholeDayManual,
+      slotStates,
+      manualCount,
+      freeSlotsCount,
+      stockTotal,
+      stockUsado,
+      stockLibre
+    };
+  }
+
+  function renderAgendaBookingMiniRow(r) {
+    const isPend = r.estado === 'Pendiente';
+    const anticipo = r.montoAnticipo50 != null ? r.montoAnticipo50 : Math.round(r.totalTransferir * 0.5);
+    return `
+      <div class="day-booking-item ${isPend ? 'is-pending' : 'is-confirmed'}">
+        <div class="day-booking-info">
+          <div class="day-booking-top">
+            <strong>${escapeHtml(r.clienteNombre)}</strong>
+            <span class="badge badge-comuna">${escapeHtml(r.codigo)}</span>
+            <span class="badge ${isPend ? 'badge-pendiente' : 'badge-aprobado'}">${isPend ? 'Pendiente Voucher 1' : 'Confirmada'}</span>
+          </div>
+          <div class="day-booking-meta">
+            <span>${escapeHtml(r.stayRole)}</span>
+            <span>· <strong>Anticipo 50%: ${formatCLP(anticipo)}</strong> / Total ${formatCLP(r.totalTransferir)}</span>
+          </div>
+        </div>
+        <div class="day-booking-actions">
+          ${r.voucher1 ? `<button type="button" class="btn btn-outline btn-xs" data-cal-view-v1="${escapeHtml(r.id)}">Voucher 1</button>` : ''}
+          ${
+            isPend
+              ? `<button type="button" class="btn btn-primary btn-xs" data-cal-approve="${escapeHtml(r.id)}" data-cal-amount="${anticipo}">✓ Aprobar</button>
+                 <button type="button" class="btn btn-danger btn-xs" data-cal-reject="${escapeHtml(r.id)}">Liberar</button>`
+              : ''
+          }
+        </div>
+      </div>
+    `;
+  }
+
+  function renderUnitAgendaRowsHtml(snap, ficha, unit = null) {
+    const hasCustomSlots = snap.customSlots.length > 0;
+    const isExp = unit ? unit.tipo === 'experiencia' : !(Array.isArray(ficha.modalidades) && ficha.modalidades.includes('alojamiento'));
+    const showFullDayBand = !isExp || !hasCustomSlots || snap.fullDayReservas.length > 0 || snap.isWholeDayManual;
+    const unitAttr = unit ? `data-slot-unit-id="${escapeHtml(unit.id)}"` : '';
+    const rows = [];
+
+    if (showFullDayBand) {
+      let bodyHtml = '';
+      let bandCls = 'libre';
+      const stockInfo = !isExp && snap.stockTotal > 1 ? ` · <strong>${snap.stockLibre}/${snap.stockTotal} disp.</strong>` : '';
+      if (snap.fullDayReservas.length > 0) {
+        bandCls = snap.fullDayReservas.some((r) => r.estado === 'Pendiente') ? 'pendiente' : (snap.stockLibre > 0 ? 'parcial' : 'ocupado');
+        bodyHtml = `<div class="day-booking-stack">${snap.fullDayReservas.map(renderAgendaBookingMiniRow).join('')}</div>${
+          snap.stockLibre > 0 && !isExp
+            ? `<div class="day-slot-simple" style="margin-top:6px;"><span class="day-slot-free-text">Aún quedan ${snap.stockLibre} de ${snap.stockTotal} disponibles</span><button type="button" class="btn btn-outline btn-xs" data-slot-manual-date="${escapeHtml(snap.isoDate)}" data-slot-manual-name="Día completo" ${unitAttr}>+ Tel/WA</button></div>`
+            : ''
+        }`;
+      } else if (snap.isWholeDayManual) {
+        bandCls = 'manual';
+        bodyHtml = `<div class="day-slot-simple"><div><span class="badge badge-rechazado">Cerrado manual</span><span class="day-slot-note">${escapeHtml(snap.wholeDayDisp.nota || '')}</span></div><button type="button" class="btn btn-outline btn-xs" data-slot-toggle-date="${escapeHtml(snap.isoDate)}" data-slot-toggle-name="Día completo" ${unitAttr}>Liberar</button></div>`;
+      } else {
+        bodyHtml = `<div class="day-slot-simple"><span class="day-slot-free-text">Disponible${stockInfo}</span><div class="day-slot-mini-actions"><button type="button" class="btn btn-outline btn-xs" data-slot-toggle-date="${escapeHtml(snap.isoDate)}" data-slot-toggle-name="Día completo" ${unitAttr}>Bloquear</button><button type="button" class="btn btn-outline btn-xs" data-slot-manual-date="${escapeHtml(snap.isoDate)}" data-slot-manual-name="Día completo" ${unitAttr}>+ Tel/WA</button></div></div>`;
+      }
+      rows.push(`<div class="day-slot-row status-${bandCls}"><div class="day-slot-time"><strong>${isExp ? 'Día completo' : 'Hospedaje / Por noche'}</strong></div><div class="day-slot-content">${bodyHtml}</div></div>`);
+    }
+
+    snap.slotStates.forEach((st) => {
+      let bodyHtml = '';
+      if (st.reservas.length > 0) {
+        bodyHtml = `<div class="day-booking-stack">${st.reservas.map(renderAgendaBookingMiniRow).join('')}</div>`;
+      } else if (st.status === 'manual') {
+        bodyHtml = `<div class="day-slot-simple"><div><span class="badge badge-rechazado">Bloqueado</span><span class="day-slot-note">${escapeHtml((st.dispEntry && st.dispEntry.nota) || '')}</span></div>${
+          st.blockedByWholeDay
+            ? `<button type="button" class="btn btn-outline btn-xs" data-day-reopen="${escapeHtml(snap.isoDate)}" ${unitAttr}>Reabrir día</button>`
+            : `<button type="button" class="btn btn-outline btn-xs" data-slot-toggle-date="${escapeHtml(snap.isoDate)}" data-slot-toggle-name="${escapeHtml(st.slot)}" ${unitAttr}>Liberar</button>`
+        }</div>`;
+      } else {
+        bodyHtml = `<div class="day-slot-simple"><span class="day-slot-free-text">Turno disponible</span><div class="day-slot-mini-actions"><button type="button" class="btn btn-outline btn-xs" data-slot-toggle-date="${escapeHtml(snap.isoDate)}" data-slot-toggle-name="${escapeHtml(st.slot)}" ${unitAttr}>Bloquear</button><button type="button" class="btn btn-outline btn-xs" data-slot-manual-date="${escapeHtml(snap.isoDate)}" data-slot-manual-name="${escapeHtml(st.slot)}" ${unitAttr}>+ Tel/WA</button></div></div>`;
+      }
+      rows.push(`<div class="day-slot-row status-${st.status}"><div class="day-slot-time"><strong>${escapeHtml(st.slot)}</strong></div><div class="day-slot-content">${bodyHtml}</div></div>`);
+    });
+
+    return rows.join('');
+  }
+
+  function renderDayAgendaPanelHtml(isoDate, ficha, disp, reservasEmp, activeUnit = null) {
+    const units = Array.isArray(ficha.unidades) ? ficha.unidades : [];
+    if (!activeUnit && units.length > 0) {
+      const unitBlocks = units
+        .map((u, idx) => {
+          const uSnap = getDaySnapshot(isoDate, ficha, disp, reservasEmp, u);
+          const color = getUnitCalColor(idx);
+          const metaBadge = u.tipo === 'experiencia'
+            ? `${uSnap.freeSlotsCount}/${Math.max(1, uSnap.customSlots.length)} turnos libres`
+            : `${uSnap.stockLibre}/${uSnap.stockTotal} disp.`;
+          return `
+            <div class="gcal-unit-agenda-group">
+              <div class="gcal-unit-agenda-head">
+                <div style="display:flex; align-items:center; gap:8px;">
+                  <span class="gcal-unit-dot" style="background:${color};"></span>
+                  <strong>${escapeHtml(u.nombre)}</strong>
+                  <span class="badge badge-comuna">${escapeHtml(metaBadge)}</span>
+                </div>
+                <button type="button" class="btn btn-outline btn-xs" data-cal-unit="${escapeHtml(u.id)}">Ver calendario solo de esta unidad</button>
+              </div>
+              <div class="day-slot-list">${renderUnitAgendaRowsHtml(uSnap, ficha, u)}</div>
+            </div>
+          `;
+        })
+        .join('');
+      const totalRes = getReservationsForDate(reservasEmp, isoDate).filter((r) => r.estado === 'Pendiente' || r.estado === 'Reservado').length;
+      return `
+        <div class="day-agenda-panel" id="emp-day-agenda">
+          <div class="day-agenda-head">
+            <div>
+              <h4 class="day-agenda-title">${escapeHtml(formatCalDateHuman(isoDate))} — Todas las unidades</h4>
+              <p class="day-agenda-summary">${totalRes} reserva(s) activa(s) en ${units.length} unidad(es)</p>
+            </div>
+            <div class="day-agenda-head-actions">
+              <button type="button" class="btn btn-primary btn-xs" data-slot-manual-date="${escapeHtml(isoDate)}" data-slot-manual-name="Día completo">+ Anotar tel/WA</button>
+            </div>
+          </div>
+          ${unitBlocks}
+        </div>
+      `;
+    }
+
+    const snap = getDaySnapshot(isoDate, ficha, disp, reservasEmp, activeUnit);
+    const unitAttr = activeUnit ? `data-slot-unit-id="${escapeHtml(activeUnit.id)}"` : '';
+    const dayActionBtn = snap.isWholeDayManual
+      ? `<button type="button" class="btn btn-outline btn-xs" data-day-reopen="${escapeHtml(snap.isoDate)}" ${unitAttr}>Reabrir día</button>`
+      : `<button type="button" class="btn btn-outline btn-xs" data-day-close="${escapeHtml(snap.isoDate)}" ${unitAttr}>Cerrar día completo</button>`;
+
+    return `
+      <div class="day-agenda-panel" id="emp-day-agenda">
+        <div class="day-agenda-head">
+          <div>
+            <h4 class="day-agenda-title">${escapeHtml(formatCalDateHuman(snap.isoDate))}${activeUnit ? ` — ${escapeHtml(activeUnit.nombre)}` : ''}</h4>
+            <p class="day-agenda-summary">${snap.activeReservas.length} reserva(s) · ${snap.manualCount} bloqueo(s)${activeUnit && activeUnit.tipo !== 'experiencia' ? ` · Stock ${snap.stockLibre}/${snap.stockTotal}` : ''}</p>
+          </div>
+          <div class="day-agenda-head-actions">
+            <button type="button" class="btn btn-primary btn-xs" data-slot-manual-date="${escapeHtml(snap.isoDate)}" data-slot-manual-name="${escapeHtml(snap.customSlots.length > 0 ? snap.customSlots[0] : 'Día completo')}" ${unitAttr}>+ Anotar tel/WA</button>
+            ${dayActionBtn}
+          </div>
+        </div>
+        <div class="day-slot-list">${renderUnitAgendaRowsHtml(snap, ficha, activeUnit)}</div>
+      </div>
+    `;
+  }
+
+  async function renderEmpCalendarTab(container, emp, ficha, reservasEmpArg, caps) {
+    const disp = await Store.getDisponibilidad(ficha.id);
+    const reservasEmp = reservasEmpArg || (await Store.getReservas({ emprendedorId: emp.id }));
+    const units = Array.isArray(ficha.unidades) ? ficha.unidades : [];
+    if (appState.calUnitId !== 'all' && !units.some((u) => u.id === appState.calUnitId)) {
+      appState.calUnitId = 'all';
+    }
+    const activeUnit = appState.calUnitId === 'all' ? null : units.find((u) => u.id === appState.calUnitId) || null;
+    if (!activeUnit) appState.calShowHorariosEditor = false;
+
+    const year = appState.calYear;
+    const month = appState.calMonth;
+    const firstDay = new Date(year, month, 1);
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+    const startWeekday = (firstDay.getDay() + 6) % 7;
+    const monthLabel = firstDay.toLocaleDateString('es-CL', { month: 'long', year: 'numeric' });
+    const todayIso = isoOffset(0);
+    const icalUrl = `https://biotour.cl/ical/${emp.id}.ics`;
+
+    const rawSlots = activeUnit
+      ? (Array.isArray(activeUnit.bloquesHorarios) && activeUnit.bloquesHorarios.length > 0 ? activeUnit.bloquesHorarios : ['Día completo'])
+      : ['Día completo'];
+    const customSlotsOnly = rawSlots.filter((s) => s !== 'Día completo');
+    const hasCustomSlots = Boolean(activeUnit && customSlotsOnly.length > 0);
+    const calendarSlots = hasCustomSlots ? ['Día completo', ...customSlotsOnly] : ['Día completo'];
+    if (!calendarSlots.includes(appState.calSlot)) appState.calSlot = 'Día completo';
+    const activeSlot = appState.calSlot;
+    const viewMode = appState.calViewMode === 'agenda' ? 'agenda' : 'mes';
+    if (!appState.calSelectedDate) appState.calSelectedDate = todayIso;
+
+    const unitSelectorHtml = units.length > 0
+      ? units.length <= 5
+        ? `<div class="gcal-units-bar" role="tablist" aria-label="Calendarios por unidad">
+            <span class="gcal-units-label">Mis calendarios:</span>
+            <button type="button" class="gcal-unit-chip ${!activeUnit ? 'active' : ''}" data-cal-unit="all">
+              <span class="gcal-unit-dot" style="background:var(--naranjo);"></span>
+              <span>Todas (${units.length})</span>
+            </button>
+            ${units
+              .map((u, idx) => {
+                const color = getUnitCalColor(idx);
+                const meta = u.tipo === 'experiencia'
+                  ? `${(u.bloquesHorarios || []).length || 1} turno(s)`
+                  : (u.stock > 1 ? `${u.stock} disp.` : 'Por noche');
+                return `
+                  <button type="button" class="gcal-unit-chip ${activeUnit && activeUnit.id === u.id ? 'active' : ''}" data-cal-unit="${escapeHtml(u.id)}">
+                    <span class="gcal-unit-dot" style="background:${color};"></span>
+                    <span>${escapeHtml(u.nombre)}</span>
+                    <span class="gcal-unit-meta">· ${escapeHtml(meta)}</span>
+                  </button>
+                `;
+              })
+              .join('')}
+          </div>`
+        : `<div class="gcal-units-bar">
+            <span class="gcal-units-label">Unidad / calendario:</span>
+            <select id="gcal-unit-select" class="gcal-unit-select">
+              <option value="all" ${!activeUnit ? 'selected' : ''}>Todas las unidades (${units.length})</option>
+              ${units
+                .map((u) => {
+                  const meta = u.tipo === 'experiencia'
+                    ? `Por turnos (${(u.bloquesHorarios || []).length || 1})`
+                    : `Hospedaje · Stock: ${u.stock || 1}`;
+                  return `<option value="${escapeHtml(u.id)}" ${activeUnit && activeUnit.id === u.id ? 'selected' : ''}>${escapeHtml(u.nombre)} — ${escapeHtml(meta)}</option>`;
+                })
+                .join('')}
+            </select>
+          </div>`
+      : '';
+
+    let horariosEditorHtml = '';
+    if (activeUnit && appState.calShowHorariosEditor) {
+      const currentSlots = Array.isArray(activeUnit.bloquesHorarios) ? activeUnit.bloquesHorarios : [];
+      const parsedRows = currentSlots.length > 0
+        ? currentSlots.map(parseSlotToInputs)
+        : [{ nombre: 'Mañana', inicio: '10:00', fin: '13:00' }];
+      horariosEditorHtml = `
+        <div class="gcal-horarios-card" id="gcal-horarios-editor">
+          <div class="gcal-horarios-head">
+            <div>
+              <strong>Horarios personalizados — ${escapeHtml(activeUnit.nombre)}</strong>
+              <div class="field-hint" style="margin:0;">Define turnos por horario (ej. tinajas, rafting, piscina) o déjalo por noche/día completo.</div>
+            </div>
+            <button type="button" class="btn btn-outline btn-xs" id="btn-close-horarios-editor">Cerrar</button>
+          </div>
+          <div class="gcal-preset-row">
+            <button type="button" class="btn btn-outline btn-xs" data-horario-preset="3turnos">Plantilla 3 turnos (Mañana / Tarde / Noche)</button>
+            <button type="button" class="btn btn-outline btn-xs" data-horario-preset="2turnos">Plantilla 2 bloques (11:00–15:00 / 17:00–21:00)</button>
+            <button type="button" class="btn btn-outline btn-xs" data-horario-preset="noche">Por noche / Día completo (sin turnos)</button>
+          </div>
+          <div class="gcal-slot-edit-list" id="gcal-slot-edit-list">
+            ${parsedRows
+              .map(
+                (row) => `
+                <div class="gcal-slot-edit-row">
+                  <input type="text" class="gcal-slot-name" value="${escapeHtml(row.nombre)}" placeholder="Nombre (ej: Atardecer)">
+                  <input type="time" class="gcal-slot-start" value="${escapeHtml(row.inicio)}">
+                  <input type="time" class="gcal-slot-end" value="${escapeHtml(row.fin)}">
+                  <button type="button" class="btn btn-outline btn-xs gcal-slot-del">✕</button>
+                </div>
+              `
+              )
+              .join('')}
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-outline btn-sm" id="btn-add-horario-row">+ Agregar turno</button>
+            <button type="button" class="btn btn-forest btn-sm" id="btn-save-horarios">Guardar horarios de esta unidad</button>
+          </div>
+        </div>
+      `;
+    }
+
+    let mainBodyHtml = '';
+    if (viewMode === 'mes') {
+      let cells = '';
+      for (let i = 0; i < startWeekday; i++) cells += `<div class="cal-day empty" aria-hidden="true"></div>`;
+      for (let d = 1; d <= daysInMonth; d++) {
+        const iso = `${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        const isSelected = appState.calSelectedDate === iso;
+        const isToday = iso === todayIso;
+        let cls = 'libre';
+        let tag = 'Libre';
+        let countBadge = '';
+        let slotBarsHtml = '';
+        let miniEventsHtml = '';
+
+        if (!activeUnit && units.length > 0) {
+          const pills = [];
+          let anyPending = false;
+          let anyOccupied = false;
+          let anyManual = false;
+          let totalDayRes = 0;
+          units.forEach((u, idx) => {
+            const uSnap = getDaySnapshot(iso, ficha, disp, reservasEmp, u);
+            totalDayRes += uSnap.activeReservas.length;
+            if (uSnap.pendingReservas.length > 0) anyPending = true;
+            if (uSnap.activeReservas.length > 0) anyOccupied = true;
+            if (uSnap.manualCount > 0) anyManual = true;
+            if (uSnap.activeReservas.length > 0 || uSnap.manualCount > 0) {
+              const shortName = u.nombre.length > 13 ? `${u.nombre.slice(0, 12)}…` : u.nombre;
+              const statusTxt = uSnap.pendingReservas.length > 0
+                ? 'Pend.'
+                : uSnap.activeReservas.length > 0
+                ? `${uSnap.activeReservas.length}r`
+                : 'Bloq.';
+              pills.push(`<span class="gcal-mini-pill" style="background:${getUnitCalColor(idx)};">${escapeHtml(shortName)} · ${statusTxt}</span>`);
+            }
+          });
+          if (totalDayRes > 0) countBadge = `<span class="cal-count-pill ${anyPending ? 'has-pending' : ''}">${totalDayRes} res.</span>`;
+          if (anyPending) { cls = 'pendiente'; tag = 'Pend.'; }
+          else if (anyOccupied) { cls = 'parcial'; tag = 'Activo'; }
+          else if (anyManual) { cls = 'manual'; tag = 'Bloq.'; }
+          if (pills.length > 0) {
+            miniEventsHtml = `<span class="gcal-mini-events">${pills.slice(0, 2).join('')}${pills.length > 2 ? `<span class="gcal-mini-pill" style="background:#555;">+${pills.length - 2} más</span>` : ''}</span>`;
+          }
+        } else {
+          const snap = getDaySnapshot(iso, ficha, disp, reservasEmp, activeUnit);
+          if (activeSlot === 'Día completo') {
+            const totalRes = snap.activeReservas.length;
+            const totalPend = snap.pendingReservas.length;
+            if (totalRes > 0) countBadge = `<span class="cal-count-pill ${totalPend > 0 ? 'has-pending' : ''}">${totalRes} res.</span>`;
+            if (snap.isWholeDayManual && totalRes === 0) { cls = 'manual'; tag = 'Cerrado'; }
+            else if (totalPend > 0) { cls = 'pendiente'; tag = 'Pend.'; }
+            else if (activeUnit && activeUnit.tipo !== 'experiencia' && snap.stockTotal > 1) {
+              if (snap.stockLibre === 0) { cls = 'ocupado'; tag = 'Lleno'; }
+              else if (snap.stockUsado > 0) { cls = 'parcial'; tag = `${snap.stockLibre}/${snap.stockTotal} lib.`; }
+              else { cls = 'libre'; tag = `${snap.stockTotal}/${snap.stockTotal} lib.`; }
+            }
+            else if (totalRes > 0 && hasCustomSlots && snap.freeSlotsCount > 0) { cls = 'parcial'; tag = `${snap.freeSlotsCount} libre`; }
+            else if (totalRes > 0) { cls = 'ocupado'; tag = 'Reserv.'; }
+            if (hasCustomSlots) {
+              slotBarsHtml = `<span class="cal-slot-bars" aria-hidden="true">${snap.slotStates.map((st) => `<span class="cal-slot-bar-seg seg-${st.status}"></span>`).join('')}</span>`;
+            }
+          } else {
+            const sm = snap.slotStates.find((s) => s.slot === activeSlot);
+            cls = sm ? sm.status : 'libre';
+            tag = cls === 'ocupado' ? 'Reserv.' : cls === 'pendiente' ? 'Pend.' : cls === 'manual' ? 'Bloq.' : 'Libre';
+          }
+        }
+
+        cells += `
+          <button type="button" class="cal-day ${cls} ${isSelected ? 'is-selected' : ''} ${isToday ? 'is-today' : ''}" data-cal-date="${iso}">
+            <span class="cal-day-top"><span class="cal-day-num">${d}</span>${countBadge}</span>
+            ${miniEventsHtml || `<span class="cal-tag">${tag}</span>`}
+            ${slotBarsHtml}
+          </button>
+        `;
+      }
+      mainBodyHtml = `
+        ${
+          hasCustomSlots
+            ? `<div class="cal-slot-bar"><span class="cal-slot-label">Turnos de ${escapeHtml(activeUnit.nombre)}:</span><div class="slot-pills-grid">${calendarSlots
+                .map((sl) => `<button type="button" class="slot-pill-btn ${activeSlot === sl ? 'active' : ''}" data-cal-slot="${escapeHtml(sl)}">${escapeHtml(sl === 'Día completo' ? 'Todos los turnos' : sl)}</button>`)
+                .join('')}</div></div>`
+            : ''
+        }
+        <div class="calendar-grid">
+          <div class="cal-dow">Lun</div><div class="cal-dow">Mar</div><div class="cal-dow">Mié</div>
+          <div class="cal-dow">Jue</div><div class="cal-dow">Vie</div><div class="cal-dow">Sáb</div><div class="cal-dow">Dom</div>
+          ${cells}
+        </div>
+        ${renderDayAgendaPanelHtml(appState.calSelectedDate, ficha, disp, reservasEmp, activeUnit)}
+      `;
+    } else {
+      const dateSet = new Set([todayIso]);
+      for (let off = 0; off <= 45; off += 1) {
+        const dIso = isoOffset(off);
+        if (!activeUnit && units.length > 0) {
+          const hasAny = units.some((u) => {
+            const s = getDaySnapshot(dIso, ficha, disp, reservasEmp, u);
+            return s.activeReservas.length > 0 || s.manualCount > 0;
+          });
+          if (hasAny) dateSet.add(dIso);
+        } else {
+          const snapCheck = getDaySnapshot(dIso, ficha, disp, reservasEmp, activeUnit);
+          if (snapCheck.activeReservas.length > 0 || snapCheck.manualCount > 0) dateSet.add(dIso);
+        }
+      }
+      const sortedDates = Array.from(dateSet).sort();
+      mainBodyHtml = `<div class="agenda-days-stack">${sortedDates.map((dIso) => renderDayAgendaPanelHtml(dIso, ficha, disp, reservasEmp, activeUnit)).join('')}</div>`;
+    }
+
+    const gcal = emp.googleCalendar || { conectado: false, cuentaEmail: emp.correo || '', calendarId: 'primary', syncBidireccional: true, ultimaSincronizacion: null };
+    container.innerHTML = `
+      <div class="panel-card gcal-connect-card" style="margin-bottom:14px;">
+        <div class="item-card-head" style="margin-bottom:8px;">
+          <div>
+            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+              <h3 style="margin:0;">Sincronización con Google Calendar</h3>
+              <span class="badge ${gcal.conectado ? 'badge-ok' : 'badge-warn'}">${gcal.conectado ? '✓ Conectado (Bidireccional)' : 'Sin conectar'}</span>
+              <span class="badge badge-bosque">Incluido en ${escapeHtml(caps.plan.nombre)}</span>
+            </div>
+            <p class="field-hint" style="margin:4px 0 0;">
+              ${
+                gcal.conectado
+                  ? `Cuenta vinculada: <strong>${escapeHtml(gcal.cuentaEmail || emp.correo)}</strong> · Calendario: <code>${escapeHtml(gcal.calendarId || 'primary')}</code>${gcal.ultimaSincronizacion ? ` · Última sincronización: ${formatDateTime(gcal.ultimaSincronizacion)}` : ''}`
+                  : 'Conecta tu cuenta de Google Calendar para mantener tus reservas y bloqueos sincronizados automáticamente.'
+              }
+            </p>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            ${
+              gcal.conectado
+                ? `<button type="button" class="btn btn-forest btn-sm" id="btn-gcal-sync-now">Sincronizar ahora</button>
+                   <button type="button" class="btn btn-outline btn-sm" id="btn-gcal-disconnect">Desconectar</button>`
+                : ''
+            }
+          </div>
+        </div>
+        ${
+          !gcal.conectado
+            ? `<form id="form-gcal-connect" class="form-grid-3" style="align-items:end; margin-bottom:8px;">
+                <div class="field" style="margin-bottom:0;">
+                  <label for="gcal-email">Cuenta Google (Gmail / Workspace) *</label>
+                  <input type="email" id="gcal-email" required value="${escapeHtml(gcal.cuentaEmail || emp.correo || '')}" placeholder="reservas@miemprendimiento.cl">
+                </div>
+                <div class="field" style="margin-bottom:0;">
+                  <label for="gcal-calid">ID de Calendario</label>
+                  <input type="text" id="gcal-calid" value="${escapeHtml(gcal.calendarId || 'primary')}" placeholder="primary">
+                </div>
+                <button type="submit" class="btn btn-primary">Conectar Google Calendar</button>
+              </form>`
+            : ''
+        }
+        <details class="cal-sync-compact" style="margin:6px 0 0;">
+          <summary>
+            <span class="cal-sync-summary-left"><span>Exportación secundaria iCal (.ics) para Booking / Airbnb</span></span>
+            <button type="button" class="cal-sync-copy-inline" id="btn-copy-ical-feed" data-ical-url="${escapeHtml(icalUrl)}">Copiar enlace .ics</button>
+          </summary>
+          <div class="cal-sync-details-body"><span class="ical-url-pill">${escapeHtml(icalUrl)}</span></div>
+        </details>
+      </div>
+
+      <div class="panel-card" data-tour="emp-calendar">
+        <div class="gcal-toolbar">
+          <div class="gcal-toolbar-left">
+            <button type="button" class="btn btn-outline btn-sm" id="cal-today">Hoy</button>
+            ${
+              viewMode === 'mes'
+                ? `<button type="button" class="btn btn-outline btn-sm" id="cal-prev" aria-label="Mes anterior">&larr;</button>
+                   <span class="gcal-month-title">${escapeHtml(monthLabel)}</span>
+                   <button type="button" class="btn btn-outline btn-sm" id="cal-next" aria-label="Mes siguiente">&rarr;</button>`
+                : `<span class="gcal-month-title">Agenda próxima</span>`
+            }
+          </div>
+          <div class="gcal-toolbar-right">
+            ${
+              activeUnit
+                ? `<button type="button" class="btn btn-outline btn-sm" id="btn-toggle-horarios-editor">${appState.calShowHorariosEditor ? 'Ocultar horarios' : 'Horarios'}</button>`
+                : ''
+            }
+            <div class="cal-view-switch" role="tablist">
+              <button type="button" class="cal-view-btn ${viewMode === 'mes' ? 'active' : ''}" data-cal-view="mes">Mes</button>
+              <button type="button" class="cal-view-btn ${viewMode === 'agenda' ? 'active' : ''}" data-cal-view="agenda">Agenda</button>
+            </div>
+          </div>
+        </div>
+        ${unitSelectorHtml}
+        ${horariosEditorHtml}
+        ${mainBodyHtml}
+      </div>
+    `;
+
+    const gcalConnectForm = document.getElementById('form-gcal-connect');
+    if (gcalConnectForm) {
+      gcalConnectForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        try {
+          await Store.updateGoogleCalendarConfig(emp.id, {
+            conectado: true,
+            cuentaEmail: document.getElementById('gcal-email').value,
+            calendarId: document.getElementById('gcal-calid').value,
+            syncBidireccional: true
+          });
+          showToast('Google Calendar conectado con sincronización bidireccional.');
+          renderEmprendedorPanel();
+        } catch (err) { showToast(err.message, true); }
+      });
+    }
+    const gcalSyncBtn = document.getElementById('btn-gcal-sync-now');
+    if (gcalSyncBtn) {
+      gcalSyncBtn.addEventListener('click', async () => {
+        try {
+          await Store.syncGoogleCalendarNow(emp.id);
+          showToast('Google Calendar sincronizado correctamente.');
+          renderEmprendedorPanel();
+        } catch (err) { showToast(err.message, true); }
+      });
+    }
+    const gcalDiscBtn = document.getElementById('btn-gcal-disconnect');
+    if (gcalDiscBtn) {
+      gcalDiscBtn.addEventListener('click', async () => {
+        await Store.updateGoogleCalendarConfig(emp.id, { conectado: false, cuentaEmail: gcal.cuentaEmail, calendarId: gcal.calendarId });
+        showToast('Google Calendar desconectado.');
+        renderEmprendedorPanel();
+      });
+    }
+    const goSubBtn = document.getElementById('btn-cal-go-sub');
+    if (goSubBtn) goSubBtn.addEventListener('click', () => { appState.empTab = 'suscripcion'; renderEmprendedorPanel(); });
+    const copyIcalBtn = document.getElementById('btn-copy-ical-feed');
+    if (copyIcalBtn) copyIcalBtn.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); copyToClipboard(copyIcalBtn.getAttribute('data-ical-url'), 'Enlace iCal copiado.'); });
+    const todayBtn = document.getElementById('cal-today');
+    if (todayBtn) todayBtn.addEventListener('click', () => { const now = new Date(); appState.calYear = now.getFullYear(); appState.calMonth = now.getMonth(); appState.calSelectedDate = todayIso; renderEmprendedorPanel(); });
+    container.querySelectorAll('[data-cal-view]').forEach((b) => b.addEventListener('click', () => { appState.calViewMode = b.getAttribute('data-cal-view'); renderEmprendedorPanel(); }));
+    container.querySelectorAll('[data-cal-unit]').forEach((b) => b.addEventListener('click', () => { appState.calUnitId = b.getAttribute('data-cal-unit'); appState.calSlot = 'Día completo'; appState.calShowHorariosEditor = false; renderEmprendedorPanel(); }));
+    const unitSel = document.getElementById('gcal-unit-select');
+    if (unitSel) unitSel.addEventListener('change', () => { appState.calUnitId = unitSel.value; appState.calSlot = 'Día completo'; appState.calShowHorariosEditor = false; renderEmprendedorPanel(); });
+    const toggleHorBtn = document.getElementById('btn-toggle-horarios-editor');
+    if (toggleHorBtn) toggleHorBtn.addEventListener('click', () => { appState.calShowHorariosEditor = !appState.calShowHorariosEditor; renderEmprendedorPanel(); });
+    const closeHorBtn = document.getElementById('btn-close-horarios-editor');
+    if (closeHorBtn) closeHorBtn.addEventListener('click', () => { appState.calShowHorariosEditor = false; renderEmprendedorPanel(); });
+
+    if (activeUnit && appState.calShowHorariosEditor) {
+      const listEl = document.getElementById('gcal-slot-edit-list');
+      const bindDelButtons = () => {
+        listEl.querySelectorAll('.gcal-slot-del').forEach((delBtn) => {
+          delBtn.onclick = () => {
+            if (listEl.querySelectorAll('.gcal-slot-edit-row').length <= 1) {
+              listEl.innerHTML = '';
+              return;
+            }
+            delBtn.closest('.gcal-slot-edit-row').remove();
+          };
+        });
+      };
+      bindDelButtons();
+
+      const addRow = (nombre = 'Nuevo turno', inicio = '15:00', fin = '18:00') => {
+        const div = document.createElement('div');
+        div.className = 'gcal-slot-edit-row';
+        div.innerHTML = `
+          <input type="text" class="gcal-slot-name" value="${escapeHtml(nombre)}" placeholder="Nombre">
+          <input type="time" class="gcal-slot-start" value="${escapeHtml(inicio)}">
+          <input type="time" class="gcal-slot-end" value="${escapeHtml(fin)}">
+          <button type="button" class="btn btn-outline btn-xs gcal-slot-del">✕</button>
+        `;
+        listEl.appendChild(div);
+        bindDelButtons();
+      };
+
+      const addBtn = document.getElementById('btn-add-horario-row');
+      if (addBtn) addBtn.addEventListener('click', () => addRow());
+
+      container.querySelectorAll('[data-horario-preset]').forEach((presetBtn) => {
+        presetBtn.addEventListener('click', () => {
+          const p = presetBtn.getAttribute('data-horario-preset');
+          listEl.innerHTML = '';
+          if (p === '3turnos') {
+            addRow('Mañana', '10:00', '13:00');
+            addRow('Tarde', '15:00', '18:00');
+            addRow('Noche', '19:30', '22:00');
+          } else if (p === '2turnos') {
+            addRow('Almuerzo / Tardeo', '11:00', '15:00');
+            addRow('Atardecer / Noche', '17:00', '21:00');
+          }
+        });
+      });
+
+      const saveHorBtn = document.getElementById('btn-save-horarios');
+      if (saveHorBtn) {
+        saveHorBtn.addEventListener('click', async () => {
+          try {
+            const rows = Array.from(listEl.querySelectorAll('.gcal-slot-edit-row'));
+            const slots = rows
+              .map((row) => {
+                const n = (row.querySelector('.gcal-slot-name').value || '').trim();
+                const s = (row.querySelector('.gcal-slot-start').value || '').trim();
+                const e = (row.querySelector('.gcal-slot-end').value || '').trim();
+                if (!s || !e) return '';
+                return n ? `${n} (${s}–${e})` : `${s}–${e}`;
+              })
+              .filter(Boolean);
+            await Store.updateUnitHorarios(ficha.id, activeUnit.id, slots);
+            appState.calShowHorariosEditor = false;
+            appState.calSlot = 'Día completo';
+            showToast(slots.length > 0 ? `Horarios de "${activeUnit.nombre}" guardados.` : `"${activeUnit.nombre}" quedó por noche / día completo.`);
+            await renderEmprendedorPanel();
+          } catch (err) {
+            showToast(err.message, true);
+          }
+        });
+      }
+    }
+
+    container.querySelectorAll('[data-cal-slot]').forEach((b) => b.addEventListener('click', () => { appState.calSlot = b.getAttribute('data-cal-slot'); renderEmprendedorPanel(); }));
+    const prevBtn = document.getElementById('cal-prev');
+    if (prevBtn) prevBtn.addEventListener('click', () => { appState.calMonth -= 1; if (appState.calMonth < 0) { appState.calMonth = 11; appState.calYear -= 1; } renderEmprendedorPanel(); });
+    const nextBtn = document.getElementById('cal-next');
+    if (nextBtn) nextBtn.addEventListener('click', () => { appState.calMonth += 1; if (appState.calMonth > 11) { appState.calMonth = 0; appState.calYear += 1; } renderEmprendedorPanel(); });
+    container.querySelectorAll('[data-cal-date]').forEach((b) => b.addEventListener('click', () => { appState.calSelectedDate = b.getAttribute('data-cal-date'); renderEmprendedorPanel(); }));
+    container.querySelectorAll('[data-slot-toggle-date]').forEach((b) => b.addEventListener('click', async () => {
+      try {
+        await Store.toggleDate(
+          ficha.id,
+          b.getAttribute('data-slot-toggle-date'),
+          'Bloqueado por emprendedor',
+          b.getAttribute('data-slot-toggle-name'),
+          b.getAttribute('data-slot-unit-id') || null
+        );
+        showToast('Disponibilidad actualizada.');
+        await renderEmprendedorPanel();
+      } catch (err) { showToast(err.message, true); }
+    }));
+    container.querySelectorAll('[data-slot-manual-date]').forEach((b) => b.addEventListener('click', () => openEmpQuickManualModal(emp, ficha, b.getAttribute('data-slot-manual-date'), b.getAttribute('data-slot-manual-name'), b.getAttribute('data-slot-unit-id') || null)));
+    container.querySelectorAll('[data-day-close]').forEach((b) => b.addEventListener('click', async () => { try { await Store.blockFullDay(ficha.id, b.getAttribute('data-day-close'), 'Día cerrado completo', b.getAttribute('data-slot-unit-id') || null); showToast('Día cerrado.'); await renderEmprendedorPanel(); } catch (err) { showToast(err.message, true); } }));
+    container.querySelectorAll('[data-day-reopen]').forEach((b) => b.addEventListener('click', async () => { try { await Store.reopenFullDay(ficha.id, b.getAttribute('data-day-reopen'), b.getAttribute('data-slot-unit-id') || null); showToast('Día reabierto.'); await renderEmprendedorPanel(); } catch (err) { showToast(err.message, true); } }));
+    container.querySelectorAll('[data-cal-view-v1]').forEach((b) => b.addEventListener('click', () => { const r = reservasEmp.find((x) => x.id === b.getAttribute('data-cal-view-v1')); if (r && r.voucher1) openFilePreview(`Voucher 1 — ${r.codigo}`, r.voucher1); }));
+    container.querySelectorAll('[data-cal-approve]').forEach((b) => b.addEventListener('click', async () => { try { await Store.approveVoucher1(b.getAttribute('data-cal-approve'), b.getAttribute('data-cal-amount')); showToast('Voucher 1 aprobado -> Reservado.'); await renderEmprendedorPanel(); } catch (err) { showToast(err.message, true); } }));
+    container.querySelectorAll('[data-cal-reject]').forEach((b) => b.addEventListener('click', async () => { try { await Store.rejectReserva(b.getAttribute('data-cal-reject'), 'Liberada desde agenda'); showToast('Fecha liberada.'); await renderEmprendedorPanel(); } catch (err) { showToast(err.message, true); } }));
+  }
+
+  async function renderEmpReservasTab(container, emp) {
+    const reservas = await Store.getReservas({ emprendedorId: emp.id });
+    const cls = classifyEmpReservas(reservas);
+    const tabs = [
+      { key: 'pendientes', label: 'Pendientes Voucher 1', list: cls.pendientes },
+      { key: 'proximas', label: 'Próximas', list: cls.proximas },
+      { key: 'en_curso', label: 'En curso hoy', list: cls.enCurso },
+      { key: 'historial', label: 'Historial', list: cls.historial },
+      { key: 'rechazadas', label: 'Rechazadas', list: cls.rechazadas }
+    ];
+    if (!tabs.some((tItem) => tItem.key === appState.empResFilter)) appState.empResFilter = 'pendientes';
+
+    container.innerHTML = `
+      <div class="panel-card" data-tour="emp-reservas">
+        <div class="emp-res-toolbar">
+          <div class="emp-subtabs">
+            ${tabs.map((tItem) => `<button type="button" class="emp-subtab-pill ${appState.empResFilter === tItem.key ? 'active' : ''}" data-emp-res-filter="${tItem.key}">${escapeHtml(tItem.label)} (${tItem.list.length})</button>`).join('')}
+          </div>
+          <input type="search" id="emp-res-search-input" class="emp-res-search-input" value="${escapeHtml(appState.empResSearch)}" placeholder="Buscar por nombre, código BT-... o fecha">
+        </div>
+        <div id="emp-reservas-list-wrap"></div>
+      </div>
+    `;
+
+    const renderList = () => {
+      const wrap = document.getElementById('emp-reservas-list-wrap');
+      const tabObj = tabs.find((x) => x.key === appState.empResFilter) || tabs[0];
+      const q = (appState.empResSearch || '').trim().toLowerCase();
+      const filtered = tabObj.list.filter((r) => !q || (r.clienteNombre || '').toLowerCase().includes(q) || (r.codigo || '').toLowerCase().includes(q));
+
+      if (filtered.length === 0) {
+        wrap.innerHTML = `<div class="emp-empty-state">No hay reservas en esta bandeja.</div>`;
+        return;
+      }
+
+      wrap.innerHTML = `<div class="item-list">
+        ${filtered
+          .map((r) => {
+            const anticipo = r.montoAnticipo50 != null ? r.montoAnticipo50 : Math.round(r.totalTransferir * 0.5);
+            const saldo = r.saldoPendiente50 != null ? r.saldoPendiente50 : Math.max(0, r.totalTransferir - anticipo);
+            return `
+              <article class="res-card ${r.porVencer24h ? 'item-card-alert' : ''}">
+                <div class="item-card-head">
+                  <div>
+                    <div class="res-guest-line">
+                      <strong class="res-guest-name">${escapeHtml(r.clienteNombre)}</strong>
+                      <span class="res-code">${escapeHtml(r.codigo)}</span>
+                    </div>
+                    <div class="res-meta">
+                      <span>${formatCompactDateRange(r.fechaInicio, r.fechaFin)}</span>
+                      <span>· ${escapeHtml(r.tarifaTipo)}</span>
+                      ${r.clienteTelefono ? `<span>· ${escapeHtml(r.clienteTelefono)}</span>` : ''}
+                    </div>
+                  </div>
+                  <span class="badge ${r.estado === 'Reservado' || r.estado === 'Completada' ? 'badge-ok' : r.estado === 'Pendiente' ? 'badge-warn' : 'badge-danger'}">${escapeHtml(r.estado)}</span>
+                </div>
+
+                <div class="res-amount-row">
+                  <span class="res-amount-direct">${saldo === 0 ? 'Pago 100% al reservar (Voucher 1)' : 'Anticipo 50% (Voucher 1)'}: ${formatCLP(anticipo)}</span>
+                  <span class="res-amount-sub">${
+                    saldo === 0
+                      ? `Sin saldo al llegar · Total ${formatCLP(r.totalTransferir)}`
+                      : `Saldo al llegar 50% (Voucher 2): ${formatCLP(saldo)} (${r.voucher2Recibido ? '✓ Recibido' : 'Pendiente al llegar'}) · Total ${formatCLP(r.totalTransferir)}`
+                  }</span>
+                </div>
+
+                <div class="res-actions">
+                  <button type="button" class="btn btn-outline btn-sm" data-view-v1="${escapeHtml(r.id)}">Ver Voucher 1</button>
+                  ${
+                    r.estado === 'Pendiente'
+                      ? `<div class="res-monto-field">
+                          <label for="monto-${escapeHtml(r.id)}">${saldo === 0 ? 'Pago recibido ($)' : 'Anticipo recibido ($)'}</label>
+                          <input type="number" id="monto-${escapeHtml(r.id)}" value="${anticipo}" min="0" step="100">
+                        </div>
+                        <button type="button" class="btn btn-forest btn-sm" data-approve-res="${escapeHtml(r.id)}">✓ Aprobar Voucher 1</button>
+                        <button type="button" class="btn btn-danger btn-sm" data-reject-res="${escapeHtml(r.id)}">${r.porVencer24h ? 'Liberar fecha' : 'Rechazar'}</button>`
+                      : (r.estado === 'Reservado' || r.estado === 'Completada') && !r.voucher2Recibido && saldo > 0
+                      ? `<button type="button" class="btn btn-primary btn-sm" data-confirm-v2="${escapeHtml(r.id)}">Confirmar Voucher 2 (50% al llegar)</button>`
+                      : (r.estado === 'Reservado' && saldo === 0 && !r.voucher2Recibido)
+                      ? `<button type="button" class="btn btn-primary btn-sm" data-confirm-v2="${escapeHtml(r.id)}">Marcar experiencia realizada</button>`
+                      : ''
+                  }
+                </div>
+              </article>
+            `;
+          })
+          .join('')}
+      </div>`;
+
+      wrap.querySelectorAll('[data-view-v1]').forEach((btn) => btn.addEventListener('click', () => {
+        const res = reservas.find((r) => r.id === btn.getAttribute('data-view-v1'));
+        if (res && res.voucher1) openFilePreview(`Voucher 1 — ${res.codigo}`, res.voucher1);
+      }));
+      wrap.querySelectorAll('[data-approve-res]').forEach((btn) => btn.addEventListener('click', async () => {
+        const id = btn.getAttribute('data-approve-res');
+        const mEl = document.getElementById('monto-' + id);
+        try {
+          await Store.approveVoucher1(id, mEl ? mEl.value : 0);
+          showToast('Voucher 1 aprobado -> Reservado.');
+          renderEmprendedorPanel();
+        } catch (err) { showToast(err.message, true); }
+      }));
+      wrap.querySelectorAll('[data-confirm-v2]').forEach((btn) => btn.addEventListener('click', async () => {
+        try {
+          await Store.confirmVoucher2(btn.getAttribute('data-confirm-v2'));
+          showToast('Voucher 2 (50% al llegar) confirmado.');
+          renderEmprendedorPanel();
+        } catch (err) { showToast(err.message, true); }
+      }));
+      wrap.querySelectorAll('[data-reject-res]').forEach((btn) => btn.addEventListener('click', async () => {
+        try {
+          await Store.rejectReserva(btn.getAttribute('data-reject-res'), 'Rechazada por emprendedor');
+          showToast('Reserva rechazada y fecha liberada.');
+          renderEmprendedorPanel();
+        } catch (err) { showToast(err.message, true); }
+      }));
+    };
+
+    renderList();
+    container.querySelectorAll('[data-emp-res-filter]').forEach((btn) => btn.addEventListener('click', () => {
+      appState.empResFilter = btn.getAttribute('data-emp-res-filter');
+      container.querySelectorAll('[data-emp-res-filter]').forEach((b) => b.classList.toggle('active', b === btn));
+      renderList();
+    }));
+    document.getElementById('emp-res-search-input').addEventListener('input', (e) => {
+      appState.empResSearch = e.target.value;
+      renderList();
+    });
+  }
+
+  async function renderEmpOfertaTab(container, emp, ficha, caps) {
+    const units = Array.isArray(ficha.unidades) ? ficha.unidades : [];
+    const addons = Array.isArray(ficha.serviciosAdicionales) ? ficha.serviciosAdicionales : [];
+    const mods = Array.isArray(ficha.modalidades) ? ficha.modalidades : ['alojamiento'];
+    const hasAloj = mods.includes('alojamiento');
+    const hasExp = mods.includes('evento_dia');
+
+    container.innerHTML = `
+      <section style="margin-bottom:24px;" data-tour="emp-ficha">
+        <div class="notice notice-info" style="margin-bottom:12px; font-size:0.88rem;">
+          <strong>Ficha comercial única:</strong> Gestiona de forma autónoma todas tus <strong>modalidades de servicio</strong> (cabañas, circuitos, bloques) y <strong>servicios adicionales compatibles</strong> desde aquí, sin crear fichas duplicadas.
+        </div>
+        <h3 style="margin-bottom:10px;">Qué ofrece tu emprendimiento</h3>
+        <form id="form-emp-offer-modes">
+          <div class="offer-mode-toggle-row" style="margin-bottom:12px;">
+            <label class="offer-mode-card">
+              <input type="checkbox" id="offer-mode-aloj" ${hasAloj ? 'checked' : ''}>
+              <span>Hospedajes (cabañas, habitaciones, sitios de camping)</span>
+            </label>
+            <label class="offer-mode-card">
+              <input type="checkbox" id="offer-mode-exp" ${hasExp ? 'checked' : ''}>
+              <span>Experiencias y servicios (tinajas, tours, piscina, gastronomía)</span>
+            </label>
+          </div>
+          <div style="display:flex; flex-wrap:wrap; gap:12px; align-items:flex-end;">
+            ${
+              hasExp
+                ? `<div class="field" style="flex:1; min-width:260px; max-width:460px; margin-bottom:0;">
+                    <label for="offer-pct-exp">Anticipo en Experiencias y servicios (Voucher 1)</label>
+                    <select id="offer-pct-exp">
+                      <option value="50" ${Number(ficha.porcentajeAnticipoExperiencia) !== 100 ? 'selected' : ''}>50% al reservar + 50% al llegar (Voucher 1 y 2)</option>
+                      <option value="100" ${Number(ficha.porcentajeAnticipoExperiencia) === 100 ? 'selected' : ''}>100% al reservar (solo Voucher 1)</option>
+                    </select>
+                  </div>`
+                : ''
+            }
+            <button type="submit" class="btn btn-forest btn-sm">Guardar tipo de oferta</button>
+          </div>
+        </form>
+      </section>
+
+      <section style="margin-bottom:24px;">
+        <div class="item-card-head" style="margin-bottom:12px;">
+          <h3 style="margin-bottom:0;">Modalidades de servicio (${units.length}/${caps.maxUnidades >= 99 ? 'Ilimitadas' : caps.maxUnidades})</h3>
+          <span class="badge badge-bosque">${escapeHtml(caps.plan.nombre)}</span>
+        </div>
+
+        <div class="offer-units-grid">
+          ${units
+            .map((u) => {
+              const isExp = u.tipo === 'experiencia';
+              const isActive = u.activo !== false;
+              const slotsCount = Array.isArray(u.bloquesHorarios) ? u.bloquesHorarios.length : 0;
+              return `
+                <div class="item-card" style="padding:14px; ${!isActive ? 'opacity:0.72; background:#f7f7f5;' : ''}">
+                  <div class="item-card-head">
+                    <div>
+                      <strong>${escapeHtml(u.nombre)}</strong>
+                      <span class="badge ${isExp ? 'badge-cielo' : 'badge-bosque'}" style="margin-left:6px;">${isExp ? 'Experiencia / servicio' : 'Hospedaje'}</span>
+                      <span class="badge ${isActive ? 'badge-ok' : 'badge-warn'}" style="margin-left:4px;">${isActive ? 'Activa' : 'Desactivada'}</span>
+                      <div class="field-hint" style="margin-top:4px;">
+                        ${formatCLP(u.precioBase)} ${u.porPersona ? '/ persona' : isExp ? '/ servicio' : '/ noche'} · Hasta ${u.capacidad} pers. · ${isExp ? `${slotsCount || 1} turno(s)` : `${u.stock || 1} disponible(s)`}
+                      </div>
+                    </div>
+                  </div>
+                  <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:6px;">
+                    <button type="button" class="btn btn-outline btn-xs" data-edit-unit="${escapeHtml(u.id)}">Editar</button>
+                    <button type="button" class="btn btn-outline btn-xs" data-toggle-unit="${escapeHtml(u.id)}">${isActive ? 'Desactivar' : 'Activar'}</button>
+                    <button type="button" class="btn btn-outline btn-xs" data-offer-edit-horarios="${escapeHtml(u.id)}">Calendario y horarios</button>
+                    <button type="button" class="btn btn-danger btn-xs" data-del-unit="${escapeHtml(u.id)}">Quitar</button>
+                  </div>
+                </div>
+              `;
+            })
+            .join('')}
+        </div>
+      </section>
+
+      <div class="panel-card" style="margin-bottom:24px;">
+        <h3 style="margin-bottom:12px;" id="unit-form-title">Crear o editar modalidad de servicio</h3>
+        ${
+          units.length >= caps.maxUnidades
+            ? `<div class="plan-gate-card">
+                <div><strong>Límite de modalidades alcanzado (${units.length}/${caps.maxUnidades})</strong><div class="field-hint">Mejora a Plan 2 — Impulso BioTour o Plan 3 — BioTour a tu Medida para publicar modalidades ilimitadas.</div></div>
+                <button type="button" class="btn btn-primary btn-sm" id="btn-unit-go-sub">Ver planes</button>
+              </div>`
+            : `<form id="form-add-unit" class="form-grid-3" style="align-items:end;">
+                <input type="hidden" id="un-edit-id" value="">
+                <div class="field"><label for="un-nombre">Nombre modalidad *</label><input type="text" id="un-nombre" required placeholder="Ej: Cabaña 6 personas o Circuito Canopy 500m"></div>
+                <div class="field"><label for="un-tipo">Tipo</label><select id="un-tipo"><option value="alojamiento">Hospedaje (por noche)</option><option value="experiencia">Experiencia o servicio (por turno/día)</option></select></div>
+                <div class="field"><label for="un-precio">Tarifa base (CLP) *</label><input type="number" id="un-precio" required value="75000" min="1000"></div>
+                <div class="field"><label for="un-cap">Capacidad personas</label><input type="number" id="un-cap" value="4" min="1"></div>
+                <div class="field"><label for="un-stock">Cantidad / cupos disponibles</label><input type="number" id="un-stock" value="1" min="1"></div>
+                <div class="field"><label for="un-desc">Descripción breve</label><input type="text" id="un-desc" placeholder="Características principales"></div>
+                <div style="grid-column: 1 / -1; display:flex; gap:8px; flex-wrap:wrap;">
+                  <button type="submit" class="btn btn-primary" id="btn-submit-unit">+ Guardar modalidad</button>
+                  <button type="button" class="btn btn-outline btn-sm" id="btn-cancel-edit-unit" style="display:none;">Cancelar edición</button>
+                </div>
+              </form>`
+        }
+      </div>
+
+      <!-- S9: Servicios adicionales / complementarios compatibles por modalidad -->
+      <section style="margin-bottom:24px;">
+        <div class="item-card-head" style="margin-bottom:12px;">
+          <div>
+            <h3 style="margin-bottom:2px;">Servicios adicionales compatibles (${addons.length})</h3>
+            <p class="field-hint" style="margin:0;">Configura extras como tinaja, desayuno, alimentación, traslados o arriendo de equipamiento y define con qué modalidades son compatibles.</p>
+          </div>
+        </div>
+        ${
+          addons.length === 0
+            ? '<div class="notice">Aún no has creado servicios adicionales opcionales.</div>'
+            : `<div class="offer-units-grid" style="margin-bottom:14px;">
+                ${addons
+                  .map((ad) => {
+                    const isAct = ad.activo !== false;
+                    const compatNames = (ad.modalidadesCompatibles || [])
+                      .map((uid) => {
+                        const u = units.find((x) => x.id === uid);
+                        return u ? u.nombre : null;
+                      })
+                      .filter(Boolean);
+                    return `
+                      <div class="item-card" style="padding:14px; ${!isAct ? 'opacity:0.72; background:#f7f7f5;' : ''}">
+                        <div class="item-card-head">
+                          <div>
+                            <strong>${escapeHtml(ad.nombre)}</strong>
+                            <span class="badge ${isAct ? 'badge-ok' : 'badge-warn'}" style="margin-left:6px;">${isAct ? 'Activo' : 'Desactivado'}</span>
+                            <div class="field-hint" style="margin-top:4px;">
+                              + ${formatCLP(ad.precio)}${ad.porPersona ? ' / persona' : ' / reserva'} ${ad.descripcion ? '· ' + escapeHtml(ad.descripcion) : ''}
+                            </div>
+                            <div class="field-hint" style="margin-top:4px; font-size:0.8rem;">
+                              <strong>Compatible con:</strong> ${compatNames.length > 0 ? escapeHtml(compatNames.join(', ')) : 'Todas las modalidades'}
+                            </div>
+                          </div>
+                        </div>
+                        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:6px;">
+                          <button type="button" class="btn btn-outline btn-xs" data-edit-addon="${escapeHtml(ad.id)}">Editar</button>
+                          <button type="button" class="btn btn-outline btn-xs" data-toggle-addon="${escapeHtml(ad.id)}">${isAct ? 'Desactivar' : 'Activar'}</button>
+                          <button type="button" class="btn btn-danger btn-xs" data-del-addon="${escapeHtml(ad.id)}">Eliminar</button>
+                        </div>
+                      </div>
+                    `;
+                  })
+                  .join('')}
+              </div>`
+        }
+
+        <div class="panel-card">
+          <h4 style="margin:0 0 10px;" id="addon-form-title">Crear o editar servicio adicional</h4>
+          <form id="form-save-addon">
+            <input type="hidden" id="add-edit-id" value="">
+            <div class="form-grid-3">
+              <div class="field"><label for="add-nombre">Nombre del servicio adicional *</label><input type="text" id="add-nombre" required placeholder="Ej: Desayuno campestre o Tinaja privada"></div>
+              <div class="field"><label for="add-precio">Valor adicional (CLP) *</label><input type="number" id="add-precio" required value="15000" min="0"></div>
+              <div class="field">
+                <label for="add-cobro">Modalidad de cobro</label>
+                <select id="add-cobro">
+                  <option value="reserva">Por reserva (valor fijo)</option>
+                  <option value="persona">Por persona</option>
+                </select>
+              </div>
+            </div>
+            <div class="field">
+              <label for="add-desc">Descripción breve</label>
+              <input type="text" id="add-desc" placeholder="Ej: Incluye pan amasado, huevos de campo y café">
+            </div>
+            <div class="field">
+              <label>Modalidades compatibles (si no marcas ninguna, aplica a todas)</label>
+              <div class="toggle-checks-row" style="margin:0;">
+                ${units
+                  .map(
+                    (u) => `<label><input type="checkbox" name="add-compat" value="${escapeHtml(u.id)}" checked> ${escapeHtml(u.nombre)}</label>`
+                  )
+                  .join('')}
+              </div>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button type="submit" class="btn btn-forest btn-sm" id="btn-submit-addon">+ Guardar servicio adicional</button>
+              <button type="button" class="btn btn-outline btn-sm" id="btn-cancel-edit-addon" style="display:none;">Cancelar edición</button>
+            </div>
+          </form>
+        </div>
+      </section>
+    `;
+
+    document.getElementById('form-emp-offer-modes').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const nextMods = [];
+      if (document.getElementById('offer-mode-aloj').checked) nextMods.push('alojamiento');
+      if (document.getElementById('offer-mode-exp').checked) nextMods.push('evento_dia');
+      if (nextMods.length === 0) {
+        showToast('Selecciona al menos Hospedajes o Experiencias y servicios.', true);
+        return;
+      }
+      const pctEl = document.getElementById('offer-pct-exp');
+      await Store.saveFicha({
+        id: ficha.id,
+        modalidades: nextMods,
+        porcentajeAnticipoExperiencia: pctEl ? Number(pctEl.value) : ficha.porcentajeAnticipoExperiencia
+      });
+      showToast('Tipo de oferta actualizado.');
+      await renderEmprendedorPanel();
+    });
+
+    container.querySelectorAll('[data-offer-edit-horarios]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        appState.calUnitId = btn.getAttribute('data-offer-edit-horarios');
+        appState.calShowHorariosEditor = true;
+        appState.empTab = 'calendario';
+        renderEmprendedorPanel();
+      });
+    });
+
+    container.querySelectorAll('[data-toggle-unit]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        try {
+          await Store.toggleUnitActive(ficha.id, btn.getAttribute('data-toggle-unit'));
+          showToast('Estado de modalidad actualizado.');
+          renderEmprendedorPanel();
+        } catch (err) { showToast(err.message, true); }
+      });
+    });
+
+    const cancelEditUnitBtn = document.getElementById('btn-cancel-edit-unit');
+    container.querySelectorAll('[data-edit-unit]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const u = units.find((x) => x.id === btn.getAttribute('data-edit-unit'));
+        if (!u || !document.getElementById('un-edit-id')) return;
+        document.getElementById('un-edit-id').value = u.id;
+        document.getElementById('un-nombre').value = u.nombre;
+        document.getElementById('un-tipo').value = u.tipo || 'alojamiento';
+        document.getElementById('un-precio').value = u.precioBase;
+        document.getElementById('un-cap').value = u.capacidad;
+        document.getElementById('un-stock').value = u.stock || 1;
+        document.getElementById('un-desc').value = u.descripcion || '';
+        document.getElementById('unit-form-title').textContent = `Editando modalidad: ${u.nombre}`;
+        document.getElementById('btn-submit-unit').textContent = 'Guardar cambios';
+        if (cancelEditUnitBtn) cancelEditUnitBtn.style.display = 'inline-flex';
+        document.getElementById('un-nombre').focus();
+      });
+    });
+    if (cancelEditUnitBtn) {
+      cancelEditUnitBtn.addEventListener('click', () => {
+        document.getElementById('un-edit-id').value = '';
+        document.getElementById('form-add-unit').reset();
+        document.getElementById('unit-form-title').textContent = 'Crear o editar modalidad de servicio';
+        document.getElementById('btn-submit-unit').textContent = '+ Guardar modalidad';
+        cancelEditUnitBtn.style.display = 'none';
+      });
+    }
+
+    const addUnitForm = document.getElementById('form-add-unit');
+    if (addUnitForm) {
+      addUnitForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        try {
+          const editId = document.getElementById('un-edit-id').value;
+          const tipo = document.getElementById('un-tipo').value;
+          await Store.saveUnit(ficha.id, emp.id, {
+            id: editId || null,
+            nombre: document.getElementById('un-nombre').value,
+            tipo,
+            precioBase: document.getElementById('un-precio').value,
+            capacidad: document.getElementById('un-cap').value,
+            stock: document.getElementById('un-stock').value,
+            descripcion: document.getElementById('un-desc').value,
+            porPersona: tipo === 'experiencia',
+            bloquesHorarios: tipo === 'experiencia' ? ['Mañana (10:00–13:00)', 'Tarde (15:00–18:00)'] : []
+          });
+          showToast(editId ? 'Modalidad actualizada.' : 'Modalidad agregada a tu oferta.');
+          renderEmprendedorPanel();
+        } catch (err) { showToast(err.message, true); }
+      });
+    }
+
+    const goSubBtn = document.getElementById('btn-unit-go-sub');
+    if (goSubBtn) goSubBtn.addEventListener('click', () => { appState.empTab = 'suscripcion'; renderEmprendedorPanel(); });
+
+    container.querySelectorAll('[data-del-unit]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        try {
+          await Store.deleteUnit(ficha.id, btn.getAttribute('data-del-unit'));
+          showToast('Modalidad quitada.');
+          renderEmprendedorPanel();
+        } catch (err) { showToast(err.message, true); }
+      });
+    });
+
+    // Additional services CRUD handlers (S9)
+    const cancelAddonBtn = document.getElementById('btn-cancel-edit-addon');
+    container.querySelectorAll('[data-edit-addon]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const ad = addons.find((x) => x.id === btn.getAttribute('data-edit-addon'));
+        if (!ad) return;
+        document.getElementById('add-edit-id').value = ad.id;
+        document.getElementById('add-nombre').value = ad.nombre;
+        document.getElementById('add-precio').value = ad.precio;
+        document.getElementById('add-cobro').value = ad.porPersona ? 'persona' : 'reserva';
+        document.getElementById('add-desc').value = ad.descripcion || '';
+        const compatSet = new Set(ad.modalidadesCompatibles || []);
+        container.querySelectorAll('input[name="add-compat"]').forEach((chk) => {
+          chk.checked = compatSet.size === 0 || compatSet.has(chk.value);
+        });
+        document.getElementById('addon-form-title').textContent = `Editando servicio adicional: ${ad.nombre}`;
+        document.getElementById('btn-submit-addon').textContent = 'Guardar cambios';
+        if (cancelAddonBtn) cancelAddonBtn.style.display = 'inline-flex';
+        document.getElementById('add-nombre').focus();
+      });
+    });
+    if (cancelAddonBtn) {
+      cancelAddonBtn.addEventListener('click', () => {
+        document.getElementById('add-edit-id').value = '';
+        document.getElementById('form-save-addon').reset();
+        document.getElementById('addon-form-title').textContent = 'Crear o editar servicio adicional';
+        document.getElementById('btn-submit-addon').textContent = '+ Guardar servicio adicional';
+        cancelAddonBtn.style.display = 'none';
+      });
+    }
+
+    document.getElementById('form-save-addon').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try {
+        const editId = document.getElementById('add-edit-id').value;
+        const compat = Array.from(container.querySelectorAll('input[name="add-compat"]:checked')).map((i) => i.value);
+        await Store.saveAdditionalService(ficha.id, {
+          id: editId || null,
+          nombre: document.getElementById('add-nombre').value,
+          precio: document.getElementById('add-precio').value,
+          porPersona: document.getElementById('add-cobro').value === 'persona',
+          descripcion: document.getElementById('add-desc').value,
+          modalidadesCompatibles: compat
+        });
+        showToast(editId ? 'Servicio adicional actualizado.' : 'Servicio adicional creado.');
+        renderEmprendedorPanel();
+      } catch (err) { showToast(err.message, true); }
+    });
+
+    container.querySelectorAll('[data-toggle-addon]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        await Store.toggleAdditionalServiceActive(ficha.id, btn.getAttribute('data-toggle-addon'));
+        showToast('Estado del servicio adicional actualizado.');
+        renderEmprendedorPanel();
+      });
+    });
+
+    container.querySelectorAll('[data-del-addon]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        await Store.deleteAdditionalService(ficha.id, btn.getAttribute('data-del-addon'));
+        showToast('Servicio adicional eliminado.');
+        renderEmprendedorPanel();
+      });
+    });
+  }
+
+  async function renderEmpFichaMediaTab(container, emp, ficha, caps) {
+    const [mediaList, fichaReviews] = await Promise.all([
+      Store.getMediaByFicha(ficha.id, true),
+      Store.getReviews({ fichaId: ficha.id, onlyPublic: true })
+    ]);
+    const photoCount = mediaList.filter((m) => m.tipo !== 'video').length;
+    const videoCount = mediaList.filter((m) => m.tipo === 'video').length;
+    const selectedSection = Store.normalizeSeccionGaleriaKey(appState.empMediaSection);
+    const acceptMedia = caps.maxVideos > 0 ? 'image/*,video/mp4,video/webm' : 'image/*';
+    const gRev = ficha.googleReviews || { conectado: false, placeUrl: '', promedio: 4.7, totalResenas: 0 };
+
+    container.innerHTML = `
+      <div class="panel-card" data-tour="emp-ficha">
+        <div class="item-card-head">
+          <div>
+            <h3 style="margin-bottom:4px;">Galería y Moderación (plazo 24 h)</h3>
+            <p class="field-hint" style="margin:0;">
+              Plan <strong>${escapeHtml(caps.plan.nombre)}</strong>: Fotos ${photoCount}/${caps.maxFotos} · Videos ${videoCount}/${caps.maxVideos}.
+            </p>
+          </div>
+          ${caps.maxVideos === 0 ? `<span class="badge badge-warn">Videos disponibles según tu plan</span>` : ''}
+        </div>
+
+        <div style="margin:10px 0;">
+          <label style="font-weight:700; font-size:0.9rem; display:block;">Etiqueta de galería:</label>
+          <div class="section-pills-row">
+            ${Store.SECCIONES_GALERIA.map(
+              (sec) => `<button type="button" class="section-pill-btn ${selectedSection === sec.key ? 'active' : ''}" data-emp-sec="${sec.key}">${escapeHtml(sec.label)}</button>`
+            ).join('')}
+          </div>
+        </div>
+
+        <form id="form-upload-media" class="form-grid-3" style="align-items:end;">
+          <div class="field" style="margin-bottom:0;"><label for="media-title">Título *</label><input type="text" id="media-title" required placeholder="Ej: Cabaña 4 personas"></div>
+          <div class="field" style="margin-bottom:0;"><label for="media-file">${caps.maxVideos > 0 ? 'Foto o Video' : 'Foto (JPG/PNG/WebP)'}</label><input type="file" id="media-file" accept="${acceptMedia}" required></div>
+          <button type="submit" class="btn btn-primary">Subir foto</button>
+        </form>
+
+        <hr class="divider">
+        <h4>Mis fotos y videos (${mediaList.length})</h4>
+        <div class="media-grid">
+          ${mediaList
+            .map((m) => {
+              const isIdb = m.src && m.src.startsWith('idb:');
+              const attr = isIdb ? `data-idb-key="${escapeHtml(m.blobKey)}"` : `src="${escapeHtml(m.src)}"`;
+              const statusBadge =
+                m.estado === 'aprobado'
+                  ? '<span class="badge badge-ok">Publicado</span>'
+                  : m.estado === 'pendiente'
+                  ? '<span class="badge badge-warn">Pendiente (máx. 24 h)</span>'
+                  : '<span class="badge badge-danger">Rechazado</span>';
+              return `
+                <div class="media-tile">
+                  <div class="media-tile-preview">
+                    ${m.tipo === 'video' ? `<video controls preload="metadata" ${attr}></video>` : `<img ${attr} alt="${escapeHtml(m.titulo)}">`}
+                  </div>
+                  <div class="media-tile-body">
+                    <strong style="font-size:0.9rem;">${escapeHtml(m.titulo)}</strong>
+                    <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                      ${statusBadge}
+                      <span class="badge badge-bosque">${escapeHtml(Store.getSeccionGaleriaLabel(m.seccionGaleria))}</span>
+                    </div>
+                    <button type="button" class="btn btn-danger btn-xs" style="margin-top:auto;" data-emp-del-media="${escapeHtml(m.id)}">Eliminar foto</button>
+                  </div>
+                </div>
+              `;
+            })
+            .join('')}
+        </div>
+      </div>
+
+      <!-- S2: Política de Cancelación Estandarizada + Datos de Ficha + Cuenta Bancaria Editable -->
+      <div class="panel-card">
+        <h3>Política de Cancelación, Tarifas y Datos Bancarios</h3>
+        <div class="notice notice-info" style="margin-bottom:12px; font-size:0.86rem;">
+          <strong>Aviso importante:</strong> Los cambios en tu política de cancelación <strong>solo aplican a nuevas reservas</strong>; nunca se aplican retroactivamente a reservas ya confirmadas. Plazos oficiales de reembolso: respuesta máx. <strong>24 horas corridas</strong> y devolución por transferencia bancaria en máx. <strong>3 días hábiles</strong> con envío de comprobante.
+        </div>
+        <form id="form-edit-ficha">
+          <div class="form-grid-2">
+            <div class="field">
+              <label for="f-politica">Política de Cancelación estandarizada BioTour</label>
+              <select id="f-politica">
+                ${Store.POLITICAS_CANCELACION.map(
+                  (p) => `<option value="${p.key}" ${(ficha.politicaCancelacion || 'flexible') === p.key ? 'selected' : ''}>${escapeHtml(p.nombre)} — ${escapeHtml(p.resumen)}</option>`
+                ).join('')}
+              </select>
+            </div>
+            <div class="field"><label for="f-baja">${(ficha.modalidades || []).includes('alojamiento') ? 'Tarifa Base Hospedaje (CLP / noche)' : 'Tarifa Base Experiencia (CLP)'}</label><input type="number" id="f-baja" value="${(ficha.modalidades || []).includes('alojamiento') ? ficha.tarifaBaja : (ficha.tarifaDiaPersona || ficha.tarifaBaja)}" min="1000" required></div>
+          </div>
+          ${
+            (ficha.modalidades || []).includes('evento_dia')
+              ? `<div class="field">
+                  <label for="f-pct-exp">Anticipo al reservar Experiencias y servicios (Voucher 1)</label>
+                  <select id="f-pct-exp">
+                    <option value="50" ${Number(ficha.porcentajeAnticipoExperiencia) !== 100 ? 'selected' : ''}>50% anticipo al reservar + 50% al llegar (Voucher 1 y 2)</option>
+                    <option value="100" ${Number(ficha.porcentajeAnticipoExperiencia) === 100 ? 'selected' : ''}>100% pago al reservar (solo Voucher 1, sin saldo al llegar)</option>
+                  </select>
+                </div>`
+              : ''
+          }
+          <div class="field"><label for="f-desc">Descripción</label><textarea id="f-desc">${escapeHtml(ficha.descripcion)}</textarea></div>
+          <button type="submit" class="btn btn-forest">Guardar ficha y política</button>
+        </form>
+
+        <hr class="divider">
+        <!-- S5: Integración de Reseñas y Calificación de Google -->
+        <h4>Integración opcional con Reseñas de Google (Indicador complementario)</h4>
+        <p class="field-hint" style="margin-top:0;">
+          Vincula la ficha de Google Maps de tu emprendimiento para mostrar tu calificación de Google en tu ficha pública como indicador complementario (separado de tu calificación verificada BioTour).
+        </p>
+        <form id="form-emp-google-reviews" class="form-grid-3" style="align-items:end; margin-bottom:14px;">
+          <div class="field"><label for="gr-url">URL de ficha en Google Maps</label><input type="url" id="gr-url" value="${escapeHtml(gRev.placeUrl || '')}" placeholder="https://maps.google.com/?q=..."></div>
+          <div class="field"><label for="gr-avg">Promedio Google (1,0 – 5,0)</label><input type="number" id="gr-avg" step="0.1" min="1" max="5" value="${gRev.promedio || 4.7}"></div>
+          <div class="field"><label for="gr-total">Total reseñas en Google</label><input type="number" id="gr-total" min="0" value="${gRev.totalResenas || 0}"></div>
+          <div style="grid-column: 1 / -1; display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+            <label style="display:inline-flex; align-items:center; gap:8px; font-weight:600; font-size:0.9rem;">
+              <input type="checkbox" id="gr-conectado" ${gRev.conectado ? 'checked' : ''}> Mostrar tarjeta complementaria de Google Reviews en mi ficha pública
+            </label>
+            <button type="submit" class="btn btn-forest btn-sm">Guardar vinculación Google</button>
+          </div>
+        </form>
+
+        <hr class="divider">
+        <!-- S4: Derecho a respuesta pública del prestador -->
+        <h4>Evaluaciones verificadas recibidas (${fichaReviews.length}) — Derecho a respuesta pública</h4>
+        ${
+          fichaReviews.length === 0
+            ? '<p class="field-hint">Aún no tienes evaluaciones publicadas para responder.</p>'
+            : `<div class="item-list" style="margin-bottom:14px;">
+                ${fichaReviews
+                  .map(
+                    (rv) => `
+                    <div class="item-card" style="padding:12px;">
+                      <div class="item-card-head">
+                        <div>
+                          <strong>${escapeHtml(rv.clienteNombre)}</strong> (${escapeHtml(rv.reservaCodigo)})
+                          <span class="star-rating" style="margin-left:6px;">${'★'.repeat(rv.calificacion)}</span>
+                          ${rv.comentario ? `<p style="margin:4px 0 0; font-size:0.9rem;">${escapeHtml(rv.comentario)}</p>` : ''}
+                        </div>
+                      </div>
+                      ${
+                        rv.respuestaEmprendedor && rv.respuestaEmprendedor.texto
+                          ? `<div class="provider-reply-box"><strong>Tu respuesta publicada:</strong><p style="margin:2px 0 0; font-size:0.86rem;">${escapeHtml(rv.respuestaEmprendedor.texto)}</p></div>`
+                          : `<form class="form-emp-reply-review" data-reply-rev-id="${escapeHtml(rv.id)}" style="display:flex; gap:8px; margin-top:8px; flex-wrap:wrap;">
+                              <input type="text" class="reply-rev-input" required placeholder="Escribe una respuesta cordial y constructiva..." style="flex:1; min-width:220px; min-height:38px; padding:6px 10px; border-radius:8px; border:1px solid #b8c29c;">
+                              <button type="submit" class="btn btn-outline btn-xs">Publicar respuesta</button>
+                            </form>`
+                      }
+                    </div>
+                  `
+                  )
+                  .join('')}
+              </div>`
+        }
+
+        <hr class="divider">
+        <h4>Cuenta bancaria editable de ${escapeHtml(emp.nombreComercial)}</h4>
+        <form id="form-emp-bank" class="form-grid-3">
+          <div class="field"><label for="eb-inst">Banco *</label><input type="text" id="eb-inst" required value="${escapeHtml(emp.banco.institucion)}"></div>
+          <div class="field"><label for="eb-tipo">Tipo cuenta *</label><input type="text" id="eb-tipo" required value="${escapeHtml(emp.banco.tipoCuenta)}"></div>
+          <div class="field"><label for="eb-num">N° cuenta *</label><input type="text" id="eb-num" required value="${escapeHtml(emp.banco.numero)}"></div>
+          <div class="field"><label for="eb-tit">Titular *</label><input type="text" id="eb-tit" required value="${escapeHtml(emp.banco.titular)}"></div>
+          <div class="field"><label for="eb-rut">RUT *</label><input type="text" id="eb-rut" required value="${escapeHtml(emp.banco.rut)}"></div>
+          <div class="field"><label for="eb-mail">Correo comprobantes *</label><input type="email" id="eb-mail" required value="${escapeHtml(emp.banco.correoComprobante)}"></div>
+          <div style="grid-column: 1 / -1;"><button type="submit" class="btn btn-primary btn-sm">Guardar cuenta bancaria</button></div>
+        </form>
+      </div>
+    `;
+
+    await hydrateIdbMedia(container);
+
+    container.querySelectorAll('[data-emp-sec]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        appState.empMediaSection = btn.getAttribute('data-emp-sec');
+        container.querySelectorAll('[data-emp-sec]').forEach((b) => b.classList.toggle('active', b === btn));
+      });
+    });
+
+    document.getElementById('form-upload-media').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const file = document.getElementById('media-file').files[0];
+      try {
+        await Store.uploadMediaFile(file, {
+          fichaId: ficha.id,
+          emprendedorId: emp.id,
+          emprendedorNombre: emp.nombreComercial,
+          titulo: document.getElementById('media-title').value,
+          seccionGaleria: appState.empMediaSection || 'alojamiento'
+        });
+        showToast('Archivo subido. BioTour tiene 24 h para validarlo.');
+        await refreshNotificationBadge();
+        renderEmprendedorPanel();
+      } catch (err) { showToast(err.message, true); }
+    });
+
+    container.querySelectorAll('[data-emp-del-media]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        await Store.deleteMedia(btn.getAttribute('data-emp-del-media'), `Emprendedor (${emp.nombreComercial})`);
+        showToast('Archivo eliminado de la galería.');
+        await refreshNotificationBadge();
+        renderEmprendedorPanel();
+      });
+    });
+
+    const addUnitForm = document.getElementById('form-add-unit');
+    if (addUnitForm) {
+      addUnitForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        try {
+          await Store.saveUnit(ficha.id, emp.id, {
+            nombre: document.getElementById('un-nombre').value,
+            tipo: document.getElementById('un-tipo').value,
+            precioBase: document.getElementById('un-precio').value,
+            capacidad: document.getElementById('un-cap').value,
+            stock: document.getElementById('un-stock').value,
+            porPersona: document.getElementById('un-tipo').value === 'experiencia'
+          });
+          showToast('Unidad agregada.');
+          renderEmprendedorPanel();
+        } catch (err) { showToast(err.message, true); }
+      });
+    }
+
+    const goSubBtn = document.getElementById('btn-unit-go-sub');
+    if (goSubBtn) goSubBtn.addEventListener('click', () => { appState.empTab = 'suscripcion'; renderEmprendedorPanel(); });
+
+    container.querySelectorAll('[data-del-unit]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        try {
+          await Store.deleteUnit(ficha.id, btn.getAttribute('data-del-unit'));
+          showToast('Unidad quitada.');
+          renderEmprendedorPanel();
+        } catch (err) { showToast(err.message, true); }
+      });
+    });
+
+    document.getElementById('form-edit-ficha').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const pctExpEl = document.getElementById('f-pct-exp');
+      const isAloj = (ficha.modalidades || []).includes('alojamiento');
+      const baseVal = document.getElementById('f-baja').value;
+      await Store.saveFicha({
+        id: ficha.id,
+        politicaCancelacion: document.getElementById('f-politica').value,
+        tarifaBaja: isAloj ? baseVal : ficha.tarifaBaja,
+        tarifaDiaPersona: isAloj ? ficha.tarifaDiaPersona : baseVal,
+        porcentajeAnticipoExperiencia: pctExpEl ? Number(pctExpEl.value) : ficha.porcentajeAnticipoExperiencia,
+        descripcion: document.getElementById('f-desc').value
+      });
+      showToast('Ficha, política y reglas de anticipo actualizadas.');
+    });
+
+    document.getElementById('form-emp-bank').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      await Store.saveEntrepreneurBank(emp.id, {
+        institucion: document.getElementById('eb-inst').value,
+        tipoCuenta: document.getElementById('eb-tipo').value,
+        numero: document.getElementById('eb-num').value,
+        titular: document.getElementById('eb-tit').value,
+        rut: document.getElementById('eb-rut').value,
+        correoComprobante: document.getElementById('eb-mail').value
+      });
+      showToast('Cuenta bancaria del emprendimiento actualizada.');
+    });
+
+    const grForm = document.getElementById('form-emp-google-reviews');
+    if (grForm) {
+      grForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        try {
+          await Store.updateGoogleReviews(ficha.id, {
+            conectado: document.getElementById('gr-conectado').checked,
+            placeUrl: document.getElementById('gr-url').value,
+            promedio: document.getElementById('gr-avg').value,
+            totalResenas: document.getElementById('gr-total').value
+          });
+          showToast('Configuración de Google Reviews actualizada.');
+          renderEmprendedorPanel();
+        } catch (err) { showToast(err.message, true); }
+      });
+    }
+
+    container.querySelectorAll('.form-emp-reply-review').forEach((rf) => {
+      rf.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const revId = rf.getAttribute('data-reply-rev-id');
+        const txt = rf.querySelector('.reply-rev-input').value;
+        try {
+          await Store.replyToReview(revId, txt);
+          showToast('Respuesta pública publicada en tu ficha.');
+          renderEmprendedorPanel();
+        } catch (err) { showToast(err.message, true); }
+      });
+    });
+  }
+
+  async function renderEmpCuponesTab(container, emp, ficha, caps) {
+    if (!caps.permiteCupones) {
+      container.innerHTML = `
+        <div class="panel-card">
+          <div class="plan-gate-card">
+            <div>
+              <h3 style="margin-bottom:4px;">Cupones propios con ID único (Plan 2 — Impulso BioTour / Plan 3 — BioTour a tu Medida)</h3>
+              <p class="field-hint" style="margin:0;">
+                Tu plan actual es <strong>${escapeHtml(caps.plan.nombre)}</strong>. Cambia a <strong>Plan 2 — Impulso BioTour</strong> o <strong>Plan 3 — BioTour a tu Medida</strong> para crear cupones propios aplicables a Hospedajes.
+              </p>
+            </div>
+            <button type="button" class="btn btn-primary btn-sm" id="btn-cup-upgrade">Ver planes</button>
+          </div>
+        </div>
+      `;
+      document.getElementById('btn-cup-upgrade').addEventListener('click', () => {
+        appState.empTab = 'suscripcion';
+        renderEmprendedorPanel();
+      });
+      return;
+    }
+
+    const coupons = await Store.getCoupons({ emprendedorId: emp.id });
+    container.innerHTML = `
+      <div class="panel-card">
+        <h3>Crear cupón de descuento (Solo Hospedaje · Plan Impulso / A tu Medida)</h3>
+        <p class="field-hint" style="margin-top:0;">Cada cupón genera un ID único y aplica exclusivamente a unidades de Hospedaje.</p>
+        <form id="form-emp-coupon">
+          <div class="form-grid-3">
+            <div class="field"><label for="ec-code">Código *</label><input type="text" id="ec-code" placeholder="Ej: ESCAPADA20" required></div>
+            <div class="field"><label for="ec-tipo">Tipo</label><select id="ec-tipo"><option value="porcentaje">Porcentaje (%)</option><option value="monto">Monto fijo ($)</option></select></div>
+            <div class="field"><label for="ec-valor">Valor *</label><input type="number" id="ec-valor" value="15" min="1" required></div>
+          </div>
+          <div class="form-grid-3">
+            <div class="field"><label for="ec-min">Mínimo noches</label><input type="number" id="ec-min" value="2" min="1"></div>
+            <div class="field"><label for="ec-vence">Vence</label><input type="date" id="ec-vence" value="2026-12-31"></div>
+            <div class="field"><label for="ec-desc">Descripción</label><input type="text" id="ec-desc" placeholder="Descuento Hospedaje"></div>
+          </div>
+          <button type="submit" class="btn btn-primary">Publicar cupón (Solo Hospedaje)</button>
+        </form>
+      </div>
+
+      <div class="panel-card">
+        <h3>Mis cupones (${coupons.length})</h3>
+        <div class="item-list">
+          ${coupons
+            .map(
+              (c) => `
+              <div class="item-card">
+                <div class="item-card-head">
+                  <div>
+                    <strong>${escapeHtml(c.codigo)}</strong>
+                    <span class="badge badge-cielo" style="margin-left:6px;">${escapeHtml(c.codigoUnicoId || c.id)}</span>
+                    <span class="badge badge-bosque" style="margin-left:4px;">Solo Hospedaje</span>
+                    <div class="field-hint">${escapeHtml(c.descripcion)} · Usos: ${c.usosActuales}/${c.maxUsos}</div>
+                  </div>
+                  <button type="button" class="btn btn-outline btn-sm" data-toggle-coupon="${escapeHtml(c.id)}">${c.activo ? 'Desactivar' : 'Activar'}</button>
+                </div>
+              </div>
+            `
+            )
+            .join('')}
+        </div>
+      </div>
+    `;
+
+    document.getElementById('form-emp-coupon').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try {
+        await Store.createCoupon({
+          codigo: document.getElementById('ec-code').value,
+          alcance: 'pyme',
+          fichaId: ficha.id,
+          emprendedorId: emp.id,
+          tipo: document.getElementById('ec-tipo').value,
+          valor: document.getElementById('ec-valor').value,
+          minNoches: document.getElementById('ec-min').value,
+          fechaVencimiento: document.getElementById('ec-vence').value,
+          descripcion: document.getElementById('ec-desc').value
+        });
+        showToast('Cupón creado con ID único para Hospedajes.');
+        renderEmprendedorPanel();
+      } catch (err) { showToast(err.message, true); }
+    });
+
+    container.querySelectorAll('[data-toggle-coupon]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        await Store.toggleCouponStatus(btn.getAttribute('data-toggle-coupon'));
+        renderEmprendedorPanel();
+      });
+    });
+  }
+
+  async function renderEmpSuscripcionTab(container, emp, caps) {
+    const [subs, plans, bioConfig, ctrList, deliverables, reservasEmp, fichasAll, mediaAll] = await Promise.all([
+      Store.getSubscriptions(),
+      Store.getPlans(),
+      Store.getBioTourConfig(),
+      Store.getConversionMetrics(emp.id),
+      Store.getContentDeliverables(emp.id),
+      Store.getReservas({ emprendedorId: emp.id }),
+      Store.getFichas({ includePaused: true }),
+      Store.getAllMedia()
+    ]);
+    const banco = bioConfig.banco;
+    const sub = subs.find((s) => s.emprendedorId === emp.id);
+    const currentPlan = caps.plan;
+    const ctr = ctrList[0] || { vistasFicha: 0, clicsUnidad: 0, reservasConfirmadas: 0, ctrClicReserva: 0 };
+    const fichaEmp = fichasAll.find((f) => f.emprendedorId === emp.id) || fichasAll[0];
+    const permStatus = fichaEmp ? await Store.getPermanenceSummary(fichaEmp.id) : null;
+    const unitsEmp = Array.isArray(fichaEmp && fichaEmp.unidades) ? fichaEmp.unidades : [];
+    const empPhotosCount = mediaAll.filter((m) => fichaEmp && m.fichaId === fichaEmp.id && m.tipo !== 'video').length;
+
+    const months = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+    const confirmedCount = reservasEmp.filter((r) => r.estado === 'Reservado' || r.estado === 'Completada').length;
+    const baseScale = Math.max(1, confirmedCount);
+    const annualSeries = [
+      Math.round(baseScale * 3.4), Math.round(baseScale * 3.8), Math.round(baseScale * 1.9),
+      Math.round(baseScale * 1.4), Math.round(baseScale * 1.1), Math.round(baseScale * 1.3),
+      Math.round(baseScale * 2.6), Math.round(baseScale * 1.6), Math.round(baseScale * 2.9),
+      Math.round(baseScale * 2.1), Math.max(confirmedCount, Math.round(baseScale * 2.4)), Math.round(baseScale * 3.2)
+    ];
+    const maxAnnual = Math.max(1, ...annualSeries);
+    const currentMonthIdx = new Date().getMonth();
+
+    const unitPerf = unitsEmp.map((u) => {
+      const count = reservasEmp.filter((r) => {
+        if (r.estado === 'Rechazada') return false;
+        if (Array.isArray(r.items) && r.items.length > 0) return r.items.some((it) => it.unidadId === u.id || it.nombre === u.nombre);
+        return u.tipo === 'experiencia' ? r.modalidad === 'evento_dia' : r.modalidad === 'alojamiento';
+      }).length;
+      return { nombre: u.nombre, count };
+    });
+    const maxUnitCount = Math.max(1, ...unitPerf.map((u) => u.count));
+
+    container.innerHTML = `
+      ${
+        permStatus
+          ? `<div class="panel-card" style="margin-bottom:16px; ${permStatus.suspendido || permStatus.requiereSuspension ? 'border-color:var(--peligro); background:#fff8f8;' : ''}">
+              <div class="item-card-head" style="margin-bottom:6px;">
+                <div>
+                  <h3 style="margin:0 0 2px;">Estado de permanencia por calidad BioTour</h3>
+                  <div class="field-hint">
+                    ${
+                      permStatus.totalVerificadas === 0
+                        ? 'Sin evaluaciones verificadas todavía — Tu ficha se muestra con etiqueta Nuevo en BioTour.'
+                        : `Promedio real: <strong>${escapeHtml(permStatus.promedioRealTexto)} ★</strong> · <strong>${permStatus.totalVerificadas}</strong> evaluaciones verificadas`
+                    }
+                    ${permStatus.seguimientoHasta ? ` · En seguimiento de 90 días hasta ${formatDateLabel(permStatus.seguimientoHasta)}` : ''}
+                  </div>
+                </div>
+                <span class="badge ${permStatus.badgeClass}">${escapeHtml(permStatus.estadoLabel)}</span>
+              </div>
+              ${
+                permStatus.suspendido
+                  ? `<div class="notice notice-warn" style="margin:8px 0;">
+                      <strong>Tu publicación está suspendida por estándar de calidad (&lt; 3,0 ★ con 5+ evaluaciones verificadas).</strong>
+                      Las reservas ya confirmadas siguen vigentes. Puedes solicitar reincorporación tras <strong>30 días corridos</strong> acreditando mejoras (BioTour resuelve en máx. <strong>10 días hábiles</strong>, con período de seguimiento de <strong>90 días corridos</strong>).
+                    </div>
+                    ${
+                      permStatus.reincorporacion && permStatus.reincorporacion.estado === 'en_evaluacion'
+                        ? `<div class="notice notice-info">Solicitud de reincorporación enviada el ${formatDateLabel(permStatus.reincorporacion.fechaSolicitud)} — En evaluación por BioTour (máx. 10 días hábiles).</div>`
+                        : `<form id="form-emp-reinstatement" style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;">
+                            <input type="text" id="emp-reinst-detail" required placeholder="Describe las mejoras implementadas (limpieza, mantenimiento, atención)..." style="flex:1; min-width:240px; min-height:40px; padding:6px 10px; border-radius:8px; border:1px solid #b8c29c;">
+                            <button type="submit" class="btn btn-forest btn-sm">Solicitar reincorporación</button>
+                          </form>`
+                    }`
+                  : permStatus.enSeguimientoMenor5
+                  ? '<div class="field-hint">Tienes menos de 5 evaluaciones verificadas: BioTour no suspende automáticamente por promedio con menos de 5 evaluaciones, pero te recomendamos revisar los comentarios de mejora.</div>'
+                  : ''
+              }
+            </div>`
+          : ''
+      }
+
+      <!-- Analítica y Rendimiento Anual -->
+      <div class="panel-card">
+        <h3>Rendimiento y estadísticas</h3>
+        ${
+          caps.permiteAnaliticaCtr
+            ? `<div class="impact-metrics-row" style="margin-bottom:16px;">
+                <div class="impact-metric-box"><span class="impact-metric-lbl">Vistas de ficha</span><strong class="impact-metric-val">${ctr.vistasFicha}</strong></div>
+                <div class="impact-metric-box"><span class="impact-metric-lbl">Clics en unidades</span><strong class="impact-metric-val">${ctr.clicsUnidad}</strong></div>
+                <div class="impact-metric-box"><span class="impact-metric-lbl">Reservas confirmadas</span><strong class="impact-metric-val">${ctr.reservasConfirmadas}</strong></div>
+                <div class="impact-metric-box"><span class="impact-metric-lbl">Conversión (Clic → Venta)</span><strong class="impact-metric-val">${ctr.ctrClicReserva}%</strong></div>
+              </div>
+              <div class="charts-2col" style="margin-bottom:0;">
+                <div style="border:1px solid var(--borde); border-radius:10px; padding:14px; background:var(--surface-subtle);">
+                  <strong style="font-size:0.9rem; display:block; margin-bottom:2px;">Rendimiento anual estimado (reservas/mes)</strong>
+                  <div class="field-hint" style="margin-bottom:6px;">Estacionalidad anual · Mes actual destacado en naranjo.</div>
+                  <div class="vbar-chart">
+                    ${months
+                      .map((m, i) => {
+                        const val = annualSeries[i];
+                        const pct = Math.max(10, Math.round((val / maxAnnual) * 100));
+                        const cls = i === currentMonthIdx ? 'current' : val >= maxAnnual * 0.78 ? 'peak' : '';
+                        return `<div class="vbar-col"><span class="vbar-val">${val}</span><div class="vbar-bar ${cls}" style="height:${pct}%;"></div><span class="vbar-lbl">${m}</span></div>`;
+                      })
+                      .join('')}
+                  </div>
+                </div>
+                <div style="border:1px solid var(--borde); border-radius:10px; padding:14px; background:var(--surface-subtle);">
+                  <strong style="font-size:0.9rem; display:block; margin-bottom:2px;">Reservas por unidad y uso de tu plan</strong>
+                  <div class="field-hint" style="margin-bottom:10px;">Comparación rápida entre tus hospedajes y experiencias.</div>
+                  <div class="hbar-list" style="margin-bottom:12px;">
+                    ${unitPerf
+                      .map((u) => {
+                        const pct = Math.max(8, Math.round((u.count / maxUnitCount) * 100));
+                        return `<div class="hbar-row"><div class="hbar-meta"><span>${escapeHtml(u.nombre)}</span><strong>${u.count} res.</strong></div><div class="hbar-track"><div class="hbar-fill" style="width:${pct}%;"></div></div></div>`;
+                      })
+                      .join('')}
+                  </div>
+                  <div class="hbar-row" style="padding-top:8px; border-top:1px solid var(--borde);">
+                    <div class="hbar-meta"><span>Fotos usadas del plan</span><strong>${empPhotosCount} / ${caps.maxFotos}</strong></div>
+                    <div class="hbar-track"><div class="hbar-fill accent" style="width:${Math.min(100, Math.round((empPhotosCount / Math.max(1, caps.maxFotos)) * 100))}%;"></div></div>
+                  </div>
+                </div>
+              </div>`
+            : `<div class="plan-gate-card">
+                <div><strong>Estadísticas anuales y rendimiento por unidad bloqueados en ${escapeHtml(currentPlan.nombre)}</strong><div class="field-hint">Activa estadísticas avanzadas en tu plan BioTour.</div></div>
+                <span class="badge badge-cupon">Según plan</span>
+              </div>`
+        }
+      </div>
+
+      ${
+        caps.incluyeContenidoMensual
+          ? `<div class="panel-card">
+              <h3>Producción Mensual de Video en Redes BioTour (${escapeHtml(currentPlan.nombre)})</h3>
+              <p class="field-hint" style="margin-top:0;">Difusión en Instagram, Facebook, YouTube y TikTok incluida en Plan 2 — Impulso BioTour y Plan 3 — BioTour a tu Medida.</p>
+              <div class="item-list" style="margin-bottom:12px;">
+                ${deliverables
+                  .map(
+                    (d) => `<div class="item-card" style="padding:12px;">
+                      <div class="item-card-head">
+                        <div><strong>${escapeHtml(d.formato)}</strong><div class="field-hint">${escapeHtml(d.mes)} · ${escapeHtml(d.nota)}</div></div>
+                        <span class="badge ${d.estado === 'Publicado' ? 'badge-ok' : 'badge-cupon'}">${escapeHtml(d.estado)}</span>
+                      </div>
+                    </div>`
+                  )
+                  .join('')}
+              </div>
+              <form id="form-req-content" class="form-grid-2" style="align-items:end;">
+                <div class="field" style="margin-bottom:0;"><label for="cnt-fmt">Solicitar nuevo video mensual</label><input type="text" id="cnt-fmt" required placeholder="Ej: Reel cabañas invierno para Instagram y TikTok"></div>
+                <button type="submit" class="btn btn-forest">Solicitar producción</button>
+              </form>
+            </div>`
+          : ''
+      }
+
+      <div class="panel-card" data-tour="emp-cupones-sub">
+        <div class="item-card-head">
+          <div>
+            <h3 style="margin-bottom:4px;">Mi Plan Actual: ${escapeHtml(currentPlan.nombre)} (${currentPlan.esCotizable ? (currentPlan.precioTexto || 'Conversemos') : formatCLP(currentPlan.precioMensual) + ' MENSUAL'})</h3>
+            <p class="field-hint" style="margin:0;">${escapeHtml(currentPlan.tagline || currentPlan.beneficios)}</p>
+          </div>
+          <span class="badge ${caps.estadoSub === 'Activa' ? 'badge-ok' : 'badge-warn'}">${escapeHtml(caps.estadoSub)}</span>
+        </div>
+        <p style="margin:10px 0 6px;"><strong>Vence:</strong> ${formatDateLabel(sub.fechaVencimiento)} · <strong>0% comisión por reserva</strong> (recibes el 100% de tus reservas).</p>
+        <div class="notice notice-info" style="margin-bottom:14px; font-size:0.84rem;">
+          <strong>Condiciones de suscripción (T&amp;C Prestadores v1.0):</strong> Valores referenciales sujetos a costos fijos de la plataforma. Vigencia mensual con período de gracia de <strong>${Store.REFUND_SLAS.graciaSuscripcionDias} días corridos</strong> tras vencimiento; sin cobros bancarios automáticos no autorizados. Devolución 100% solo de períodos futuros pagados y no iniciados en máx. <strong>${Store.REFUND_SLAS.devolucionSuscripcionDiasHabiles} días hábiles</strong>.
+        </div>
+
+        <div class="plans-showcase-grid" style="margin-bottom:16px;">
+          ${plans
+            .map(
+              (p) => `
+              <div class="plan-showcase-card ${p.id === currentPlan.id ? 'active' : ''}">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+                  <strong>${escapeHtml(p.nombre)}</strong>
+                  ${p.id === currentPlan.id ? '<span class="badge badge-ok">Plan actual</span>' : ''}
+                </div>
+                <div class="plan-showcase-price">${p.esCotizable ? escapeHtml(p.precioTexto || 'Conversemos') : `${formatCLP(p.precioMensual)} <span>MENSUAL</span>`}</div>
+                <p class="field-hint" style="margin:4px 0 8px; font-size:0.82rem;">${escapeHtml(p.tagline || p.beneficios)}</p>
+                ${
+                  Array.isArray(p.beneficiosLista) && p.beneficiosLista.length > 0
+                    ? `<ul class="plan-benefits-list">${p.beneficiosLista.map((b) => `<li>${escapeHtml(b)}</li>`).join('')}</ul>`
+                    : `<div class="field-hint" style="font-size:0.82rem;">${escapeHtml(p.beneficios)}</div>`
+                }
+              </div>
+            `
+            )
+            .join('')}
+        </div>
+
+        <div class="bank-card">
+          <h4 style="margin-bottom:6px;">Cuenta bancaria BioTour para renovar o mejorar plan</h4>
+          <p style="margin:3px 0;">${escapeHtml(banco.institucion)} · ${escapeHtml(banco.tipoCuenta)} N° <strong>${escapeHtml(banco.numero)}</strong> · RUT ${escapeHtml(banco.rut)}</p>
+        </div>
+
+        <form id="form-sub-voucher" class="form-grid-3" style="align-items:end;">
+          <div class="field" style="margin-bottom:0;">
+            <label for="sub-plan-select">Cambiar o renovar plan</label>
+            <select id="sub-plan-select">
+              ${plans.map((p) => `<option value="${escapeHtml(p.id)}" ${p.id === currentPlan.id ? 'selected' : ''}>${escapeHtml(p.nombre)} — ${p.esCotizable ? (p.precioTexto || 'Conversemos') : formatCLP(p.precioMensual) + '/mes'}</option>`).join('')}
+            </select>
+          </div>
+          <div class="field" style="margin-bottom:0;"><label for="sub-voucher-file">Comprobante</label><input type="file" id="sub-voucher-file" accept="image/*,application/pdf" required></div>
+          <button type="submit" class="btn btn-primary">Enviar comprobante</button>
+        </form>
+      </div>
+    `;
+
+    const reinstForm = document.getElementById('form-emp-reinstatement');
+    if (reinstForm) {
+      reinstForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        try {
+          await Store.requestReinstatement(emp.id, document.getElementById('emp-reinst-detail').value);
+          showToast('Solicitud de reincorporación enviada a BioTour (plazo de resolución: 10 días hábiles).');
+          await refreshNotificationBadge();
+          renderEmprendedorPanel();
+        } catch (err) { showToast(err.message, true); }
+      });
+    }
+
+    const reqForm = document.getElementById('form-req-content');
+    if (reqForm) {
+      reqForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        await Store.addContentDeliverable(emp.id, { mes: 'Próximo ciclo', formato: document.getElementById('cnt-fmt').value, estado: 'Programado', nota: `Solicitado desde ${currentPlan.nombre}.` });
+        showToast('Solicitud de contenido registrada.');
+        renderEmprendedorPanel();
+      });
+    }
+
+    document.getElementById('form-sub-voucher').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try {
+        await Store.submitSubscriptionVoucher(sub.id, document.getElementById('sub-plan-select').value, document.getElementById('sub-voucher-file').files[0]);
+        showToast('Comprobante enviado a Catalina Carrasco.');
+        renderEmprendedorPanel();
+      } catch (err) { showToast(err.message, true); }
+    });
+  }
+
+  /* ========================================================================
+     ROL 3: PANEL ADMINISTRATIVO BIOTOUR (CATALINA CARRASCO) — 8 PESTAÑAS
+     ======================================================================== */
+  async function openBioTourBankModal() {
+    const cfg = await Store.getBioTourConfig();
+    const b = cfg.banco;
+    document.getElementById('bank-config-body').innerHTML = `
+      <form id="form-biotour-bank">
+        <div class="form-grid-2">
+          <div class="field"><label for="bt-bank-inst">Banco *</label><input type="text" id="bt-bank-inst" value="${escapeHtml(b.institucion)}" required></div>
+          <div class="field"><label for="bt-bank-tipo">Tipo cuenta *</label><input type="text" id="bt-bank-tipo" value="${escapeHtml(b.tipoCuenta)}" required></div>
+        </div>
+        <div class="form-grid-2">
+          <div class="field"><label for="bt-bank-num">Número *</label><input type="text" id="bt-bank-num" value="${escapeHtml(b.numero)}" required></div>
+          <div class="field"><label for="bt-bank-rut">RUT *</label><input type="text" id="bt-bank-rut" value="${escapeHtml(b.rut)}" required></div>
+        </div>
+        <div class="field"><label for="bt-bank-titular">Titular *</label><input type="text" id="bt-bank-titular" value="${escapeHtml(b.titular)}" required></div>
+        <div class="field"><label for="bt-bank-mail">Correo *</label><input type="email" id="bt-bank-mail" value="${escapeHtml(b.correoComprobante)}" required></div>
+        <button type="submit" class="btn btn-forest btn-block">Guardar cuenta</button>
+      </form>
+    `;
+    document.getElementById('form-biotour-bank').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      await Store.saveBioTourBank({
+        institucion: document.getElementById('bt-bank-inst').value,
+        tipoCuenta: document.getElementById('bt-bank-tipo').value,
+        numero: document.getElementById('bt-bank-num').value,
+        rut: document.getElementById('bt-bank-rut').value,
+        titular: document.getElementById('bt-bank-titular').value,
+        correoComprobante: document.getElementById('bt-bank-mail').value
+      });
+      closeModal('modal-bank-config');
+      showToast('Cuenta BioTour actualizada.');
+      if (appState.activeRole === 'admin') renderAdminPanel();
+    });
+    openModal('modal-bank-config');
+  }
+
+  function setBadgeCount(elId, count) {
+    const el = document.getElementById(elId);
+    if (!el) return;
+    el.textContent = String(count);
+    el.style.display = count > 0 ? 'inline-flex' : 'none';
+  }
+
+  async function computeAdminMetricsAndCounts() {
+    const [state, subs, alerts, afiliaciones, ctrAll] = await Promise.all([
+      Store.getState(),
+      Store.getSubscriptions(),
+      Store.getSustainedOneStarAlerts(),
+      Store.getAffiliations(),
+      Store.getConversionMetrics()
+    ]);
+    const plans = state.planes;
+    const pendingMediaList = state.media.filter((m) => m.estado === 'pendiente');
+    const pendingMedia = pendingMediaList.length;
+    const confirmedReservas = state.reservas.filter((r) => r.estado === 'Reservado' || r.estado === 'Completada');
+    const ventasDirectasPymes = confirmedReservas.reduce((acc, r) => acc + Number(r.totalTransferir || 0), 0);
+    const mrr = subs.reduce((acc, s) => {
+      if (s.estadoCalculado === 'Activa' || s.estadoCalculado === 'Por vencer') {
+        const p = plans.find((x) => x.id === s.planId);
+        return acc + (p ? Number(p.precioMensual) || 0 : 0);
+      }
+      return acc;
+    }, 0);
+    const activePortadas = (state.destacadosPortada || []).filter((d) => d.activo !== false);
+    const portadaRevenue = activePortadas.reduce((acc, d) => acc + (Number(d.montoPagado) || 14990), 0);
+    const ingresosBioTour = mrr + portadaRevenue;
+    const totalClicks = (ctrAll || []).reduce((acc, c) => acc + (Number(c.clicsUnidad) || 0), 0);
+    const globalCtr = totalClicks > 0 ? Math.round((confirmedReservas.length / totalClicks) * 1000) / 10 : 0;
+    const activeComunasSet = new Set(
+      (state.fichas || [])
+        .filter((f) => f.publicada !== false && String(f.estado || '').toLowerCase() !== 'pausado' && String(f.estado || '').toLowerCase() !== 'pausada')
+        .map((f) => f.comuna)
+        .filter(Boolean)
+    );
+    const comunasActivas = activeComunasSet.size;
+    const pendingSubVouchers = subs.filter((s) => s.estadoCalculado === 'Pendiente de pago').length;
+    const expiringOrExpiredSubs = subs.filter((s) => s.estadoCalculado === 'Por vencer' || s.estadoCalculado === 'Vencida').length;
+    const directLeads = state.contactosDirectos || [];
+    const newDirectLeads = directLeads.filter((d) => d.estado === 'Registrado').length;
+    const planesPendingCount = pendingSubVouchers + expiringOrExpiredSubs;
+    const pendingAfiList = afiliaciones.filter((a) => a.estado === 'En revisión');
+    const pendingAfi = pendingAfiList.length;
+    const reviewAlertCount = alerts.length + (state.resenas || []).filter((r) => !r.revisadaAdmin).length;
+    const redBadgeCount = pendingAfi + reviewAlertCount;
+    const totalHoy = pendingMedia + planesPendingCount + pendingAfi + alerts.length;
+
+    return {
+      pendingMedia,
+      pendingMediaList,
+      confirmedReservasCount: confirmedReservas.length,
+      ventasDirectasPymes,
+      mrr,
+      portadaRevenue,
+      ingresosBioTour,
+      globalCtr,
+      comunasActivas,
+      pendingSubVouchers,
+      expiringOrExpiredSubs,
+      directLeadsCount: directLeads.length,
+      newDirectLeads,
+      planesPendingCount,
+      pendingAfi,
+      pendingAfiList,
+      reviewAlertCount,
+      redBadgeCount,
+      alertsCount: alerts.length,
+      totalHoy
+    };
+  }
+
+  function normalizeAdminRoute(tabName) {
+    const aliasMap = {
+      moderacion: ['catalogo', 'moderacion'],
+      cobertura: ['catalogo', 'cobertura'],
+      movimientos: ['ventas', 'movimientos'],
+      derivaciones: ['ventas', 'derivaciones'],
+      afiliaciones: ['red', 'afiliaciones'],
+      resenas: ['red', 'resenas'],
+      cupones: ['red', 'cupones']
+    };
+    if (aliasMap[tabName]) {
+      const [mainTab, subTab] = aliasMap[tabName];
+      appState.adminTab = mainTab;
+      appState.adminSubTab[mainTab] = subTab;
+    } else if (['hoy', 'catalogo', 'ventas', 'planes', 'red'].includes(tabName)) {
+      appState.adminTab = tabName;
+    } else {
+      appState.adminTab = 'hoy';
+    }
+  }
+
+  async function renderAdminSubShell(container, mainTab, pills, renderSubFn) {
+    const activeSub = appState.adminSubTab[mainTab] || pills[0].key;
+    appState.adminSubTab[mainTab] = activeSub;
+    container.innerHTML = `
+      <div class="emp-subtabs" style="margin-bottom:14px;" role="tablist">
+        ${pills
+          .map(
+            (p) => `
+            <button type="button" class="emp-subtab-pill ${activeSub === p.key ? 'active' : ''}" data-admin-sub="${p.key}">
+              ${escapeHtml(p.label)}${p.badge > 0 ? ` (${p.badge})` : ''}
+            </button>
+          `
+          )
+          .join('')}
+      </div>
+      <div id="admin-sub-content"></div>
+    `;
+    container.querySelectorAll('[data-admin-sub]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        appState.adminSubTab[mainTab] = btn.getAttribute('data-admin-sub');
+        renderAdminPanel();
+      });
+    });
+    const subWrap = document.getElementById('admin-sub-content');
+    await renderSubFn(subWrap, activeSub);
+  }
+
+  async function renderAdminPanel() {
+    normalizeAdminRoute(appState.adminTab);
+    const counts = await computeAdminMetricsAndCounts();
+    setBadgeCount('badge-admin-hoy', counts.totalHoy);
+    setBadgeCount('badge-admin-cat', counts.pendingMedia);
+    setBadgeCount('badge-admin-ven', counts.newDirectLeads);
+    setBadgeCount('badge-admin-pla', counts.planesPendingCount);
+    setBadgeCount('badge-admin-red', counts.redBadgeCount);
+
+    document.querySelectorAll('[data-admin-tab]').forEach((btn) => {
+      btn.classList.toggle('active', btn.getAttribute('data-admin-tab') === appState.adminTab);
+    });
+
+    const container = document.getElementById('admin-tab-content');
+    if (appState.adminTab === 'hoy') {
+      await renderAdminHoyTab(container, counts);
+    } else if (appState.adminTab === 'catalogo') {
+      await renderAdminSubShell(
+        container,
+        'catalogo',
+        [
+          { key: 'moderacion', label: 'Moderación 24 h y Fichas', badge: counts.pendingMedia },
+          { key: 'cobertura', label: `Categorías (8), Cobertura (${counts.comunasActivas}/14) y Bitácora`, badge: 0 }
+        ],
+        async (subWrap, sub) => {
+          if (sub === 'moderacion') await renderAdminModeracionTab(subWrap);
+          else await renderAdminCoberturaBitacoraTab(subWrap);
+        }
+      );
+    } else if (appState.adminTab === 'ventas') {
+      await renderAdminSubShell(
+        container,
+        'ventas',
+        [
+          { key: 'movimientos', label: 'Ventas y Conversión por PYME', badge: 0 },
+          { key: 'derivaciones', label: 'Consultas WhatsApp BioTour', badge: counts.newDirectLeads }
+        ],
+        async (subWrap, sub) => {
+          if (sub === 'movimientos') await renderAdminMovimientosTab(subWrap);
+          else await renderAdminDerivacionesTab(subWrap);
+        }
+      );
+    } else if (appState.adminTab === 'planes') {
+      await renderAdminPlanesTab(container);
+    } else if (appState.adminTab === 'red') {
+      await renderAdminSubShell(
+        container,
+        'red',
+        [
+          { key: 'afiliaciones', label: 'Afiliaciones', badge: counts.pendingAfi },
+          { key: 'resenas', label: 'Reseñas y Lista Negra', badge: counts.reviewAlertCount },
+          { key: 'cupones', label: 'Cupones de Campaña', badge: 0 }
+        ],
+        async (subWrap, sub) => {
+          if (sub === 'afiliaciones') await renderAdminAfiliacionesTab(subWrap);
+          else if (sub === 'resenas') await renderAdminResenasTab(subWrap);
+          else await renderAdminCuponesCoberturaTab(subWrap);
+        }
+      );
+    }
+  }
+
+  async function renderAdminHoyTab(container, counts) {
+    const actions = [
+      { title: 'Fotos pendientes de moderación (máx. 24 h)', count: counts.pendingMedia, desc: 'Valida nuevas fotos dentro del plazo de 24 horas.', btnLabel: 'Ir a Catálogo y Moderación →', targetTab: 'moderacion', urgent: false },
+      { title: 'Alertas 1★ sostenida / Reseñas', count: counts.reviewAlertCount, desc: 'Revisa calificaciones verificadas y gestiona Lista Negra.', btnLabel: 'Ir a Reseñas y Lista Negra →', targetTab: 'resenas', urgent: counts.alertsCount > 0 },
+      { title: 'Solicitudes de afiliación En revisión', count: counts.pendingAfi, desc: 'Confirma vía teléfono o panel nuevos emprendimientos o crea fichas asistidas.', btnLabel: 'Ir a Afiliaciones →', targetTab: 'afiliaciones', urgent: false },
+      { title: 'Suscripciones por validar o vencer', count: counts.planesPendingCount, desc: 'Aprueba comprobantes, edita los 3 planes preliminares y activa Portada 15d.', btnLabel: 'Ir a Planes y Portada 15d →', targetTab: 'planes', urgent: false }
+    ];
+
+    container.innerHTML = `
+      <div class="kpi-grid" data-tour="admin-hoy">
+        <div class="kpi-card accent">
+          <div class="kpi-label">Ingresos BioTour (Mes)</div>
+          <div class="kpi-value">${formatCLP(counts.ingresosBioTour)}</div>
+          <div class="field-hint" style="margin-top:2px;">Planes ${formatCLP(counts.mrr)} + Portada ${formatCLP(counts.portadaRevenue)}</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Conversión y Cobertura</div>
+          <div class="kpi-value">${counts.globalCtr}% · ${counts.comunasActivas}/14</div>
+          <div class="field-hint" style="margin-top:2px;">Clics → Reserva · Comunas activas</div>
+        </div>
+        <div class="kpi-card terracota">
+          <div class="kpi-label">Alertas 24 h y Calidad</div>
+          <div class="kpi-value">${counts.pendingMedia} fotos · ${counts.alertsCount} 1★</div>
+          <div class="field-hint" style="margin-top:2px;">Afiliaciones en revisión: ${counts.pendingAfi}</div>
+        </div>
+        <div class="kpi-card cielo">
+          <div class="kpi-label">Ventas PYMES y WhatsApp</div>
+          <div class="kpi-value">${formatCLP(counts.ventasDirectasPymes)}</div>
+          <div class="field-hint" style="margin-top:2px;">${counts.confirmedReservasCount} reservas · ${counts.directLeadsCount} consultas WA</div>
+        </div>
+      </div>
+
+      <div class="panel-card">
+        <h3>Resumen operativo por área</h3>
+        <div class="action-inbox-grid">
+          ${actions
+            .map(
+              (a) => `
+              <div class="action-inbox-card ${a.urgent ? 'urgent' : ''}">
+                <div>
+                  <div class="item-card-head" style="margin-bottom:6px;">
+                    <strong>${escapeHtml(a.title)}</strong>
+                    <span class="badge ${a.count > 0 ? (a.urgent ? 'badge-cupon' : 'badge-cielo') : 'badge-ok'}">${a.count}</span>
+                  </div>
+                  <p style="margin:0; font-size:0.9rem; color:var(--texto-suave);">${escapeHtml(a.desc)}</p>
+                </div>
+                <button type="button" class="btn ${a.urgent ? 'btn-primary' : 'btn-outline'} btn-sm" data-jump-admin="${a.targetTab}">${escapeHtml(a.btnLabel)}</button>
+              </div>
+            `
+            )
+            .join('')}
+        </div>
+      </div>
+    `;
+
+    container.querySelectorAll('[data-jump-admin]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        normalizeAdminRoute(btn.getAttribute('data-jump-admin'));
+        renderAdminPanel();
+      });
+    });
+  }
+
+  async function renderAdminModeracionTab(container) {
+    const [allMedia, fichas] = await Promise.all([Store.getAllMedia(), Store.getFichas({ includePaused: true })]);
+    const pending = allMedia.filter((m) => m.estado === 'pendiente');
+    const histFilter = appState.adminFilters.modHistoryFilter;
+    const reviewed = allMedia.filter((m) => m.estado !== 'pendiente' && (histFilter === 'todos' || m.estado === histFilter));
+    const getFichaName = (fid) => { const f = fichas.find((x) => x.id === fid); return f ? f.titulo : fid; };
+
+    container.innerHTML = `
+      <div class="panel-card" data-tour="admin-moderacion">
+        <h3>Cola de moderación multimedia (${pending.length} pendiente(s) · plazo 24 h)</h3>
+        ${
+          pending.length === 0
+            ? '<div class="notice">No hay archivos pendientes de moderación.</div>'
+            : `<div class="media-grid">
+                ${pending
+                  .map((m) => {
+                    const sla = Store.getMediaSlaInfo(m);
+                    const isIdb = m.src && m.src.startsWith('idb:');
+                    const attr = isIdb ? `data-idb-key="${escapeHtml(m.blobKey)}"` : `src="${escapeHtml(m.src)}"`;
+                    return `
+                      <div class="media-tile">
+                        <div class="media-tile-preview">${m.tipo === 'video' ? `<video preload="metadata" ${attr}></video>` : `<img ${attr} alt="${escapeHtml(m.titulo)}">`}</div>
+                        <div class="media-tile-body">
+                          <strong>${escapeHtml(m.titulo)}</strong>
+                          <span class="field-hint">${escapeHtml(getFichaName(m.fichaId))}</span>
+                          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                            <span class="badge ${sla.expired ? 'badge-danger' : 'badge-warn'}">${escapeHtml(sla.label)}</span>
+                            <span class="badge badge-bosque">${escapeHtml(Store.getSeccionGaleriaLabel(m.seccionGaleria))}</span>
+                          </div>
+                          <button type="button" class="btn btn-outline btn-xs" data-mod-preview="${escapeHtml(m.id)}">Ampliar</button>
+                          <input type="text" id="rej-reason-${escapeHtml(m.id)}" placeholder="Motivo rechazo (opcional)" style="min-height:38px; padding:6px 8px; border-radius:8px; border:1px solid var(--borde); font-size:0.86rem;">
+                          <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:auto;">
+                            <button type="button" class="btn btn-forest btn-xs" style="flex:1;" data-mod-approve="${escapeHtml(m.id)}">Aprobar</button>
+                            <button type="button" class="btn btn-outline btn-xs" style="flex:1;" data-mod-reject="${escapeHtml(m.id)}">Rechazar</button>
+                            <button type="button" class="btn btn-danger btn-xs" data-mod-delete="${escapeHtml(m.id)}">Eliminar foto</button>
+                          </div>
+                        </div>
+                      </div>
+                    `;
+                  })
+                  .join('')}
+              </div>`
+        }
+      </div>
+
+      <div class="panel-card">
+        <div class="item-card-head" style="margin-bottom:12px;">
+          <h3 style="margin:0;">Historial revisado (${reviewed.length})</h3>
+          <select id="mod-hist-filter" style="min-height:44px; padding:6px 12px; border-radius:10px; border:1.5px solid #b8c29c;">
+            <option value="todos" ${histFilter === 'todos' ? 'selected' : ''}>Todos</option>
+            <option value="aprobado" ${histFilter === 'aprobado' ? 'selected' : ''}>Aprobados</option>
+            <option value="rechazado" ${histFilter === 'rechazado' ? 'selected' : ''}>Rechazados</option>
+          </select>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Título</th><th>Emprendimiento</th><th>Etiqueta</th><th>Estado</th><th>Acciones</th></tr></thead>
+            <tbody>
+              ${reviewed
+                .slice(0, 18)
+                .map(
+                  (m) => `
+                  <tr>
+                    <td><strong>${escapeHtml(m.titulo)}</strong></td>
+                    <td>${escapeHtml(getFichaName(m.fichaId))}</td>
+                    <td><span class="badge badge-bosque">${escapeHtml(Store.getSeccionGaleriaLabel(m.seccionGaleria))}</span></td>
+                    <td><span class="badge ${m.estado === 'aprobado' ? 'badge-ok' : 'badge-danger'}">${escapeHtml(m.estado)}</span></td>
+                    <td>
+                      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                        <button type="button" class="btn btn-outline btn-xs" data-mod-preview="${escapeHtml(m.id)}">Ver</button>
+                        <button type="button" class="btn btn-dark btn-xs" data-mod-revert="${escapeHtml(m.id)}">Revertir</button>
+                        <button type="button" class="btn btn-danger btn-xs" data-mod-delete="${escapeHtml(m.id)}">Eliminar foto</button>
+                      </div>
+                    </td>
+                  </tr>
+                `
+                )
+                .join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel-card">
+        <h3>Control de Fichas en el Portal</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Emprendimiento</th><th>Comuna</th><th>Estado</th><th>Acciones</th></tr></thead>
+            <tbody>
+              ${fichas
+                .map(
+                  (f) => `
+                  <tr>
+                    <td><strong>${escapeHtml(f.titulo)}</strong></td>
+                    <td>${escapeHtml(f.comuna)}</td>
+                    <td><span class="badge ${f.publicada !== false ? 'badge-ok' : 'badge-danger'}">${f.publicada !== false ? 'Publicada' : 'Pausada'}</span></td>
+                    <td>
+                      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                        <button type="button" class="btn btn-outline btn-xs" data-toggle-ficha-pub="${escapeHtml(f.id)}">${f.publicada !== false ? 'Pausar' : 'Publicar'}</button>
+                        <button type="button" class="btn btn-forest btn-xs" data-toggle-ficha-dest="${escapeHtml(f.id)}">${f.destacado ? 'Quitar destaque' : 'Destacar'}</button>
+                      </div>
+                    </td>
+                  </tr>
+                `
+                )
+                .join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+
+    await hydrateIdbMedia(container);
+
+    document.getElementById('mod-hist-filter').addEventListener('change', (e) => { appState.adminFilters.modHistoryFilter = e.target.value; renderAdminPanel(); });
+    container.querySelectorAll('[data-mod-preview]').forEach((btn) => btn.addEventListener('click', () => {
+      const item = allMedia.find((m) => m.id === btn.getAttribute('data-mod-preview'));
+      if (item) openFilePreview(item.titulo, item);
+    }));
+    container.querySelectorAll('[data-mod-approve]').forEach((btn) => btn.addEventListener('click', async () => {
+      await Store.moderateMedia(btn.getAttribute('data-mod-approve'), 'aprobado');
+      showToast('Archivo aprobado.');
+      await refreshNotificationBadge();
+      renderAdminPanel();
+    }));
+    container.querySelectorAll('[data-mod-reject]').forEach((btn) => btn.addEventListener('click', async () => {
+      const id = btn.getAttribute('data-mod-reject');
+      const rEl = document.getElementById('rej-reason-' + id);
+      await Store.moderateMedia(id, 'rechazado', rEl ? rEl.value : '');
+      showToast('Archivo rechazado.');
+      await refreshNotificationBadge();
+      renderAdminPanel();
+    }));
+    container.querySelectorAll('[data-mod-revert]').forEach((btn) => btn.addEventListener('click', async () => {
+      await Store.moderateMedia(btn.getAttribute('data-mod-revert'), 'pendiente');
+      showToast('Moderación revertida.');
+      renderAdminPanel();
+    }));
+    container.querySelectorAll('[data-mod-delete]').forEach((btn) => btn.addEventListener('click', async () => {
+      await Store.deleteMedia(btn.getAttribute('data-mod-delete'), 'Admin BioTour (Catalina Carrasco)');
+      showToast('Foto eliminada del sistema.');
+      await refreshNotificationBadge();
+      renderAdminPanel();
+    }));
+    container.querySelectorAll('[data-toggle-ficha-pub]').forEach((btn) => btn.addEventListener('click', async () => {
+      await Store.toggleFichaFlag(btn.getAttribute('data-toggle-ficha-pub'), 'publicada');
+      renderAdminPanel();
+    }));
+    container.querySelectorAll('[data-toggle-ficha-dest]').forEach((btn) => btn.addEventListener('click', async () => {
+      await Store.toggleFichaFlag(btn.getAttribute('data-toggle-ficha-dest'), 'destacado');
+      renderAdminPanel();
+    }));
+  }
+
+  async function renderAdminMovimientosTab(container) {
+    const [emps, reservas, subs, plans, allContacts, ctrMetrics] = await Promise.all([
+      Store.getEmprendedores(),
+      Store.getReservas(),
+      Store.getSubscriptions(),
+      Store.getPlans(),
+      Store.getDirectContacts(),
+      Store.getConversionMetrics()
+    ]);
+
+    const empFilter = appState.adminFilters.movEmpFilter;
+    const confirmadas = reservas.filter((r) => r.estado === 'Reservado' || r.estado === 'Completada');
+    const visibleEmps = empFilter === 'Todos' ? emps : emps.filter((e) => e.id === empFilter);
+
+    const impactRows = visibleEmps.map((emp) => {
+      const empReservas = reservas.filter((r) => r.emprendedorId === emp.id);
+      const empConfirmed = confirmadas.filter((r) => r.emprendedorId === emp.id);
+      const totalVentas = empConfirmed.reduce((acc, r) => acc + Number(r.totalTransferir || 0), 0);
+      const empLeads = allContacts.filter((c) => c.emprendedorId === emp.id);
+      const sub = subs.find((s) => s.emprendedorId === emp.id);
+      const plan = plans.find((p) => p.id === (sub && sub.planId)) || plans[0];
+      const ctr = ctrMetrics.find((m) => m.emprendedorId === emp.id) || { vistasFicha: 0, clicsUnidad: 0, reservasConfirmadas: empConfirmed.length, ctrClicReserva: 0 };
+      const planPrecio = plan ? Number(plan.precioMensual) || 0 : 0;
+      const ratio = planPrecio > 0 && totalVentas > 0 ? (totalVentas / planPrecio).toFixed(1) + '×' : '—';
+      return { emp, plan, planPrecio, empReservas, empConfirmed, totalVentas, totalLeads: empLeads.length, ctr, ratio };
+    });
+
+    const comunaSalesMap = {};
+    impactRows.forEach((r) => {
+      const c = r.emp.comuna || 'Sin comuna';
+      if (!comunaSalesMap[c]) comunaSalesMap[c] = { comuna: c, ventas: 0, reservas: 0 };
+      comunaSalesMap[c].ventas += r.totalVentas;
+      comunaSalesMap[c].reservas += r.empConfirmed.length;
+    });
+    const comunaBars = Object.values(comunaSalesMap).sort((a, b) => b.ventas - a.ventas);
+    const maxComunaSales = Math.max(1, ...comunaBars.map((x) => x.ventas));
+
+    const planRevMap = {};
+    impactRows.forEach((r) => {
+      const pName = `Plan ${r.plan.nombre}`;
+      planRevMap[pName] = (planRevMap[pName] || 0) + r.planPrecio;
+    });
+    const planBars = Object.entries(planRevMap).map(([label, val]) => ({ label, val }));
+    const maxPlanBar = Math.max(1, ...planBars.map((x) => x.val));
+
+    container.innerHTML = `
+      <div class="charts-2col">
+        <div class="panel-card" style="margin-bottom:0;">
+          <h3 style="margin-bottom:4px;">Actividad y Reservas por Comuna</h3>
+          <p class="field-hint" style="margin-top:0; margin-bottom:12px;">Volumen operativo territorial (los montos privados de ventas de cada PYME permanecen reservados).</p>
+          <div class="hbar-list">
+            ${comunaBars
+              .map((cb) => {
+                const maxRes = Math.max(1, ...comunaBars.map((x) => x.reservas));
+                const pct = Math.max(10, Math.round((cb.reservas / maxRes) * 100));
+                return `<div class="hbar-row"><div class="hbar-meta"><span><strong>${escapeHtml(cb.comuna)}</strong></span><strong>${cb.reservas} reservas</strong></div><div class="hbar-track"><div class="hbar-fill" style="width:${pct}%;"></div></div></div>`;
+              })
+              .join('')}
+          </div>
+        </div>
+        <div class="panel-card" style="margin-bottom:0;">
+          <h3 style="margin-bottom:4px;">Ingresos BioTour por Plan (Mes)</h3>
+          <p class="field-hint" style="margin-top:0; margin-bottom:12px;">Distribución de suscripciones activas por nivel.</p>
+          <div class="hbar-list">
+            ${planBars
+              .map((pb) => {
+                const pct = Math.max(10, Math.round((pb.val / maxPlanBar) * 100));
+                return `<div class="hbar-row"><div class="hbar-meta"><span>${escapeHtml(pb.label)}</span><strong>${formatCLP(pb.val)}/mes</strong></div><div class="hbar-track"><div class="hbar-fill accent" style="width:${pct}%;"></div></div></div>`;
+              })
+              .join('')}
+          </div>
+        </div>
+      </div>
+
+      <div class="panel-card" data-tour="admin-movimientos">
+        <div class="item-card-head" style="margin-bottom:12px;">
+          <div>
+            <h3 style="margin-bottom:4px;">Crecimiento e Impacto PYMEs (Sin montos privados de ventas)</h3>
+            <p class="field-hint" style="margin:0;">Muestra evolución de capacidad operativa (ej. de 1 a 10 cabañas), estado de formalización y conversión de clics sin exponer recaudación privada de terceros.</p>
+          </div>
+          <select id="mov-emp-filter" style="min-height:44px; padding:6px 12px; border-radius:10px; border:1.5px solid #b8c29c;">
+            <option value="Todos">Todas las PYMES</option>
+            ${emps.map((e) => `<option value="${escapeHtml(e.id)}" ${empFilter === e.id ? 'selected' : ''}>${escapeHtml(e.nombreComercial)}</option>`).join('')}
+          </select>
+        </div>
+
+        <div class="item-list">
+          ${impactRows
+            .map(
+              (row) => {
+                const isFormal = global.BioTourFormalizacion ? global.BioTourFormalizacion.isFormalizedBusiness(row.emp) : row.emp.rutTipo === 'empresa';
+                const uIni = Number(row.emp.unidadesIniciales || 1);
+                const uAct = Number(row.emp.unidadesActuales || Math.max(uIni, 1));
+                const crecimientoTxt = uAct > uIni ? `${uIni} → ${uAct} unidades (+${uAct - uIni})` : `${uAct} unidad(es)`;
+                return `
+              <div class="item-card">
+                <div class="item-card-head">
+                  <div>
+                    <strong style="font-size:1.12rem;">${escapeHtml(row.emp.nombreComercial)} (${escapeHtml(row.emp.comuna)})</strong>
+                    <div class="field-hint">Plan ${escapeHtml(row.plan.nombre)} (Cobro mensual vía Mercado Pago) · <span class="badge ${isFormal ? 'badge-ok' : 'badge-cielo'}">${isFormal ? 'Empresa · Reservas + IVA' : 'Vitrina · Solo WhatsApp'}</span></div>
+                  </div>
+                  <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+                    <button type="button" class="btn btn-outline btn-sm" data-adm-pyme-360="${escapeHtml(row.emp.id)}">Ver ficha PYME</button>
+                    <button type="button" class="btn btn-forest btn-sm" data-impact-report="${escapeHtml(row.emp.id)}">Reporte</button>
+                  </div>
+                </div>
+
+                <div class="impact-metrics-row">
+                  <div class="impact-metric-box"><span class="impact-metric-lbl">Crecimiento capacidad</span><strong class="impact-metric-val">${escapeHtml(crecimientoTxt)}</strong></div>
+                  <div class="impact-metric-box"><span class="impact-metric-lbl">Vistas / Clics unidad</span><strong class="impact-metric-val">${row.ctr.vistasFicha} / ${row.ctr.clicsUnidad}</strong></div>
+                  <div class="impact-metric-box"><span class="impact-metric-lbl">Reservas confirmadas</span><strong class="impact-metric-val">${row.empConfirmed.length}</strong></div>
+                  <div class="impact-metric-box"><span class="impact-metric-lbl">Conversión (% clics → reserva)</span><strong class="impact-metric-val">${row.ctr.ctrClicReserva}%</strong></div>
+                </div>
+              </div>
+            `;
+              }
+            )
+            .join('')}
+        </div>
+      </div>
+    `;
+
+    document.getElementById('mov-emp-filter').addEventListener('change', (e) => {
+      appState.adminFilters.movEmpFilter = e.target.value;
+      renderAdminPanel();
+    });
+
+    container.querySelectorAll('[data-adm-pyme-360]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const empIdTarget = btn.getAttribute('data-adm-pyme-360');
+        const row = impactRows.find((r) => r.emp.id === empIdTarget);
+        if (!row) return;
+        const [allFichas, allReviews] = await Promise.all([Store.getFichas({ includePaused: true }), Store.getReviews()]);
+        const f = allFichas.find((x) => x.emprendedorId === row.emp.id);
+        const units = f && Array.isArray(f.unidades) ? f.unidades : [];
+        const revs = f ? allReviews.filter((rv) => rv.fichaId === f.id) : [];
+        const avgRev = revs.length > 0 ? (revs.reduce((a, b) => a + Number(b.calificacion || 0), 0) / revs.length).toFixed(1) : 'Sin reseñas';
+        const waDigits = String(row.emp.whatsapp || row.emp.telefono || '56982004410').replace(/\D/g, '');
+
+        document.getElementById('email-title').textContent = `Ficha 360° — ${row.emp.nombreComercial}`;
+        document.getElementById('email-body').innerHTML = `
+          <div class="pyme-360-grid">
+            <div class="pyme-360-box">
+              <strong>Titular y Contacto</strong>
+              <div>${escapeHtml(row.emp.titular || '—')}</div>
+              <div>RUT: ${escapeHtml((row.emp.banco && row.emp.banco.rut) || '—')}</div>
+              <div>Comuna: ${escapeHtml(row.emp.comuna || '—')}</div>
+              <div>Correo: ${escapeHtml(row.emp.email || (row.emp.banco && row.emp.banco.correoComprobante) || '—')}</div>
+            </div>
+            <div class="pyme-360-box">
+              <strong>Plan y Estado</strong>
+              <div>Plan: <strong>${escapeHtml(row.plan.nombre)}</strong> (${formatCLP(row.planPrecio)}/mes)</div>
+              <div>Ficha: ${f && f.publicada !== false ? 'Publicada' : 'Pausada'}</div>
+              <div>Calificación: <strong>${escapeHtml(String(avgRev))}</strong> (${revs.length})</div>
+              <div>Ventas: <strong>${formatCLP(row.totalVentas)}</strong> (${row.empConfirmed.length} res.)</div>
+            </div>
+            <div class="pyme-360-box">
+              <strong>Cuenta Bancaria</strong>
+              <div>${escapeHtml((row.emp.banco && row.emp.banco.institucion) || '—')} (${escapeHtml((row.emp.banco && row.emp.banco.tipoCuenta) || '—')})</div>
+              <div>N°: <strong>${escapeHtml((row.emp.banco && row.emp.banco.numero) || '—')}</strong></div>
+              <div>Titular: ${escapeHtml((row.emp.banco && row.emp.banco.titular) || '—')}</div>
+            </div>
+          </div>
+          <h4 style="margin:8px 0;">Oferta publicada (${units.length} unidad(es))</h4>
+          <div class="item-list" style="margin-bottom:14px;">
+            ${
+              units.length === 0
+                ? '<div class="field-hint">Sin unidades configuradas.</div>'
+                : units
+                    .map(
+                      (u) => `<div class="item-card" style="padding:10px 12px;">
+                        <div class="item-card-head">
+                          <strong>${escapeHtml(u.nombre)}</strong>
+                          <span class="badge ${u.tipo === 'experiencia' ? 'badge-cielo' : 'badge-bosque'}">${u.tipo === 'experiencia' ? 'Experiencia' : 'Hospedaje'}</span>
+                        </div>
+                        <div class="field-hint">${formatCLP(u.precioBase)} ${u.porPersona ? '/ persona' : u.tipo === 'experiencia' ? '/ servicio' : '/ noche'} · Hasta ${u.capacidad} pers. · Cupos: ${u.stock || 1}</div>
+                      </div>`
+                    )
+                    .join('')
+            }
+          </div>
+          <a href="https://wa.me/${waDigits}" target="_blank" rel="noopener noreferrer" class="btn btn-whatsapp btn-block">Contactar por WhatsApp</a>
+        `;
+        openModal('modal-email');
+      });
+    });
+
+    container.querySelectorAll('[data-adm-vouchers]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const row = impactRows.find((r) => r.emp.id === btn.getAttribute('data-adm-vouchers'));
+        if (!row) return;
+        document.getElementById('email-title').textContent = `Auditoría de Reservas y Vouchers — ${row.emp.nombreComercial}`;
+        document.getElementById('email-body').innerHTML =
+          row.empReservas.length === 0
+            ? '<div class="notice">Este emprendimiento aún no registra reservas.</div>'
+            : `<div class="item-list">
+                ${row.empReservas
+                  .map((r) => {
+                    const anticipo = r.montoAnticipo50 != null ? r.montoAnticipo50 : Math.round(r.totalTransferir * 0.5);
+                    const saldo = r.saldoPendiente50 != null ? r.saldoPendiente50 : Math.max(0, r.totalTransferir - anticipo);
+                    return `
+                      <div class="item-card" style="padding:12px;">
+                        <div class="item-card-head" style="margin-bottom:6px;">
+                          <div>
+                            <strong>${escapeHtml(r.codigo)} · ${escapeHtml(r.clienteNombre)}</strong>
+                            <div class="field-hint">${escapeHtml(r.fechaInicio)} → ${escapeHtml(r.fechaFin)} · ${escapeHtml(r.tarifaTipo)}</div>
+                          </div>
+                          <span class="badge ${r.estado === 'Reservado' || r.estado === 'Completada' ? 'badge-ok' : r.estado === 'Pendiente' ? 'badge-warn' : 'badge-danger'}">${escapeHtml(r.estado)}</span>
+                        </div>
+                        <div style="font-size:0.88rem; margin-bottom:8px;">
+                          <strong>Voucher 1 (${saldo === 0 ? '100%' : '50%'}):</strong> ${formatCLP(anticipo)} (${r.voucher1 ? 'Adjunto' : 'Sin archivo'}) ·
+                          <strong>Voucher 2:</strong> ${saldo === 0 ? 'No aplica (100% pagado)' : `${formatCLP(saldo)} (${r.voucher2Recibido ? '✓ Confirmado' : 'Pendiente al llegar'})`}
+                        </div>
+                        ${r.voucher1 ? `<button type="button" class="btn btn-outline btn-xs" data-adm-preview-v1="${escapeHtml(r.id)}">Ver Voucher 1</button>` : ''}
+                      </div>
+                    `;
+                  })
+                  .join('')}
+              </div>`;
+        document.querySelectorAll('[data-adm-preview-v1]').forEach((vb) => {
+          vb.addEventListener('click', () => {
+            const targetRes = row.empReservas.find((x) => x.id === vb.getAttribute('data-adm-preview-v1'));
+            if (targetRes && targetRes.voucher1) openFilePreview(`Voucher 1 (Admin) — ${targetRes.codigo}`, targetRes.voucher1);
+          });
+        });
+        openModal('modal-email');
+      });
+    });
+
+    container.querySelectorAll('[data-impact-report]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const row = impactRows.find((r) => r.emp.id === btn.getAttribute('data-impact-report'));
+        if (!row) return;
+        const msg = [
+          `Hola ${row.emp.titular} (${row.emp.nombreComercial}),`,
+          `Reporte mensual BioTour (${row.emp.comuna}):`,
+          `• Ventas confirmadas: ${formatCLP(row.totalVentas)} CLP`,
+          `• Reservas confirmadas: ${row.empConfirmed.length}`,
+          `• Conversión de clics a venta: ${row.ctr.ctrClicReserva}% (${row.ctr.clicsUnidad} clics / ${row.ctr.vistasFicha} vistas)`,
+          `• Plan activo: ${row.plan.nombre} (${formatCLP(row.planPrecio)}/mes)`,
+          `Saludos, Catalina Carrasco — BioTour`
+        ].join('\n');
+        document.getElementById('email-title').textContent = `Reporte de Impacto — ${row.emp.nombreComercial}`;
+        document.getElementById('email-body').innerHTML = `
+          <pre style="white-space:pre-wrap; font-family:inherit; background:var(--crema-suave); padding:14px; border-radius:10px; border:1px solid var(--borde);">${escapeHtml(msg)}</pre>
+          <button type="button" class="btn btn-whatsapp btn-block" id="btn-copy-imp">Copiar reporte</button>
+        `;
+        document.getElementById('btn-copy-imp').addEventListener('click', () => copyToClipboard(msg, 'Reporte copiado.'));
+        openModal('modal-email');
+      });
+    });
+  }
+
+  async function renderAdminDerivacionesTab(container) {
+    const [emps, filteredContacts] = await Promise.all([
+      Store.getEmprendedores(),
+      Store.getDirectContacts({
+        comuna: appState.adminFilters.dirComuna,
+        emprendedorId: appState.adminFilters.dirEmp,
+        canal: appState.adminFilters.dirCanal
+      })
+    ]);
+
+    container.innerHTML = `
+      <div class="panel-card" data-tour="admin-derivaciones">
+        <h3>Consultas canalizadas vía WhatsApp Oficial BioTour (${filteredContacts.length})</h3>
+        <p class="field-hint" style="margin-top:0;">Todas las consultas desde fichas llegan al canal oficial de BioTour (+56 9 8200 4410) para trazabilidad y acompañamiento.</p>
+        <div class="form-grid-3" style="margin-bottom:14px;">
+          <div class="field" style="margin-bottom:0;">
+            <label for="dir-f-comuna">Comuna</label>
+            <select id="dir-f-comuna">
+              <option value="Todas">Todas</option>
+              ${Store.COMUNAS_BIOBIO.map((c) => `<option value="${escapeHtml(c)}" ${appState.adminFilters.dirComuna === c ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('')}
+            </select>
+          </div>
+          <div class="field" style="margin-bottom:0;">
+            <label for="dir-f-emp">Emprendimiento consultado</label>
+            <select id="dir-f-emp">
+              <option value="Todos">Todos</option>
+              ${emps.map((e) => `<option value="${escapeHtml(e.id)}" ${appState.adminFilters.dirEmp === e.id ? 'selected' : ''}>${escapeHtml(e.nombreComercial)}</option>`).join('')}
+            </select>
+          </div>
+          <div class="field" style="margin-bottom:0;">
+            <label for="dir-f-canal">Canal</label>
+            <select id="dir-f-canal">
+              <option value="Todos" ${appState.adminFilters.dirCanal === 'Todos' ? 'selected' : ''}>Todos</option>
+              <option value="WhatsApp" ${appState.adminFilters.dirCanal === 'WhatsApp' ? 'selected' : ''}>WhatsApp</option>
+              <option value="Teléfono" ${appState.adminFilters.dirCanal === 'Teléfono' ? 'selected' : ''}>Teléfono</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Código</th><th>Emprendimiento</th><th>Destino</th><th>Viajero</th><th>Motivo</th><th>Estado</th></tr></thead>
+            <tbody>
+              ${filteredContacts
+                .map(
+                  (c) => `
+                  <tr>
+                    <td><strong>${escapeHtml(c.codigo)}</strong></td>
+                    <td>${escapeHtml(c.emprendedorNombre)} (${escapeHtml(c.comuna)})</td>
+                    <td><span class="badge badge-ok">BioTour (${escapeHtml(c.telefonoDestino || '+56 9 8200 4410')})</span></td>
+                    <td>${escapeHtml(c.clienteNombre)}</td>
+                    <td>${escapeHtml(c.motivo)}</td>
+                    <td>
+                      <select data-dir-status="${escapeHtml(c.id)}" style="min-height:40px; padding:4px 8px; border-radius:8px; border:1px solid #b8c29c;">
+                        ${['Registrado', 'Respondido', 'Convertido a reserva', 'Sin desenlace']
+                          .map((st) => `<option value="${st}" ${c.estado === st ? 'selected' : ''}>${st}</option>`)
+                          .join('')}
+                      </select>
+                    </td>
+                  </tr>
+                `
+                )
+                .join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+
+    document.getElementById('dir-f-comuna').addEventListener('change', (e) => { appState.adminFilters.dirComuna = e.target.value; renderAdminPanel(); });
+    document.getElementById('dir-f-emp').addEventListener('change', (e) => { appState.adminFilters.dirEmp = e.target.value; renderAdminPanel(); });
+    document.getElementById('dir-f-canal').addEventListener('change', (e) => { appState.adminFilters.dirCanal = e.target.value; renderAdminPanel(); });
+    container.querySelectorAll('[data-dir-status]').forEach((sel) => sel.addEventListener('change', async () => {
+      await Store.updateDirectContactStatus(sel.getAttribute('data-dir-status'), sel.value);
+      showToast('Estado actualizado.');
+      renderAdminPanel();
+    }));
+  }
+
+  async function renderAdminPlanesTab(container) {
+    const [plans, subs, emps, fichas, portadas, deliverables] = await Promise.all([
+      Store.getPlans(),
+      Store.getSubscriptions(),
+      Store.getEmprendedores(),
+      Store.getFichas({ includePaused: true }),
+      Store.getAllDestacadosPortada(),
+      Store.getContentDeliverables()
+    ]);
+
+    const getEmp = (id) => emps.find((x) => x.id === id);
+    const getPlan = (id) => plans.find((x) => x.id === id);
+
+    container.innerHTML = `
+      <!-- S1: 3 Planes Oficiales Configurables por Catalina -->
+      <div class="panel-card" data-tour="admin-planes">
+        <h3>Configurar los 3 Planes Oficiales BioTour (Valores Referenciales Editables)</h3>
+        <p class="field-hint" style="margin-top:0;">
+          Edita nombre, costo mensual referencial y capacidades de <strong>Plan 1 — Presencia Digital</strong> ($24.990), <strong>Plan 2 — Impulso BioTour</strong> ($119.990) y <strong>Plan 3 — BioTour a tu Medida</strong> (Conversemos). Todos los planes mantienen <strong>0% comisión por reserva</strong> y <strong>5 días corridos de gracia</strong> tras vencimiento.
+        </p>
+        <div class="item-list">
+          ${plans
+            .map(
+              (p) => `
+              <form class="plan-edit-card form-edit-plan" data-plan-id="${escapeHtml(p.id)}">
+                <div class="form-grid-3">
+                  <div class="field"><label>Nombre plan</label><input type="text" name="nombre" value="${escapeHtml(p.nombre)}" required></div>
+                  <div class="field"><label>Precio mensual referencial (CLP)</label><input type="number" name="precioMensual" value="${p.precioMensual}" min="0" required></div>
+                  <div class="field"><label>Máx. modalidades</label><input type="number" name="maxUnidades" value="${p.maxUnidades}" min="1" required></div>
+                  <div class="field"><label>Máx. fotos</label><input type="number" name="maxFotos" value="${p.maxFotos}" min="1" required></div>
+                  <div class="field"><label>Máx. videos</label><input type="number" name="maxVideos" value="${p.maxVideos}" min="0" required></div>
+                  <div class="field"><label>Máx. fichas</label><input type="number" name="maxFichas" value="${p.maxFichas}" min="1" required></div>
+                </div>
+                <div class="field"><label>Descripción / beneficios</label><input type="text" name="beneficios" value="${escapeHtml(p.beneficios)}"></div>
+                <div class="toggle-checks-row">
+                  <label><input type="checkbox" name="permiteGoogleCalendar" ${p.permiteGoogleCalendar !== false ? 'checked' : ''}> Google Calendar bidireccional</label>
+                  <label><input type="checkbox" name="permiteIcal" ${p.permiteIcal ? 'checked' : ''}> Exportación iCal (.ics)</label>
+                  <label><input type="checkbox" name="permiteAnaliticaCtr" ${p.permiteAnaliticaCtr ? 'checked' : ''}> Estadísticas de rendimiento</label>
+                  <label><input type="checkbox" name="permiteCupones" ${p.permiteCupones ? 'checked' : ''}> Cupones propios (Hospedaje)</label>
+                  <label><input type="checkbox" name="incluyeContenidoMensual" ${p.incluyeContenidoMensual ? 'checked' : ''}> Video mensual en redes BioTour</label>
+                  <label><input type="checkbox" name="esCotizable" ${p.esCotizable ? 'checked' : ''}> Plan cotizable ("Conversemos")</label>
+                </div>
+                <button type="submit" class="btn btn-forest btn-sm">Guardar cambios de ${escapeHtml(p.nombre)}</button>
+              </form>
+            `
+            )
+            .join('')}
+        </div>
+      </div>
+
+      <!-- S2 + S6: Portada Destacada 15 días -->
+      <div class="panel-card">
+        <h3>Portada Destacada (Add-on 15 días)</h3>
+        <form id="form-activate-portada" class="form-grid-3" style="align-items:end; margin-bottom:14px;">
+          <div class="field" style="margin-bottom:0;">
+            <label for="port-ficha">Seleccionar emprendimiento</label>
+            <select id="port-ficha">
+              ${fichas.map((f) => `<option value="${escapeHtml(f.id)}">${escapeHtml(f.titulo)}</option>`).join('')}
+            </select>
+          </div>
+          <div class="field" style="margin-bottom:0;"><label for="port-monto">Valor 15 días (CLP)</label><input type="number" id="port-monto" value="14990" min="0"></div>
+          <button type="submit" class="btn btn-primary">Activar / Extender 15 días</button>
+        </form>
+        <div class="item-list">
+          ${portadas
+            .map(
+              (pt) => `
+              <div class="item-card" style="padding:12px;">
+                <div class="item-card-head">
+                  <div><strong>${escapeHtml(pt.titulo)}</strong><div class="field-hint">${formatDateLabel(pt.fechaInicio)} al ${formatDateLabel(pt.fechaFin)} (${pt.dias} días) · ${formatCLP(pt.montoPagado)}</div></div>
+                  <div style="display:flex; gap:8px; align-items:center;">
+                    <span class="badge ${pt.activo ? 'badge-ok' : 'badge-danger'}">${pt.activo ? 'Activa en Portada' : 'Pausada'}</span>
+                    <button type="button" class="btn btn-outline btn-xs" data-toggle-port="${escapeHtml(pt.id)}">${pt.activo ? 'Pausar' : 'Activar'}</button>
+                  </div>
+                </div>
+              </div>
+            `
+            )
+            .join('')}
+        </div>
+      </div>
+
+      <!-- S1: Entregables Video Mensual en Redes BioTour -->
+      <div class="panel-card">
+        <h3>Producción Mensual de Video en Redes BioTour (Plan Impulso / A tu Medida)</h3>
+        <div class="item-list">
+          ${deliverables
+            .map((d) => {
+              const emp = getEmp(d.emprendedorId);
+              return `
+                <div class="item-card" style="padding:12px;">
+                  <div class="item-card-head">
+                    <div>
+                      <strong>${escapeHtml(emp ? emp.nombreComercial : d.emprendedorId)} — ${escapeHtml(d.formato)}</strong>
+                      <div class="field-hint">${escapeHtml(d.mes)} · ${escapeHtml(d.nota)}</div>
+                    </div>
+                    <select data-cnt-status="${escapeHtml(d.id)}" style="min-height:40px; padding:4px 8px; border-radius:8px; border:1px solid #b8c29c;">
+                      ${['Programado', 'En producción', 'Publicado'].map((st) => `<option value="${st}" ${d.estado === st ? 'selected' : ''}>${st}</option>`).join('')}
+                    </select>
+                  </div>
+                </div>
+              `;
+            })
+            .join('')}
+        </div>
+      </div>
+
+      <div class="panel-card">
+        <h3>Suscripciones de PYMES (${subs.length})</h3>
+        <div class="item-list">
+          ${subs
+            .map((s) => {
+              const emp = getEmp(s.emprendedorId);
+              const plan = getPlan(s.planId);
+              const est = s.estadoCalculado || s.estado;
+              return `
+                <div class="item-card">
+                  <div class="item-card-head">
+                    <div>
+                      <strong>${escapeHtml(emp ? emp.nombreComercial : s.emprendedorId)}</strong>
+                      <div class="field-hint">Plan: <strong>${escapeHtml(plan ? plan.nombre : s.planId)}</strong> · Vence: ${formatDateLabel(s.fechaVencimiento)}</div>
+                    </div>
+                    <span class="badge ${est === 'Activa' ? 'badge-ok' : 'badge-warn'}">${escapeHtml(est)}</span>
+                  </div>
+                  <div class="item-actions">
+                    ${s.voucher ? `<button type="button" class="btn btn-outline btn-xs" data-view-sub-v="${escapeHtml(s.id)}">Ver comprobante</button>` : ''}
+                    ${
+                      est === 'Pendiente de pago'
+                        ? `<button type="button" class="btn btn-forest btn-xs" data-approve-sub="${escapeHtml(s.id)}">Aprobar</button>
+                           <button type="button" class="btn btn-danger btn-xs" data-reject-sub="${escapeHtml(s.id)}">Rechazar</button>`
+                        : ''
+                    }
+                  </div>
+                </div>
+              `;
+            })
+            .join('')}
+        </div>
+      </div>
+    `;
+
+    container.querySelectorAll('.form-edit-plan').forEach((form) => {
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const planId = form.getAttribute('data-plan-id');
+        await Store.savePlan({
+          id: planId,
+          nombre: form.querySelector('[name="nombre"]').value,
+          precioMensual: form.querySelector('[name="precioMensual"]').value,
+          maxUnidades: form.querySelector('[name="maxUnidades"]').value,
+          maxFotos: form.querySelector('[name="maxFotos"]').value,
+          maxVideos: form.querySelector('[name="maxVideos"]').value,
+          maxFichas: form.querySelector('[name="maxFichas"]').value,
+          beneficios: form.querySelector('[name="beneficios"]').value,
+          permiteGoogleCalendar: form.querySelector('[name="permiteGoogleCalendar"]').checked,
+          permiteIcal: form.querySelector('[name="permiteIcal"]').checked,
+          permiteAnaliticaCtr: form.querySelector('[name="permiteAnaliticaCtr"]').checked,
+          permiteCupones: form.querySelector('[name="permiteCupones"]').checked,
+          incluyeContenidoMensual: form.querySelector('[name="incluyeContenidoMensual"]').checked,
+          esCotizable: form.querySelector('[name="esCotizable"]').checked
+        });
+        showToast('Plan actualizado en vivo. Los paneles de las PYMES reflejan los nuevos límites.');
+        renderAdminPanel();
+      });
+    });
+
+    document.getElementById('form-activate-portada').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      await Store.activatePortada15d(document.getElementById('port-ficha').value, document.getElementById('port-monto').value);
+      showToast('Portada destacada de 15 días activada.');
+      renderAdminPanel();
+    });
+
+    container.querySelectorAll('[data-toggle-port]').forEach((btn) => btn.addEventListener('click', async () => {
+      await Store.togglePortada15d(btn.getAttribute('data-toggle-port'));
+      renderAdminPanel();
+    }));
+
+    container.querySelectorAll('[data-cnt-status]').forEach((sel) => sel.addEventListener('change', async () => {
+      await Store.updateContentDeliverableStatus(sel.getAttribute('data-cnt-status'), sel.value);
+      showToast('Estado de entregable actualizado.');
+      renderAdminPanel();
+    }));
+
+    container.querySelectorAll('[data-view-sub-v]').forEach((btn) => btn.addEventListener('click', () => {
+      const sub = subs.find((s) => s.id === btn.getAttribute('data-view-sub-v'));
+      if (sub && sub.voucher) openFilePreview('Comprobante de suscripción', sub.voucher);
+    }));
+    container.querySelectorAll('[data-approve-sub]').forEach((btn) => btn.addEventListener('click', async () => {
+      await Store.approveSubscription(btn.getAttribute('data-approve-sub'));
+      showToast('Suscripción aprobada.');
+      renderAdminPanel();
+    }));
+    container.querySelectorAll('[data-reject-sub]').forEach((btn) => btn.addEventListener('click', async () => {
+      await Store.rejectSubscription(btn.getAttribute('data-reject-sub'), 'Rechazada en revisión');
+      showToast('Suscripción rechazada.');
+      renderAdminPanel();
+    }));
+  }
+
+  async function renderAdminCoberturaBitacoraTab(container) {
+    const [fichas, categorias, auditoria] = await Promise.all([
+      Store.getFichas({ includePaused: true }),
+      Store.getCategoriasExperiencia(),
+      Store.getAuditoria()
+    ]);
+
+    container.innerHTML = `
+      <div class="panel-card">
+        <h3>Categorías de Experiencias y servicios (${categorias.length} activas · editables)</h3>
+        <p class="field-hint" style="margin-top:0;">Las categorías configuradas aquí se sincronizan con el buscador público de Experiencias y servicios.</p>
+        <form id="form-admin-add-cat" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
+          <input type="text" id="adm-new-cat" required placeholder="Ej: Observación de Aves o Termas" style="flex:1; min-width:220px; min-height:42px; padding:6px 10px; border-radius:8px; border:1.5px solid #b8c29c;">
+          <button type="submit" class="btn btn-forest btn-sm">+ Agregar categoría</button>
+        </form>
+        <div style="display:flex; flex-wrap:wrap; gap:8px;">
+          ${categorias
+            .map(
+              (cat) => `
+              <span class="badge badge-bosque" style="display:inline-flex; align-items:center; gap:6px; padding:6px 10px; font-size:0.86rem;">
+                ${escapeHtml(cat)}
+                <button type="button" data-adm-del-cat="${escapeHtml(cat)}" aria-label="Eliminar ${escapeHtml(cat)}" style="background:none; border:none; color:inherit; cursor:pointer; font-weight:800; padding:0 2px;">✕</button>
+              </span>
+            `
+            )
+            .join('')}
+        </div>
+      </div>
+
+      <div class="panel-card">
+        <h3>Cobertura Territorial — 14 Comunas de la Provincia de Biobío</h3>
+        <div class="coverage-grid">
+          ${Store.COMUNAS_BIOBIO.map((comuna) => {
+            const countFichas = fichas.filter((f) => f.comuna === comuna && f.publicada !== false).length;
+            return `<div class="coverage-tile ${countFichas > 0 ? 'covered' : ''}"><strong>${escapeHtml(comuna)}</strong><div class="field-hint">${countFichas} ficha(s)</div></div>`;
+          }).join('')}
+        </div>
+      </div>
+
+      <div class="panel-card">
+        <h3>Bitácora de Auditoría reciente (${auditoria.length} eventos)</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Fecha / Hora</th><th>Actor</th><th>Acción</th><th>Detalle</th></tr></thead>
+            <tbody>
+              ${auditoria
+                .slice(0, 20)
+                .map(
+                  (ev) => `
+                  <tr>
+                    <td>${escapeHtml(formatDateTime(ev.fecha || ev.timestamp || new Date().toISOString()))}</td>
+                    <td><strong>${escapeHtml(ev.actor || 'Sistema')}</strong></td>
+                    <td>${escapeHtml(ev.accion || '')}</td>
+                    <td>${escapeHtml(ev.detalle || '')}</td>
+                  </tr>
+                `
+                )
+                .join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+
+    document.getElementById('form-admin-add-cat').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try {
+        await Store.addCategoriaExperiencia(document.getElementById('adm-new-cat').value);
+        showToast('Categoría agregada al catálogo.');
+        renderAdminPanel();
+      } catch (err) { showToast(err.message, true); }
+    });
+
+    container.querySelectorAll('[data-adm-del-cat]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        try {
+          await Store.deleteCategoriaExperiencia(btn.getAttribute('data-adm-del-cat'));
+          showToast('Categoría eliminada.');
+          renderAdminPanel();
+        } catch (err) { showToast(err.message, true); }
+      });
+    });
+  }
+
+  async function renderAdminCuponesCoberturaTab(container) {
+    const state = await Store.getState();
+    const coupons = state.cupones;
+    const emps = state.emprendedores;
+    const fichas = state.fichas;
+
+    container.innerHTML = `
+      <div class="panel-card">
+        <h3>Cupones de Campaña y PYMES (Plan Impulso / A tu Medida)</h3>
+        <form id="form-admin-coupon" class="form-grid-3" style="margin-bottom:14px;">
+          <div class="field"><label for="ac-code">Código *</label><input type="text" id="ac-code" required placeholder="Ej: BIOBIO2026"></div>
+          <div class="field">
+            <label for="ac-alcance">Alcance</label>
+            <select id="ac-alcance"><option value="global">Global BioTour</option><option value="pyme">Emprendimiento (Solo Hospedaje)</option></select>
+          </div>
+          <div class="field" id="ac-emp-wrap" style="display:none;">
+            <label for="ac-emp">PYME</label>
+            <select id="ac-emp">${emps.map((e) => `<option value="${escapeHtml(e.id)}">${escapeHtml(e.nombreComercial)}</option>`).join('')}</select>
+          </div>
+          <div class="field"><label for="ac-valor">Descuento (%)</label><input type="number" id="ac-valor" value="10" min="1" required></div>
+          <div class="field"><label for="ac-desc">Descripción</label><input type="text" id="ac-desc" required placeholder="Descuento de campaña"></div>
+          <div style="display:flex; align-items:flex-end; margin-bottom:14px;"><button type="submit" class="btn btn-primary btn-block">Publicar cupón</button></div>
+        </form>
+
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>ID Único</th><th>Código</th><th>Alcance</th><th>Modalidad</th><th>Usos</th><th>Estado</th><th>Acción</th></tr></thead>
+            <tbody>
+              ${coupons
+                .map(
+                  (c) => `
+                  <tr>
+                    <td><code>${escapeHtml(c.codigoUnicoId || c.id)}</code></td>
+                    <td><strong>${escapeHtml(c.codigo)}</strong></td>
+                    <td>${c.alcance === 'global' ? 'Global' : 'PYME'}</td>
+                    <td>${c.aplicaModalidad === 'alojamiento' || c.alcance === 'pyme' ? 'Solo Hospedaje' : 'Todas'}</td>
+                    <td>${c.usosActuales}/${c.maxUsos}</td>
+                    <td><span class="badge ${c.activo ? 'badge-ok' : 'badge-danger'}">${c.activo ? 'Activo' : 'Inactivo'}</span></td>
+                    <td><button type="button" class="btn btn-outline btn-xs" data-adm-toggle-cup="${escapeHtml(c.id)}">${c.activo ? 'Pausar' : 'Activar'}</button></td>
+                  </tr>
+                `
+                )
+                .join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+
+    document.getElementById('ac-alcance').addEventListener('change', (e) => {
+      document.getElementById('ac-emp-wrap').style.display = e.target.value === 'pyme' ? 'flex' : 'none';
+    });
+
+    document.getElementById('form-admin-coupon').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const alc = document.getElementById('ac-alcance').value;
+      try {
+        await Store.createCoupon({
+          codigo: document.getElementById('ac-code').value,
+          alcance: alc,
+          emprendedorId: alc === 'pyme' ? document.getElementById('ac-emp').value : null,
+          valor: document.getElementById('ac-valor').value,
+          descripcion: document.getElementById('ac-desc').value,
+          byAdmin: true
+        });
+        showToast('Cupón publicado.');
+        renderAdminPanel();
+      } catch (err) { showToast(err.message, true); }
+    });
+
+    container.querySelectorAll('[data-adm-toggle-cup]').forEach((btn) => btn.addEventListener('click', async () => {
+      await Store.toggleCouponStatus(btn.getAttribute('data-adm-toggle-cup'));
+      renderAdminPanel();
+    }));
+  }
+
+  /* --- S3 + S4: ADMIN TAB PERMANENCIA POR CALIDAD (< 3,0 con >= 5), MODERACIÓN OBLIGATORIA Y LISTA NEGRA --- */
+  async function renderAdminResenasTab(container) {
+    const [reviews, alerts, allPerm, blacklist, fichas] = await Promise.all([
+      Store.getReviews(),
+      Store.getPermanenceAlerts(),
+      Store.getAllPermanenceStatuses(),
+      Store.getBlacklist(),
+      Store.getFichas({ includePaused: true })
+    ]);
+    const getFichaTitle = (fid) => { const f = fichas.find((x) => x.id === fid); return f ? f.titulo : fid; };
+    const pendingReviews = reviews.filter((r) => r.estadoModeracion === 'pendiente' || (!r.revisadaAdmin && r.visiblePublica === false));
+
+    container.innerHTML = `
+      <!-- S3: Monitor de Permanencia por Calidad (< 3,0 con >= 5 evaluaciones verificadas) -->
+      <div class="panel-card" data-tour="admin-resenas">
+        <h3>Estándares de Permanencia por Calidad (&lt; 3,0 ★ con &ge; 5 evaluaciones) y Reincorporación</h3>
+        <p class="field-hint" style="margin-top:0;">
+          Regla oficial BioTour: promedio real (sin redondear) inferior a <strong>3,0 ★</strong> con mínimo <strong>5 evaluaciones verificadas</strong> activa notificación y suspensión inmediata de la publicación (manteniendo reservas confirmadas). Reincorporación tras mínimo <strong>30 días corridos</strong>, resolución en <strong>10 días hábiles</strong> y seguimiento de <strong>90 días corridos</strong>.
+        </p>
+
+        ${
+          alerts.length > 0
+            ? alerts
+                .map(
+                  (al) => `
+                  <div class="alert-one-star-banner" style="margin-bottom:12px;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+                      <div>
+                        <strong>⚠ Alerta de Permanencia: ${escapeHtml(al.fichaTitulo)}</strong>
+                        <div style="margin-top:4px; font-size:0.9rem;">
+                          Promedio real: <strong>${escapeHtml(al.promedioRealTexto)} ★</strong> · <strong>${al.totalVerificadas}</strong> evaluaciones verificadas · Estado: <strong>${escapeHtml(al.estadoLabel)}</strong>.
+                        </div>
+                      </div>
+                      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                        ${
+                          !al.suspendido
+                            ? `<button type="button" class="btn btn-danger btn-sm" data-perm-suspend="${escapeHtml(al.emprendedorId)}">Suspender publicación por calidad</button>`
+                            : `<button type="button" class="btn btn-forest btn-sm" data-perm-reinstate-ok="${escapeHtml(al.emprendedorId)}">Aprobar reincorporación (90d)</button>
+                               <button type="button" class="btn btn-outline btn-sm" data-perm-reinstate-no="${escapeHtml(al.emprendedorId)}">Rechazar reincorporación</button>`
+                        }
+                      </div>
+                    </div>
+                    ${
+                      al.reincorporacion && al.reincorporacion.detalleMejoras
+                        ? `<div class="field-hint" style="margin-top:6px; color:var(--texto);"><strong>Solicitud de reincorporación (${escapeHtml(al.reincorporacion.estado)}):</strong> "${escapeHtml(al.reincorporacion.detalleMejoras)}"</div>`
+                        : ''
+                    }
+                  </div>
+                `
+                )
+                .join('')
+            : '<div class="notice">Todos los prestadores cumplen con el estándar de permanencia BioTour.</div>'
+        }
+
+        <div class="table-wrap" style="margin-bottom:14px;">
+          <table>
+            <thead><tr><th>Emprendimiento</th><th>Promedio real</th><th>Evaluaciones verificadas</th><th>Estado de permanencia</th></tr></thead>
+            <tbody>
+              ${allPerm
+                .map(
+                  (pm) => `
+                  <tr>
+                    <td><strong>${escapeHtml(pm.fichaTitulo)}</strong></td>
+                    <td>${pm.totalVerificadas === 0 ? 'Sin evaluaciones todavía' : `<strong>${escapeHtml(pm.promedioRealTexto)} ★</strong>`}</td>
+                    <td>${pm.totalVerificadas}</td>
+                    <td><span class="badge ${pm.badgeClass}">${escapeHtml(pm.estadoLabel)}</span></td>
+                  </tr>
+                `
+                )
+                .join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- S4: Filtro Obligatorio de Moderación de Reseñas por BioTour -->
+      <div class="panel-card">
+        <div class="item-card-head" style="margin-bottom:8px;">
+          <h3 style="margin:0;">Filtro de Moderación de Evaluaciones (${reviews.length} total · ${pendingReviews.length} pendiente(s))</h3>
+          ${pendingReviews.length > 0 ? `<span class="badge badge-warn">${pendingReviews.length} por aprobar antes de publicar</span>` : '<span class="badge badge-ok">Al día</span>'}
+        </div>
+        <p class="field-hint" style="margin-top:0;">
+          <strong>Moderación obligatoria:</strong> Todas las evaluaciones de viajeros ingresan en estado <em>Pendiente</em> y no son visibles públicamente hasta ser aprobadas por BioTour. Las críticas negativas honestas deben respetarse y aprobarse.
+        </p>
+
+        <div class="item-list">
+          ${reviews
+            .map((r) => {
+              const isPending = r.estadoModeracion === 'pendiente' || (!r.revisadaAdmin && !r.visiblePublica);
+              const isRejected = r.estadoModeracion === 'rechazada';
+              return `
+              <div class="item-card" style="${isPending ? 'border-color:var(--acento); background:#fffdf5;' : Number(r.calificacion) <= 2 ? 'border-color:var(--peligro); background:#fff8f8;' : ''}">
+                <div class="item-card-head">
+                  <div>
+                    <strong>${escapeHtml(getFichaTitle(r.fichaId))}</strong> ·
+                    <span>${escapeHtml(r.clienteNombre)} (${escapeHtml(r.reservaCodigo)})</span>
+                    <div class="star-rating">${'★'.repeat(r.calificacion)}<span class="star-empty">${'☆'.repeat(5 - r.calificacion)}</span> (${r.calificacion}/5)</div>
+                    ${r.comentario ? `<p style="margin:4px 0 0; font-size:0.92rem;">${escapeHtml(r.comentario)}</p>` : '<p class="field-hint" style="margin:4px 0 0;">Sin comentario escrito.</p>'}
+                    ${
+                      r.respuestaEmprendedor && r.respuestaEmprendedor.texto
+                        ? `<div class="field-hint" style="margin-top:4px;"><strong>Respuesta del prestador:</strong> ${escapeHtml(r.respuestaEmprendedor.texto)}</div>`
+                        : ''
+                    }
+                  </div>
+                  <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                    <span class="badge ${isPending ? 'badge-warn' : isRejected ? 'badge-danger' : r.visiblePublica ? 'badge-ok' : 'badge-comuna'}">
+                      ${isPending ? 'Pendiente de revisión' : isRejected ? 'Rechazada' : r.visiblePublica ? 'Publicada' : 'Oculta'}
+                    </span>
+                  </div>
+                </div>
+                <div class="item-actions">
+                  ${
+                    isPending
+                      ? `<button type="button" class="btn btn-forest btn-xs" data-rev-approve="${escapeHtml(r.id)}">✓ Aprobar y publicar</button>
+                         <button type="button" class="btn btn-outline btn-xs" data-rev-reject="${escapeHtml(r.id)}">Rechazar</button>`
+                      : `<button type="button" class="btn btn-outline btn-xs" data-rev-toggle-vis="${escapeHtml(r.id)}">
+                          ${r.visiblePublica ? 'Ocultar en ficha' : 'Publicar en ficha'}
+                        </button>`
+                  }
+                  <button type="button" class="btn btn-danger btn-xs" data-rev-blacklist="${escapeHtml(r.id)}">
+                    Eliminar y agregar a Lista Negra
+                  </button>
+                </div>
+              </div>
+            `;
+            })
+            .join('')}
+        </div>
+      </div>
+
+      <div class="panel-card">
+        <h3>Lista Negra de Usuarios (Bloqueo reversible)</h3>
+        <p class="field-hint" style="margin-top:0;">Las cuentas en Lista Negra quedan bloqueadas para calificar o reservar. Puedes revertir cualquier bloqueo con <strong>Deshacer</strong>.</p>
+        ${
+          blacklist.length === 0
+            ? '<div class="notice">No hay usuarios en Lista Negra.</div>'
+            : `<div class="table-wrap">
+                <table>
+                  <thead><tr><th>Usuario</th><th>Código de bloqueo</th><th>Motivo</th><th>Fecha</th><th>Acción</th></tr></thead>
+                  <tbody>
+                    ${blacklist
+                      .map(
+                        (b) => `
+                        <tr>
+                          <td><strong>${escapeHtml(b.nombre || 'Usuario')}</strong><div class="field-hint">${escapeHtml(b.emailEnmascarado)}</div></td>
+                          <td><code>${escapeHtml(String(b.emailHash || '').slice(0, 18))}...</code></td>
+                          <td>${escapeHtml(b.motivo)}</td>
+                          <td>${formatDateLabel(b.fechaBloqueo)}</td>
+                          <td><button type="button" class="btn btn-outline btn-sm" data-undo-bl="${escapeHtml(b.id)}">Deshacer</button></td>
+                        </tr>
+                      `
+                      )
+                      .join('')}
+                  </tbody>
+                </table>
+              </div>`
+        }
+      </div>
+    `;
+
+    container.querySelectorAll('[data-perm-suspend]').forEach((btn) => btn.addEventListener('click', async () => {
+      await Store.suspendEntrepreneurForQuality(btn.getAttribute('data-perm-suspend'));
+      showToast('Publicación suspendida por estándar de calidad (< 3,0 ★). Reservas confirmadas siguen vigentes.');
+      await refreshNotificationBadge();
+      renderAdminPanel();
+    }));
+
+    container.querySelectorAll('[data-perm-reinstate-ok]').forEach((btn) => btn.addEventListener('click', async () => {
+      await Store.resolveReinstatement(btn.getAttribute('data-perm-reinstate-ok'), true, 'Mejoras acreditadas. Reactivado bajo seguimiento de 90 días corridos.');
+      showToast('Reincorporación aprobada con seguimiento de 90 días.');
+      await refreshNotificationBadge();
+      renderAdminPanel();
+    }));
+
+    container.querySelectorAll('[data-perm-reinstate-no]').forEach((btn) => btn.addEventListener('click', async () => {
+      await Store.resolveReinstatement(btn.getAttribute('data-perm-reinstate-no'), false, 'Se requieren evidencias adicionales de mejora antes de reactivar.');
+      showToast('Solicitud de reincorporación rechazada.');
+      await refreshNotificationBadge();
+      renderAdminPanel();
+    }));
+
+    container.querySelectorAll('[data-rev-approve]').forEach((btn) => btn.addEventListener('click', async () => {
+      await Store.approveReview(btn.getAttribute('data-rev-approve'));
+      showToast('Evaluación aprobada y publicada en la ficha.');
+      await refreshNotificationBadge();
+      renderAdminPanel();
+    }));
+
+    container.querySelectorAll('[data-rev-reject]').forEach((btn) => btn.addEventListener('click', async () => {
+      await Store.rejectReview(btn.getAttribute('data-rev-reject'), 'Incumple normas de contenido permitido');
+      showToast('Evaluación rechazada en moderación.');
+      await refreshNotificationBadge();
+      renderAdminPanel();
+    }));
+
+    container.querySelectorAll('[data-rev-toggle-vis]').forEach((btn) => btn.addEventListener('click', async () => {
+      await Store.toggleReviewVisibility(btn.getAttribute('data-rev-toggle-vis'));
+      showToast('Visibilidad de reseña actualizada.');
+      renderAdminPanel();
+    }));
+
+    container.querySelectorAll('[data-rev-blacklist]').forEach((btn) => btn.addEventListener('click', async () => {
+      await Store.deleteAndBlacklistReviewer(btn.getAttribute('data-rev-blacklist'), 'Calificación abusiva reiterada');
+      showToast('Calificador eliminado y agregado a Lista Negra (puedes usar Deshacer).');
+      await refreshNotificationBadge();
+      renderAdminPanel();
+    }));
+
+    container.querySelectorAll('[data-undo-bl]').forEach((btn) => btn.addEventListener('click', async () => {
+      await Store.undoBlacklistUser(btn.getAttribute('data-undo-bl'));
+      showToast('Bloqueo en Lista Negra deshecho.');
+      await refreshNotificationBadge();
+      renderAdminPanel();
+    }));
+  }
+
+  /* --- S9: ADMIN TAB AFILIACIONES DUALES + REGISTRO ASISTIDO ADULTO MAYOR + DESHACER --- */
+  async function openAssistedAffiliationModal() {
+    const plans = await Store.getPlans();
+    const body = document.getElementById('afi-asistida-body');
+    body.innerHTML = `
+      <p class="field-hint" style="margin-top:0;">
+        Crea la ficha inicial para emprendedores que no manejan formularios digitales o no cuentan con RUT de empresa (RUT personal aceptado).
+      </p>
+      <form id="form-assisted-afi">
+        <div class="form-grid-2">
+          <div class="field"><label for="asist-nombre">Nombre del emprendimiento *</label><input type="text" id="asist-nombre" required placeholder="Ej: Cabañas Don Pedro"></div>
+          <div class="field"><label for="asist-titular">Titular *</label><input type="text" id="asist-titular" required placeholder="Ej: Pedro Paredes"></div>
+        </div>
+        <div class="form-grid-2">
+          <div class="field"><label for="asist-rut-tipo">Tipo RUT</label><select id="asist-rut-tipo"><option value="personal">RUT personal</option><option value="empresa">RUT empresa</option></select></div>
+          <div class="field"><label for="asist-rut">RUT *</label><input type="text" id="asist-rut" required placeholder="Ej: 7.420.118-3"></div>
+        </div>
+        <div class="form-grid-2">
+          <div class="field"><label for="asist-comuna">Comuna *</label><select id="asist-comuna">${Store.COMUNAS_BIOBIO.map((c) => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('')}</select></div>
+          <div class="field"><label for="asist-fono">Teléfono *</label><input type="tel" id="asist-fono" required placeholder="+56 9 7120 3344"></div>
+        </div>
+        <div class="form-grid-2">
+          <div class="field"><label for="asist-plan">Plan inicial asignado *</label><select id="asist-plan">${plans.map((p) => `<option value="${escapeHtml(p.id)}">${escapeHtml(p.nombre)} — ${formatCLP(p.precioMensual)}/mes</option>`).join('')}</select></div>
+          <div class="field"><label for="asist-tarifa">Tarifa base (CLP) *</label><input type="number" id="asist-tarifa" value="60000" min="10000" required></div>
+        </div>
+        <div class="field"><label for="asist-correo">Correo (opcional)</label><input type="email" id="asist-correo" placeholder="correo@ejemplo.cl"></div>
+        <button type="submit" class="btn btn-primary btn-block">Crear ficha y activar plan ahora</button>
+      </form>
+    `;
+
+    document.getElementById('form-assisted-afi').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try {
+        const res = await Store.createAssistedAffiliation({
+          nombreComercial: document.getElementById('asist-nombre').value,
+          titular: document.getElementById('asist-titular').value,
+          rutTipo: document.getElementById('asist-rut-tipo').value,
+          rut: document.getElementById('asist-rut').value,
+          comuna: document.getElementById('asist-comuna').value,
+          telefono: document.getElementById('asist-fono').value,
+          planInicialId: document.getElementById('asist-plan').value,
+          tarifaBase: document.getElementById('asist-tarifa').value,
+          correo: document.getElementById('asist-correo').value
+        });
+        closeModal('modal-afiliacion-asistida');
+        showToast(`Ficha asistida "${res.ficha.titulo}" creada y publicada.`);
+        await renderAdminPanel();
+      } catch (err) { showToast(err.message, true); }
+    });
+    openModal('modal-afiliacion-asistida');
+  }
+
+  async function renderAdminAfiliacionesTab(container) {
+    const [solicitudes, plans] = await Promise.all([Store.getAffiliations(), Store.getPlans()]);
+    const getPlanName = (pid) => { const p = plans.find((x) => x.id === pid); return p ? p.nombre : pid; };
+
+    container.innerHTML = `
+      <div class="panel-card" data-tour="admin-afiliaciones">
+        <div class="item-card-head" style="margin-bottom:14px;">
+          <div>
+            <h3 style="margin-bottom:4px;">Afiliación Dual de Emprendimientos</h3>
+            <p class="field-hint" style="margin:0;">Acepta auto-registros con RUT personal (estado En revisión) o crea fichas asistidas para adultos mayores.</p>
+          </div>
+          <button type="button" class="btn btn-primary" id="btn-open-assisted-afi">+ Crear ficha asistida (Adulto mayor)</button>
+        </div>
+
+        <div class="item-list">
+          ${solicitudes
+            .map(
+              (s) => `
+              <div class="item-card">
+                <div class="item-card-head">
+                  <div>
+                    <strong>${escapeHtml(s.nombreComercial)}</strong> (${escapeHtml(s.comuna)})
+                    <span class="badge badge-cielo" style="margin-left:6px;">${s.via === 'asistida_adulto_mayor' ? 'Asistida BioTour' : 'Auto-registro'}</span>
+                    <div class="field-hint">
+                      Titular: ${escapeHtml(s.titular)} · RUT (${escapeHtml(s.rutTipo)}): ${escapeHtml(s.rut)} · Tel: ${escapeHtml(s.telefono)} · Plan inicial: <strong>${escapeHtml(getPlanName(s.planInicialId))}</strong>
+                    </div>
+                  </div>
+                  <span class="badge ${s.estado === 'Aprobada' ? 'badge-ok' : s.estado === 'En revisión' ? 'badge-warn' : 'badge-danger'}">${escapeHtml(s.estado)}</span>
+                </div>
+                ${s.motivoRechazo ? `<div class="field-hint" style="color:var(--peligro);">Motivo rechazo: ${escapeHtml(s.motivoRechazo)}</div>` : ''}
+                <div class="item-actions">
+                  ${
+                    s.estado === 'En revisión'
+                      ? `<button type="button" class="btn btn-forest btn-sm" data-afi-approve-panel="${escapeHtml(s.id)}">Aprobar y publicar</button>
+                         <button type="button" class="btn btn-outline btn-sm" data-afi-approve-phone="${escapeHtml(s.id)}">Confirmar vía teléfono</button>
+                         <button type="button" class="btn btn-danger btn-sm" data-afi-reject="${escapeHtml(s.id)}">Rechazar</button>`
+                      : s.estado === 'Rechazada'
+                      ? `<button type="button" class="btn btn-outline btn-sm" data-afi-undo-reject="${escapeHtml(s.id)}">Deshacer rechazo</button>`
+                      : ''
+                  }
+                </div>
+              </div>
+            `
+            )
+            .join('')}
+        </div>
+      </div>
+    `;
+
+    document.getElementById('btn-open-assisted-afi').addEventListener('click', openAssistedAffiliationModal);
+
+    container.querySelectorAll('[data-afi-approve-panel]').forEach((btn) => btn.addEventListener('click', async () => {
+      await Store.approveAffiliation(btn.getAttribute('data-afi-approve-panel'), 'panel');
+      showToast('Emprendimiento aprobado y publicado con plan inicial.');
+      await refreshNotificationBadge();
+      renderAdminPanel();
+    }));
+    container.querySelectorAll('[data-afi-approve-phone]').forEach((btn) => btn.addEventListener('click', async () => {
+      await Store.approveAffiliation(btn.getAttribute('data-afi-approve-phone'), 'teléfono');
+      showToast('Confirmado vía teléfono y publicado.');
+      await refreshNotificationBadge();
+      renderAdminPanel();
+    }));
+    container.querySelectorAll('[data-afi-reject]').forEach((btn) => btn.addEventListener('click', async () => {
+      await Store.rejectAffiliation(btn.getAttribute('data-afi-reject'), 'Datos pendientes de verificación');
+      showToast('Solicitud rechazada (puedes usar Deshacer).');
+      await refreshNotificationBadge();
+      renderAdminPanel();
+    }));
+    container.querySelectorAll('[data-afi-undo-reject]').forEach((btn) => btn.addEventListener('click', async () => {
+      await Store.undoRejectAffiliation(btn.getAttribute('data-afi-undo-reject'));
+      showToast('Rechazo deshecho: la solicitud volvió a En revisión.');
+      await refreshNotificationBadge();
+      renderAdminPanel();
+    }));
+  }
+
+  /* ========================================================================
+     CAMBIO DE ROL Y MODAL CORREOS / AVISOS
+     ======================================================================== */
+  async function switchRole(role) {
+    stopActivePreviewVideo();
+    stopCheckoutTimer();
+    appState.activeRole = role;
+    document.querySelectorAll('.role-pill').forEach((btn) => {
+      const isMatch = btn.getAttribute('data-role') === role;
+      btn.classList.toggle('active', isMatch);
+      btn.setAttribute('aria-selected', String(isMatch));
+    });
+    document.querySelectorAll('.role-view').forEach((v) => {
+      v.classList.toggle('active', v.id === 'view-' + role);
+    });
+
+    if (role === 'cliente') await renderClientCatalog();
+    else if (role === 'emprendedor') await renderEmprendedorPanel();
+    else await renderAdminPanel();
+
+    await refreshNotificationBadge();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  async function openNotificationsPreviewModal(initialRole = null) {
+    const bodyEl = document.getElementById('notif-preview-body');
+    if (!bodyEl) return;
+
+    const [emps, reservasAll, mediaAll, alerts, afiliaciones, cfg] = await Promise.all([
+      Store.getEmprendedores(),
+      Store.getReservas(),
+      Store.getAllMedia(),
+      Store.getSustainedOneStarAlerts(),
+      Store.getAffiliations(),
+      Store.getBioTourConfig()
+    ]);
+
+    const currentEmp = emps.find((e) => e.id === appState.empId) || emps[0];
+    const pendingMedia = mediaAll.filter((m) => m.estado === 'pendiente');
+    const pendingAfi = afiliaciones.filter((a) => a.estado === 'En revisión');
+    const sampleRes = reservasAll.find((r) => r.estado === 'Pendiente') || reservasAll[0];
+    const anticipo = sampleRes && (sampleRes.montoAnticipo50 != null ? sampleRes.montoAnticipo50 : Math.round(sampleRes.totalTransferir * 0.5));
+    const saldo = sampleRes && (sampleRes.saldoPendiente50 != null ? sampleRes.saldoPendiente50 : sampleRes.totalTransferir - anticipo);
+
+    const templatesByRole = {
+      admin: [
+        {
+          shortLabel: `Foto nueva (plazo 24 h) (${pendingMedia.length})`,
+          trigger: 'Inmediato al subir foto o video una PYME',
+          from: 'moderacion@biotourbiobio.cl',
+          to: cfg.correoComercial,
+          subject: `Foto nueva esperando validación (plazo 24 h) — ${pendingMedia.length} pendiente(s)`,
+          heading: 'Tienes 24 horas para validar fotos nuevas',
+          bodyHtml: `
+            <p>Hola <strong>Catalina</strong>,</p>
+            <p>Hay <strong>${pendingMedia.length}</strong> archivo(s) nuevos esperando revisión dentro del plazo de <strong>24 horas para validar fotos</strong>:</p>
+            <div class="email-detail-box is-warn">
+              ${pendingMedia.slice(0, 3).map((m) => `<div>• <strong>${escapeHtml(m.titulo)}</strong> — ${escapeHtml(Store.getMediaSlaInfo(m).label)}</div>`).join('') || '<div>Sin archivos pendientes ahora.</div>'}
+            </div>
+          `,
+          ctaLabel: 'Ir a Moderación',
+          ctaAction: { role: 'admin', tab: 'moderacion' }
+        },
+        {
+          shortLabel: `Nueva calificación / Alerta 1★ (${alerts.length})`,
+          trigger: 'Inmediato al recibir calificación o 1 estrella sostenida',
+          from: 'calidad@biotourbiobio.cl',
+          to: cfg.correoComercial,
+          subject: alerts.length > 0 ? `ALERTA 1★ sostenida: ${alerts[0].fichaTitulo}` : 'Nueva calificación de viajero verificado',
+          heading: 'Monitoreo de calificaciones y Lista Negra',
+          bodyHtml: `
+            <p>Hola <strong>Catalina</strong>,</p>
+            <p>${alerts.length > 0 ? `<strong>${escapeHtml(alerts[0].fichaTitulo || alerts[0].negocioNombre)}</strong> registra promedio real ${escapeHtml(alerts[0].promedioRealTexto || '—')} ★ (${Number(alerts[0].totalVerificadas || 0)} evaluaciones verificadas), por debajo del estándar de permanencia (3,0 ★).` : 'Se registró una nueva calificación verificada en BioTour.'}</p>
+            <p>Puedes aprobar para vista pública o eliminar cuentas abusivas hacia Lista Negra (reversible con Deshacer).</p>
+          `,
+          ctaLabel: 'Abrir Reseñas y Lista Negra',
+          ctaAction: { role: 'admin', tab: 'resenas' }
+        },
+        {
+          shortLabel: `Solicitud afiliación (${pendingAfi.length})`,
+          trigger: 'Inmediato al auto-registrarse un emprendimiento',
+          from: 'afiliaciones@biotourbiobio.cl',
+          to: cfg.correoComercial,
+          subject: `Solicitud de afiliación recibida — ${pendingAfi[0] ? pendingAfi[0].nombreComercial : 'Nueva PYME'}`,
+          heading: 'Nueva solicitud en estado En revisión',
+          bodyHtml: `
+            <p>Un emprendedor completó su auto-registro (se acepta RUT personal):</p>
+            <div class="email-detail-box">
+              <div><strong>Emprendimiento:</strong> ${escapeHtml(pendingAfi[0] ? pendingAfi[0].nombreComercial : 'Cabañas Salto del Laja')}</div>
+              <div><strong>Estado:</strong> En revisión (confirmable vía teléfono o panel)</div>
+            </div>
+          `,
+          ctaLabel: 'Revisar Afiliaciones',
+          ctaAction: { role: 'admin', tab: 'afiliaciones' }
+        }
+      ],
+      cliente: [
+        {
+          shortLabel: 'Confirmación reserva 50/50',
+          trigger: 'Al enviar comprobante Voucher 1 y al confirmar la PYME',
+          from: 'reservas@biotourbiobio.cl',
+          to: sampleRes ? sampleRes.clienteEmail : 'viajero@biotour.cl',
+          subject: `Confirmación reserva 50/50 (${sampleRes ? sampleRes.codigo : 'BT-2026-4155'})`,
+          heading: 'Resumen de tu reserva 50/50 en BioTour',
+          bodyHtml: `
+            <p>Hola <strong>${escapeHtml(sampleRes ? sampleRes.clienteNombre : 'Viajero')}</strong>,</p>
+            <div class="email-detail-box is-ok">
+              <div><strong>Código:</strong> ${escapeHtml(sampleRes ? sampleRes.codigo : 'BT-2026-4155')}</div>
+              <div><strong>50% Anticipo (Voucher 1):</strong> ${formatCLP(anticipo)}</div>
+              <div><strong>50% Saldo al llegar (Voucher 2):</strong> ${formatCLP(saldo)}</div>
+              <div><strong>Política de Cancelación:</strong> ${escapeHtml(Store.getCancellationPolicyInfo(sampleRes && sampleRes.politicaCancelacion).nombre)}</div>
+            </div>
+          `,
+          ctaLabel: 'Volver al Portal Viajeros',
+          ctaAction: { role: 'cliente' }
+        }
+      ],
+      emprendedor: [
+        {
+          shortLabel: 'Reserva 50/50 recibida',
+          trigger: 'Inmediato cuando el viajero sube Voucher 1',
+          from: 'avisos@biotourbiobio.cl',
+          to: currentEmp.correo,
+          subject: `Nueva reserva 50/50 por confirmar — ${sampleRes ? sampleRes.codigo : 'BT-2026-4155'}`,
+          heading: 'Confirma el anticipo del 50% (Voucher 1)',
+          bodyHtml: `
+            <p>Hola <strong>${escapeHtml(currentEmp.titular)}</strong>,</p>
+            <div class="email-detail-box">
+              <div><strong>50% Anticipo (Voucher 1):</strong> ${formatCLP(anticipo)}</div>
+              <div><strong>50% al llegar (Voucher 2):</strong> ${formatCLP(saldo)}</div>
+            </div>
+            <p>Sin comprobante aprobado la fecha no queda reservada. Confirma el abono en tu cuenta bancaria editable.</p>
+          `,
+          ctaLabel: 'Ir a Reservas 50/50',
+          ctaAction: { role: 'emprendedor', tab: 'reservas' }
+        }
+      ]
+    };
+
+    let selectedRole = initialRole && templatesByRole[initialRole] ? initialRole : 'admin';
+    let selectedIdx = 0;
+
+    const renderNotifContent = () => {
+      const list = templatesByRole[selectedRole] || templatesByRole.admin;
+      if (selectedIdx >= list.length) selectedIdx = 0;
+      const tpl = list[selectedIdx];
+
+      bodyEl.innerHTML = `
+        <div class="notif-role-tabs">
+          <button type="button" class="emp-subtab-pill ${selectedRole === 'admin' ? 'active' : ''}" data-notif-role="admin">Catalina (Admin)</button>
+          <button type="button" class="emp-subtab-pill ${selectedRole === 'cliente' ? 'active' : ''}" data-notif-role="cliente">Viajero</button>
+          <button type="button" class="emp-subtab-pill ${selectedRole === 'emprendedor' ? 'active' : ''}" data-notif-role="emprendedor">Emprendedor</button>
+        </div>
+
+        <div class="notif-template-pills">
+          ${list.map((item, idx) => `<button type="button" class="slot-pill-btn ${idx === selectedIdx ? 'active' : ''}" data-notif-idx="${idx}">${escapeHtml(item.shortLabel)}</button>`).join('')}
+        </div>
+
+        <div class="email-frame">
+          <div class="email-meta-bar">
+            <div><span>De:</span> <strong>${escapeHtml(tpl.from)}</strong></div>
+            <div><span>Para:</span> <strong>${escapeHtml(tpl.to)}</strong></div>
+            <div><span>Asunto:</span> <strong>${escapeHtml(tpl.subject)}</strong></div>
+            <div class="email-meta-tags"><span class="badge badge-comuna">${escapeHtml(tpl.trigger)}</span></div>
+          </div>
+          <div class="email-brand-head"><img src="./assets/logo-blanco.png" alt="BioTour"><span>Provincia de Biobío</span></div>
+          <div class="email-body-card">
+            <h3>${escapeHtml(tpl.heading)}</h3>
+            ${tpl.bodyHtml}
+            <div style="margin-top:16px;"><button type="button" class="btn btn-primary" id="btn-notif-email-cta">${escapeHtml(tpl.ctaLabel)}</button></div>
+          </div>
+        </div>
+      `;
+
+      bodyEl.querySelectorAll('[data-notif-role]').forEach((btn) => btn.addEventListener('click', () => {
+        selectedRole = btn.getAttribute('data-notif-role');
+        selectedIdx = 0;
+        renderNotifContent();
+      }));
+      bodyEl.querySelectorAll('[data-notif-idx]').forEach((btn) => btn.addEventListener('click', () => {
+        selectedIdx = Number(btn.getAttribute('data-notif-idx')) || 0;
+        renderNotifContent();
+      }));
+      document.getElementById('btn-notif-email-cta').addEventListener('click', async () => {
+        closeModal('modal-notifications-preview');
+        if (tpl.ctaAction) {
+          if (tpl.ctaAction.role === 'emprendedor' && tpl.ctaAction.tab) appState.empTab = tpl.ctaAction.tab;
+          if (tpl.ctaAction.role === 'admin' && tpl.ctaAction.tab) appState.adminTab = tpl.ctaAction.tab;
+          await switchRole(tpl.ctaAction.role);
+        }
+      });
+    };
+
+    renderNotifContent();
+    openModal('modal-notifications-preview');
+  }
+
+  function bindGlobalEvents() {
+    document.querySelectorAll('.role-pill').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        TourEngine.stop();
+        switchRole(btn.getAttribute('data-role'));
+      });
+    });
+
+    document.getElementById('brand-home-link').addEventListener('click', (e) => {
+      e.preventDefault();
+      TourEngine.stop();
+      switchRole('cliente');
+    });
+
+    document.querySelectorAll('.lang-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        appState.lang = btn.getAttribute('data-lang');
+        applyLanguageTranslations();
+        renderClientCatalog();
+      });
+    });
+
+    document.getElementById('btn-footer-terms').addEventListener('click', () => openTermsModal());
+    document.getElementById('btn-footer-affiliate').addEventListener('click', () => openAuthModal('register_pyme', ''));
+
+    document.getElementById('btn-ver-mas-aloj').addEventListener('click', async () => {
+      appState.filters.modalidad = 'alojamiento';
+      appState.filters.categoria = 'Todas';
+      appState.filters.fromAssistant = false;
+      await renderClientCatalog();
+      document.getElementById('catalogo-experiencias').scrollIntoView({ behavior: 'smooth' });
+    });
+
+    document.getElementById('btn-ver-mas-exp').addEventListener('click', async () => {
+      appState.filters.modalidad = 'evento_dia';
+      appState.filters.categoria = 'Todas';
+      appState.filters.fromAssistant = false;
+      await renderClientCatalog();
+      document.getElementById('catalogo-experiencias').scrollIntoView({ behavior: 'smooth' });
+    });
+
+    document.getElementById('btn-open-notifications-preview').addEventListener('click', () => {
+      TourEngine.stop();
+      openNotificationsPreviewModal(appState.activeRole);
+    });
+
+    document.getElementById('btn-start-tour').addEventListener('click', () => TourEngine.start(appState.activeRole));
+    document.getElementById('btn-emp-tour').addEventListener('click', () => TourEngine.start('emprendedor'));
+    document.getElementById('btn-admin-tour').addEventListener('click', () => TourEngine.start('admin'));
+    document.getElementById('tour-btn-next').addEventListener('click', () => TourEngine.next());
+    document.getElementById('tour-btn-prev').addEventListener('click', () => TourEngine.prev());
+    document.getElementById('tour-btn-skip').addEventListener('click', () => TourEngine.stop());
+
+    document.getElementById('btn-open-emp-wizard').addEventListener('click', openEmpWizardModal);
+    document.getElementById('btn-edit-biotour-bank').addEventListener('click', openBioTourBankModal);
+
+    document.getElementById('btn-reset-demo').addEventListener('click', async () => {
+      if (!global.confirm('¿Restablecer todos los datos y archivos al estado inicial?')) return;
+      TourEngine.stop();
+      appState.currentUser = null;
+      appState.pendingAuthRedirect = null;
+      saveSessionUser(null);
+      await Store.resetDemoData();
+      renderHeaderAuthCluster();
+      await refreshNotificationBadge();
+      showToast('Datos restablecidos correctamente.');
+      switchRole(appState.activeRole);
+    });
+
+    document.getElementById('btn-open-assistant').addEventListener('click', openAssistantModal);
+    document.getElementById('btn-clear-filters').addEventListener('click', clearClientFilters);
+
+    // Enlaces limpios de navegación en el header comercial (Hospedajes / Experiencias / Planes)
+    document.querySelectorAll('[data-header-nav]').forEach((navBtn) => {
+      navBtn.addEventListener('click', () => {
+        const target = navBtn.getAttribute('data-header-nav');
+        document.querySelectorAll('[data-header-nav]').forEach((b) => b.classList.toggle('active', b === navBtn));
+        if (target === 'emprende' || target === 'planes') {
+          openModal('modal-emprende');
+          return;
+        }
+        if (appState.activeRole !== 'cliente') {
+          switchRole('cliente');
+        }
+        appState.filters.modalidad = target;
+        appState.filters.fromAssistant = false;
+        renderClientCatalog();
+        const catEl = document.getElementById('catalogo-experiencias');
+        if (catEl) catEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    });
+
+    const btnEmprendeFormal = document.getElementById('btn-emprende-formal');
+    if (btnEmprendeFormal) {
+      btnEmprendeFormal.addEventListener('click', () => {
+        closeModal('modal-emprende');
+        openAuthModal('register_pyme', '');
+      });
+    }
+    const btnEmprendeVitrina = document.getElementById('btn-emprende-vitrina');
+    if (btnEmprendeVitrina) {
+      btnEmprendeVitrina.addEventListener('click', () => {
+        closeModal('modal-emprende');
+        showToast('Registro en modo Vitrina (sin IVA): tu ficha mostrará contacto directo por WhatsApp.');
+        openAuthModal('register_pyme', '');
+      });
+    }
+    document.addEventListener('click', (e) => {
+      const trigger = e.target && e.target.closest && e.target.closest('[data-open-emprende]');
+      if (trigger) openModal('modal-emprende');
+    });
+
+    // Widget flotante discreto de Modo Presentación (esquina inferior derecha)
+    const demoDock = document.getElementById('demo-dock');
+    const demoPopover = document.getElementById('demo-popover');
+    const btnToggleDock = document.getElementById('btn-toggle-demo-dock');
+    const btnCloseDock = document.getElementById('btn-close-demo-dock');
+    if (btnToggleDock && demoPopover) {
+      const setDockOpen = (open) => {
+        demoPopover.hidden = !open;
+        btnToggleDock.setAttribute('aria-expanded', open ? 'true' : 'false');
+      };
+      btnToggleDock.addEventListener('click', (e) => {
+        e.stopPropagation();
+        setDockOpen(demoPopover.hidden);
+      });
+      if (btnCloseDock) btnCloseDock.addEventListener('click', () => setDockOpen(false));
+      document.addEventListener('click', (e) => {
+        if (!demoPopover.hidden && demoDock && !demoDock.contains(e.target)) {
+          setDockOpen(false);
+        }
+      });
+      demoPopover.querySelectorAll('.role-pill, .demo-tool-btn').forEach((item) => {
+        item.addEventListener('click', () => setDockOpen(false));
+      });
+    }
+
+    document.querySelectorAll('[data-search-mode]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        appState.filters.modalidad = btn.getAttribute('data-search-mode');
+        appState.filters.fromAssistant = false;
+        renderClientCatalog();
+      });
+    });
+
+    document.getElementById('search-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (appState.filters.modalidad === 'evento_dia') {
+        appState.filters.comuna = document.getElementById('filter-comuna-evento').value;
+        appState.filters.tipoEvento = document.getElementById('filter-tipo-evento').value;
+        appState.filters.fechaDia = document.getElementById('filter-fecha-dia').value;
+        appState.filters.personas = 0;
+      } else {
+        appState.filters.comuna = document.getElementById('filter-comuna-aloj').value;
+        appState.filters.fechaInicio = document.getElementById('filter-fecha-inicio').value;
+        appState.filters.fechaFin = document.getElementById('filter-fecha-fin').value;
+        appState.filters.personas = Number(document.getElementById('filter-personas-aloj').value) || 0;
+      }
+      appState.filters.fromAssistant = false;
+      renderClientCatalog();
+      document.getElementById('catalogo-experiencias').scrollIntoView({ behavior: 'smooth' });
+    });
+
+    document.getElementById('chips-categorias').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-chip-cat]');
+      if (!btn) return;
+      const cat = btn.getAttribute('data-chip-cat');
+      appState.filters.categoria = cat;
+      appState.filters.fromAssistant = false;
+      if (cat === 'Todas') {
+        appState.filters.tipoEvento = 'Todos';
+      } else if (cat === 'Hospedajes') {
+        appState.filters.modalidad = 'alojamiento';
+        appState.filters.categoria = 'Todas';
+        appState.filters.tipoEvento = 'Todos';
+        syncSearchModeUI();
+      } else {
+        appState.filters.modalidad = 'evento_dia';
+        appState.filters.categoria = 'Todas';
+        appState.filters.tipoEvento = cat;
+        const tipoSel = document.getElementById('filter-tipo-evento');
+        if (tipoSel) tipoSel.value = cat;
+        syncSearchModeUI();
+      }
+      renderClientCatalog();
+    });
+
+    document.getElementById('emp-selector').addEventListener('change', (e) => {
+      appState.empId = e.target.value;
+      appState.calUnitId = 'all';
+      appState.calSlot = 'Día completo';
+      appState.calShowHorariosEditor = false;
+      appState.empResSearch = '';
+      renderEmprendedorPanel();
+    });
+
+    document.getElementById('emp-tabs').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-emp-tab]');
+      if (!btn) return;
+      appState.empTab = btn.getAttribute('data-emp-tab');
+      renderEmprendedorPanel();
+    });
+
+    document.getElementById('admin-tabs').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-admin-tab]');
+      if (!btn) return;
+      appState.adminTab = btn.getAttribute('data-admin-tab');
+      renderAdminPanel();
+    });
+
+    document.querySelectorAll('[data-close-modal]').forEach((btn) => {
+      btn.addEventListener('click', () => closeModal(btn.getAttribute('data-close-modal')));
+    });
+
+    document.querySelectorAll('.modal-backdrop').forEach((backdrop) => {
+      backdrop.addEventListener('click', (e) => {
+        if (e.target === backdrop) closeModal(backdrop.id);
+      });
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        if (TourEngine.active) {
+          TourEngine.stop();
+          return;
+        }
+        document.querySelectorAll('.modal-backdrop.open').forEach((m) => closeModal(m.id));
+      }
+    });
+
+    window.addEventListener('scroll', () => {
+      TourEngine.reposition();
+    }, { passive: true });
+
+    window.addEventListener('resize', () => {
+      TourEngine.reposition();
+    });
+  }
+
+  document.addEventListener('DOMContentLoaded', async () => {
+    await Store.init();
+    await Store.recordVisit('portal');
+    initStaticClientElements();
+    applyLanguageTranslations();
+    bindGlobalEvents();
+    await refreshNotificationBadge();
+    await renderClientCatalog();
+  });
+})(window);

@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="es-CL">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BioTour — Hospedajes, Experiencias y Servicios en la Provincia de Biobío</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <a href="#top" class="skip-link">Saltar al contenido principal</a>
+  <!-- Encabezado principal BioTour (Header único limpio, estilo plataforma comercial) -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="#top" class="brand-logo" id="brand-home-link">
+        <img src="./assets/logo-blanco.png" alt="BioTour — Provincia de Biobío">
+        <span class="brand-tagline" id="header-tagline">Provincia de Biobío</span>
+      </a>
+      <nav class="header-nav" aria-label="Navegación principal">
+        <button type="button" class="header-nav-link active" data-header-nav="alojamiento">Hospedajes</button>
+        <button type="button" class="header-nav-link" data-header-nav="evento_dia">Experiencias y servicios</button>
+        <button type="button" class="header-nav-link" data-header-nav="emprende">Emprende con nosotros</button>
+      </nav>
+      <div class="header-right-cluster">
+        <div class="lang-switcher" id="lang-switcher" role="group" aria-label="Idioma">
+          <button type="button" class="lang-btn active" data-lang="es">ES</button>
+          <span class="lang-sep" aria-hidden="true">·</span>
+          <button type="button" class="lang-btn" data-lang="en">EN</button>
+          <span class="lang-sep" aria-hidden="true">·</span>
+          <button type="button" class="lang-btn" data-lang="pt">PT</button>
+        </div>
+        <div class="header-auth-cluster" id="header-auth-cluster"></div>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- =========================================================
+         ROL 1: PORTAL PÚBLICO (CLIENTE / VIAJERO)
+         ========================================================= -->
+    <section id="view-cliente" class="role-view active" aria-label="Portal público de viajeros">
+      <div class="hero">
+        <div class="container">
+          <div class="hero-content">
+            <div class="hero-eyebrow">
+              <img src="./assets/isotipo-blanco.png" alt="" aria-hidden="true">
+              <span id="hero-eyebrow-text">Provincia de Biobío · Cordillera, Ríos y Campo</span>
+            </div>
+            <h1 id="hero-title">Vive la Provincia de Biobío: hospedajes, experiencias y servicios locales</h1>
+            <p id="hero-subtitle">
+              Explora hospedajes, experiencias y servicios en las 14 comunas de la provincia y reserva directo con el emprendedor.
+            </p>
+            <div class="hero-actions">
+              <button type="button" class="btn btn-primary" id="btn-open-assistant" data-tour="client-assistant">
+                ¿No sabes dónde ir? Te orientamos en 3 clics
+              </button>
+              <a href="#catalogo-experiencias" class="btn btn-outline" id="btn-hero-explore">
+                Explorar destinos
+              </a>
+            </div>
+          </div>
+
+          <form class="search-card" id="search-form" data-tour="client-search" aria-label="Buscador de hospedajes, experiencias y servicios en el Biobío">
+            <div class="search-mode-tabs" role="tablist" aria-label="Modalidad de búsqueda">
+              <button type="button" class="search-mode-btn active" id="tab-search-aloj" data-search-mode="alojamiento" role="tab" aria-selected="true">
+                Hospedajes
+              </button>
+              <button type="button" class="search-mode-btn" id="tab-search-exp" data-search-mode="evento_dia" role="tab" aria-selected="false">
+                Experiencias y servicios
+              </button>
+            </div>
+
+            <!-- Campos Modo 1: Hospedajes -->
+            <div class="search-grid" id="search-fields-alojamiento">
+              <div class="field">
+                <label for="filter-comuna-aloj" id="lbl-comuna-aloj">Comuna</label>
+                <select id="filter-comuna-aloj"></select>
+              </div>
+              <div class="field">
+                <label for="filter-fecha-inicio" id="lbl-fecha-inicio">Fecha ingreso</label>
+                <input type="date" id="filter-fecha-inicio">
+              </div>
+              <div class="field">
+                <label for="filter-fecha-fin" id="lbl-fecha-fin">Fecha salida</label>
+                <input type="date" id="filter-fecha-fin">
+              </div>
+              <div class="field">
+                <label for="filter-personas-aloj" id="lbl-huespedes">Huéspedes</label>
+                <select id="filter-personas-aloj">
+                  <option value="0">Cualquier grupo</option>
+                  <option value="2">2 personas</option>
+                  <option value="4">4 personas</option>
+                  <option value="6">6+ personas</option>
+                </select>
+              </div>
+              <button type="submit" class="btn btn-forest" id="btn-search-aloj">Buscar</button>
+            </div>
+
+            <!-- Campos Modo 2: Experiencias (sin filtro Asistentes) -->
+            <div class="search-grid search-grid-exp" id="search-fields-evento" style="display:none;">
+              <div class="field">
+                <label for="filter-comuna-evento" id="lbl-comuna-exp">Comuna</label>
+                <select id="filter-comuna-evento"></select>
+              </div>
+              <div class="field">
+                <label for="filter-tipo-evento" id="lbl-tipo-exp">Categoría de experiencia o servicio</label>
+                <select id="filter-tipo-evento">
+                  <option value="Todos">Todas las experiencias y servicios</option>
+                  <option value="Tinajas y Spa">Tinajas y Spa</option>
+                  <option value="Piscinas y Quinchos">Piscinas y Quinchos</option>
+                  <option value="Aventura y Rafting">Aventura y Rafting</option>
+                  <option value="Trekking y Senderos">Trekking y Senderos</option>
+                  <option value="Canopy y Cabalgatas">Canopy y Cabalgatas</option>
+                  <option value="Gastronomía Local">Gastronomía Local</option>
+                  <option value="Paseos y Eventos">Paseos y Eventos</option>
+                  <option value="Turismo Cultural y Rural">Turismo Cultural y Rural</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="filter-fecha-dia" id="lbl-fecha-exp">Fecha</label>
+                <input type="date" id="filter-fecha-dia">
+              </div>
+              <button type="submit" class="btn btn-forest" id="btn-search-exp">Buscar</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- SECCIÓN A: PORTADA DESTACADA (15 DÍAS) -->
+      <section class="container section section-compact" id="portada-destacada-section" data-tour="client-portada" aria-label="Portada destacada">
+        <div class="section-header">
+          <div>
+            <h2 id="heading-portada">Portada Destacada</h2>
+            <p class="section-subtitle" id="sub-portada">Selección especial de la provincia</p>
+          </div>
+          <span class="badge badge-cupon">Destacado 15 días</span>
+        </div>
+        <div class="portada-grid" id="portada-destacada-grid"></div>
+      </section>
+
+      <!-- SECCIÓN B: HOSPEDAJES DESTACADOS + EXPERIENCIAS Y SERVICIOS DESTACADOS -->
+      <section class="container section section-compact" id="destacados-duales-section" aria-label="Hospedajes y Experiencias y servicios Destacados">
+        <div class="destacados-block block-bosque">
+          <div class="destacados-block-head">
+            <div>
+              <h2 id="heading-dest-aloj">Hospedajes Destacados</h2>
+              <p class="section-subtitle" id="sub-dest-aloj">Cabañas y refugios cordilleranos</p>
+            </div>
+            <button type="button" class="btn btn-forest btn-sm" id="btn-ver-mas-aloj">Ver más &rarr;</button>
+          </div>
+          <div class="showcase-grid" id="destacados-aloj-grid"></div>
+        </div>
+
+        <div class="destacados-block block-rio">
+          <div class="destacados-block-head">
+            <div>
+              <h2 id="heading-dest-exp">Experiencias y servicios Destacados</h2>
+              <p class="section-subtitle" id="sub-dest-exp">Tinajas, rafting, gastronomía y paseos por el día</p>
+            </div>
+            <button type="button" class="btn btn-rio btn-sm" id="btn-ver-mas-exp">Ver más &rarr;</button>
+          </div>
+          <div class="showcase-grid" id="destacados-exp-grid"></div>
+        </div>
+      </section>
+
+      <!-- SECCIÓN C: CATÁLOGO COMPLETO FILTRABLE -->
+      <div class="container section" id="catalogo-experiencias" data-tour="client-catalog">
+        <div class="section-header">
+          <div>
+            <h2 id="catalog-heading">Hospedajes en la Provincia de Biobío</h2>
+            <p class="section-subtitle" id="catalog-subtitle">
+              Elige tus fechas y combina unidades disponibles en cada recinto.
+            </p>
+          </div>
+          <button type="button" class="btn btn-outline btn-sm" id="btn-clear-filters">
+            Ver todos los destinos
+          </button>
+        </div>
+
+        <div class="chip-row" id="chips-categorias" aria-label="Filtro rápido por categoría"></div>
+
+        <div id="active-filter-banner" class="notice notice-info" style="display:none;"></div>
+
+        <div class="cards-grid" id="fichas-grid"></div>
+
+        <div class="trust-strip" data-tour="client-trust" aria-label="Cómo funciona BioTour">
+          <div class="trust-card">
+            <h3 id="trust-1-title">1. Reserva 50% y 50% al llegar</h3>
+            <p id="trust-1-desc">Abonas el 50% de anticipo al enviar tu comprobante y el 50% restante al llegar al recinto.</p>
+          </div>
+          <div class="trust-card">
+            <h3 id="trust-2-title">2. Elige unidades a tu medida</h3>
+            <p id="trust-2-desc">Combina cabañas por capacidad y experiencias por horario en un mismo carrito.</p>
+          </div>
+          <div class="trust-card">
+            <h3 id="trust-3-title">3. Asistencia oficial BioTour</h3>
+            <p id="trust-3-desc">¿Tienes dudas antes de reservar? Escribe directo al WhatsApp oficial de BioTour.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         VISTA PÁGINA COMPLETA: FICHA DEL EMPRENDIMIENTO Y RESERVA
+         ========================================================= -->
+    <section id="view-ficha-detalle" class="role-view" aria-label="Detalle completo del emprendimiento y reserva"></section>
+
+    <!-- =========================================================
+         ROL 2: PANEL MÓVIL EMPRENDEDOR (PYME)
+         ========================================================= -->
+    <section id="view-emprendedor" class="role-view" aria-label="Panel del emprendedor turístico">
+      <div class="panel-header panel-header-compact">
+        <div class="container panel-header-inner">
+          <h2 class="panel-header-title">Panel Emprendedor (PYME)</h2>
+          <div class="panel-header-controls">
+            <div class="field emp-selector-field">
+              <label for="emp-selector" class="sr-only">Emprendimiento activo</label>
+              <select id="emp-selector" aria-label="Emprendimiento activo"></select>
+            </div>
+            <div class="panel-header-buttons">
+              <button type="button" class="btn btn-outline btn-sm" id="btn-open-emp-wizard" data-tour="emp-wizard">
+                &#9881; Personalizar
+              </button>
+              <button type="button" class="btn btn-dark btn-sm" id="btn-emp-tour">
+                ? Tutorial
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="container">
+        <div id="emp-today-rail" class="emp-today-strip" aria-label="Resumen de hoy y acciones rápidas" data-tour="emp-today"></div>
+
+        <div class="panel-tabs" id="emp-tabs" role="tablist">
+          <button type="button" class="tab-btn active" data-emp-tab="calendario">Calendario</button>
+          <button type="button" class="tab-btn" data-emp-tab="reservas">
+            Reservas <span class="tab-badge" id="badge-emp-res" style="display:none;">0</span>
+          </button>
+          <button type="button" class="tab-btn" data-emp-tab="oferta">Mi Oferta</button>
+          <button type="button" class="tab-btn" data-emp-tab="ficha">Fotos y Recinto</button>
+          <button type="button" class="tab-btn" data-emp-tab="suscripcion">Plan y Cupones</button>
+        </div>
+
+        <div id="emp-tab-content"></div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         ROL 3: PANEL ADMINISTRATIVO BIOTOUR (CATALINA CARRASCO)
+         ========================================================= -->
+    <section id="view-admin" class="role-view" aria-label="Panel administrativo de BioTour">
+      <div class="panel-header">
+        <div class="container panel-header-inner">
+          <div style="display:flex; align-items:center; gap:14px; flex-wrap:wrap;">
+            <img src="./assets/logo-negro.png" alt="BioTour" style="height:40px; width:auto;">
+            <div>
+              <h2 style="margin-bottom:2px;">Panel Administrativo BioTour</h2>
+              <p class="section-subtitle">Operación comercial, planes, moderación y afiliaciones — Catalina Carrasco</p>
+            </div>
+          </div>
+          <div class="panel-header-buttons">
+            <button type="button" class="btn btn-outline btn-sm" id="btn-edit-biotour-bank">
+              Cuenta Bancaria BioTour
+            </button>
+            <button type="button" class="btn btn-dark btn-sm" id="btn-admin-tour">
+              ? Guía del Panel
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="container">
+        <div class="panel-tabs" id="admin-tabs" role="tablist">
+          <button type="button" class="tab-btn active" data-admin-tab="hoy">
+            Hoy <span class="tab-badge" id="badge-admin-hoy" style="display:none;">0</span>
+          </button>
+          <button type="button" class="tab-btn" data-admin-tab="catalogo">
+            Catálogo y Cobertura <span class="tab-badge" id="badge-admin-cat" style="display:none;">0</span>
+          </button>
+          <button type="button" class="tab-btn" data-admin-tab="ventas">
+            Ventas y Conversión <span class="tab-badge" id="badge-admin-ven" style="display:none;">0</span>
+          </button>
+          <button type="button" class="tab-btn" data-admin-tab="planes">
+            Planes y Portada 15d <span class="tab-badge" id="badge-admin-pla" style="display:none;">0</span>
+          </button>
+          <button type="button" class="tab-btn" data-admin-tab="red">
+            Red, Reseñas y Cupones <span class="tab-badge" id="badge-admin-red" style="display:none;">0</span>
+          </button>
+        </div>
+
+        <div id="admin-tab-content"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Pie de página -->
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <div>
+        <img src="./assets/logo-blanco.png" alt="BioTour" class="footer-logo">
+        <p style="margin:0 0 10px;" id="footer-desc">
+          Plataforma de turismo rural y experiencias de la Provincia de Biobío.
+        </p>
+        <p style="margin:0 0 10px; font-size:0.9rem; opacity:0.88;">
+          Contacto comercial: hola@biotourbiobio.cl · WhatsApp BioTour: +56 9 8200 4410
+        </p>
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-outline btn-sm" id="btn-footer-terms" style="min-height:40px;">Términos y Condiciones</button>
+          <button type="button" class="btn btn-primary btn-sm" id="btn-footer-affiliate" style="min-height:40px;">Registrar mi emprendimiento</button>
+        </div>
+      </div>
+      <div>
+        <strong style="color:var(--crema);" id="footer-coverage-title">Cobertura en las 14 comunas de la Provincia de Biobío</strong>
+        <div class="comunas-list" id="footer-comunas"></div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- MODAL 1: ORIENTACIÓN EN 3 CLICS -->
+  <div class="modal-backdrop" id="modal-assistant" role="dialog" aria-modal="true" aria-labelledby="assistant-title">
+    <div class="modal-box modal-box-sm">
+      <div class="modal-head">
+        <h2 id="assistant-title">Te orientamos en 3 clics</h2>
+        <button type="button" class="modal-close" data-close-modal="modal-assistant" aria-label="Cerrar">&times;</button>
+      </div>
+      <div class="modal-body" id="assistant-body"></div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: GALERÍA COMPLETA A PANTALLA AMPLIADA -->
+  <div class="modal-backdrop" id="modal-gallery-fullscreen" role="dialog" aria-modal="true" aria-labelledby="gallery-fullscreen-title">
+    <div class="modal-box modal-box-gallery">
+      <div class="modal-head">
+        <h2 id="gallery-fullscreen-title">Galería completa</h2>
+        <button type="button" class="modal-close" data-close-modal="modal-gallery-fullscreen" aria-label="Cerrar">&times;</button>
+      </div>
+      <div class="modal-body" id="gallery-fullscreen-body"></div>
+    </div>
+  </div>
+
+  <!-- MODAL 3: CONSULTA WHATSAPP OFICIAL BIOTOUR -->
+  <div class="modal-backdrop" id="modal-direct-contact" role="dialog" aria-modal="true" aria-labelledby="direct-contact-title">
+    <div class="modal-box modal-box-sm">
+      <div class="modal-head">
+        <h2 id="direct-contact-title">Consulta vía WhatsApp BioTour</h2>
+        <button type="button" class="modal-close" data-close-modal="modal-direct-contact" aria-label="Cerrar">&times;</button>
+      </div>
+      <div class="modal-body" id="direct-contact-body"></div>
+    </div>
+  </div>
+
+  <!-- MODAL 4: PERSONALIZACIÓN EMPRENDEDOR -->
+  <div class="modal-backdrop" id="modal-emp-wizard" role="dialog" aria-modal="true" aria-labelledby="emp-wizard-title">
+    <div class="modal-box modal-box-sm">
+      <div class="modal-head">
+        <h2 id="emp-wizard-title">Personaliza tu Panel Emprendedor</h2>
+        <button type="button" class="modal-close" data-close-modal="modal-emp-wizard" aria-label="Cerrar">&times;</button>
+      </div>
+      <div class="modal-body" id="emp-wizard-body"></div>
+    </div>
+  </div>
+
+  <!-- MODAL 5: VISOR LIGHTBOX DE COMPROBANTES Y MULTIMEDIA -->
+  <div class="modal-backdrop" id="modal-preview" role="dialog" aria-modal="true" aria-labelledby="preview-title">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h2 id="preview-title">Vista de archivo</h2>
+        <button type="button" class="modal-close" data-close-modal="modal-preview" aria-label="Cerrar">&times;</button>
+      </div>
+      <div class="modal-body" id="preview-body"></div>
+    </div>
+  </div>
+
+  <!-- MODAL 6: VISTA PREVIA DE REPORTE / RECORDATORIO -->
+  <div class="modal-backdrop" id="modal-email" role="dialog" aria-modal="true" aria-labelledby="email-title">
+    <div class="modal-box modal-box-sm">
+      <div class="modal-head">
+        <h2 id="email-title">Resumen comercial</h2>
+        <button type="button" class="modal-close" data-close-modal="modal-email" aria-label="Cerrar">&times;</button>
+      </div>
+      <div class="modal-body" id="email-body"></div>
+    </div>
+  </div>
+
+  <!-- MODAL 7: CONFIGURACIÓN CUENTA BANCARIA BIOTOUR -->
+  <div class="modal-backdrop" id="modal-bank-config" role="dialog" aria-modal="true" aria-labelledby="bank-config-title">
+    <div class="modal-box modal-box-sm">
+      <div class="modal-head">
+        <h2 id="bank-config-title">Cuenta Bancaria BioTour</h2>
+        <button type="button" class="modal-close" data-close-modal="modal-bank-config" aria-label="Cerrar">&times;</button>
+      </div>
+      <div class="modal-body" id="bank-config-body"></div>
+    </div>
+  </div>
+
+  <!-- MODAL 8: ACCIONES RÁPIDAS DEL EMPRENDEDOR -->
+  <div class="modal-backdrop" id="modal-emp-quick-action" role="dialog" aria-modal="true" aria-labelledby="emp-quick-modal-title">
+    <div class="modal-box modal-box-sm">
+      <div class="modal-head">
+        <h2 id="emp-quick-modal-title">Acción rápida</h2>
+        <button type="button" class="modal-close" data-close-modal="modal-emp-quick-action" aria-label="Cerrar">&times;</button>
+      </div>
+      <div class="modal-body" id="emp-quick-modal-body"></div>
+    </div>
+  </div>
+
+  <!-- MODAL 9: CORREOS AUTOMÁTICOS Y AVISOS -->
+  <div class="modal-backdrop" id="modal-notifications-preview" role="dialog" aria-modal="true" aria-labelledby="notif-preview-title">
+    <div class="modal-box modal-box-notif">
+      <div class="modal-head">
+        <h2 id="notif-preview-title">Correos y avisos BioTour</h2>
+        <button type="button" class="modal-close" data-close-modal="modal-notifications-preview" aria-label="Cerrar">&times;</button>
+      </div>
+      <div class="modal-body" id="notif-preview-body"></div>
+    </div>
+  </div>
+
+  <!-- MODAL 10: LOGIN, REGISTRO VIAJERO Y AUTO-REGISTRO EMPRENDEDOR -->
+  <div class="modal-backdrop" id="modal-auth" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
+    <div class="modal-box modal-box-sm">
+      <div class="modal-head">
+        <h2 id="auth-modal-title">Acceder a BioTour</h2>
+        <button type="button" class="modal-close" data-close-modal="modal-auth" aria-label="Cerrar">&times;</button>
+      </div>
+      <div class="modal-body" id="auth-modal-body"></div>
+    </div>
+  </div>
+
+  <!-- MODAL 11: TÉRMINOS Y CONDICIONES + POLÍTICAS DE CANCELACIÓN -->
+  <div class="modal-backdrop" id="modal-terminos" role="dialog" aria-modal="true" aria-labelledby="terminos-modal-title">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h2 id="terminos-modal-title">Términos y Condiciones de Uso</h2>
+        <button type="button" class="modal-close" data-close-modal="modal-terminos" aria-label="Cerrar">&times;</button>
+      </div>
+      <div class="modal-body" id="terminos-modal-body"></div>
+    </div>
+  </div>
+
+  <!-- MODAL 12: MIS RESERVAS DEL VIAJERO + CALIFICAR ESTADÍA -->
+  <div class="modal-backdrop" id="modal-mis-reservas" role="dialog" aria-modal="true" aria-labelledby="mis-reservas-title">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h2 id="mis-reservas-title">Mis reservas y calificaciones</h2>
+        <button type="button" class="modal-close" data-close-modal="modal-mis-reservas" aria-label="Cerrar">&times;</button>
+      </div>
+      <div class="modal-body" id="mis-reservas-body"></div>
+    </div>
+  </div>
+
+  <!-- MODAL 13: REGISTRO ASISTIDO DE EMPRENDEDOR (ADULTO MAYOR) -->
+  <div class="modal-backdrop" id="modal-afiliacion-asistida" role="dialog" aria-modal="true" aria-labelledby="afi-asistida-title">
+    <div class="modal-box modal-box-sm">
+      <div class="modal-head">
+        <h2 id="afi-asistida-title">Crear ficha asistida (Adulto mayor)</h2>
+        <button type="button" class="modal-close" data-close-modal="modal-afiliacion-asistida" aria-label="Cerrar">&times;</button>
+      </div>
+      <div class="modal-body" id="afi-asistida-body"></div>
+    </div>
+  </div>
+
+  <!-- CAPA DE GUÍA INTERACTIVA PASO A PASO -->
+  <div class="tour-layer" id="tour-layer" aria-live="polite" hidden>
+    <div class="tour-spotlight" id="tour-spotlight"></div>
+    <div class="tour-popover" id="tour-popover" role="dialog" aria-modal="false" aria-labelledby="tour-step-title">
+      <div class="tour-popover-head">
+        <span class="badge badge-cupon" id="tour-step-counter">Paso 1 de 4</span>
+        <button type="button" class="tour-skip-btn" id="tour-btn-skip">Saltar guía</button>
+      </div>
+      <h3 id="tour-step-title" class="tour-title"></h3>
+      <p id="tour-step-desc" class="tour-desc"></p>
+      <div class="tour-popover-actions">
+        <button type="button" class="btn btn-outline btn-sm" id="tour-btn-prev">Anterior</button>
+        <button type="button" class="btn btn-primary btn-sm" id="tour-btn-next">Siguiente</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: BioTour Emprende (Formalización / Inicio de Actividades) -->
+  <div class="modal-backdrop" id="modal-emprende" role="dialog" aria-modal="true" aria-labelledby="emprende-title">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div>
+          <h2 id="emprende-title" style="margin:0;">BioTour Emprende — ¿Tienes inicio de actividades?</h2>
+          <p class="field-hint" style="margin:4px 0 0;">Para cumplir con la normativa tributaria (IVA), elige cómo opera tu emprendimiento.</p>
+        </div>
+        <button type="button" class="modal-close" data-close-modal="modal-emprende" aria-label="Cerrar">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="emprende-options-grid">
+          <div class="emprende-option-card is-formal">
+            <span class="badge badge-ok">Con inicio de actividades</span>
+            <h3>Soy Empresa / PYME formalizada</h3>
+            <p>Accede a reservas online, cálculo automático con IVA (19%), pasarela Mercado Pago / Kushki o transferencia, y cobro de plan mensual con Mercado Pago.</p>
+            <button type="button" class="btn btn-primary" id="btn-emprende-formal">Continuar como Empresa</button>
+          </div>
+          <div class="emprende-option-card is-vitrina">
+            <span class="badge badge-cielo">Sin inicio de actividades</span>
+            <h3>Aún no me formalizo (Solo vitrina)</h3>
+            <p>Por normativa de IVA no se habilitan reservas online. Tu ficha funciona como landing informativa con botón directo a WhatsApp y te apoyamos a formalizarte.</p>
+            <div style="display:flex; flex-direction:column; gap:8px;">
+              <a href="https://www.registrodeempresasysociedades.cl/" target="_blank" rel="noopener noreferrer" class="btn btn-forest" id="btn-empresa-en-un-dia">Formalizarme en Empresa en un Día &nearr;</a>
+              <button type="button" class="btn btn-outline" id="btn-emprende-vitrina">Registrarme en modo Vitrina (WhatsApp)</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Notificaciones Toast -->
+  <div class="toast-container" id="toast-container" aria-live="polite"></div>
+
+  <!-- Control discreto flotante de Modo Presentación / Cambio de Rol -->
+  <div class="demo-dock" id="demo-dock">
+    <div class="demo-popover" id="demo-popover" hidden aria-label="Panel de cambio de vista y herramientas">
+      <div class="demo-popover-head">
+        <span>Modo presentación</span>
+        <button type="button" class="demo-popover-close" id="btn-close-demo-dock" aria-label="Cerrar">&times;</button>
+      </div>
+      <div class="demo-popover-section">
+        <span class="demo-popover-label">Cambiar vista</span>
+        <div class="demo-role-list" role="tablist" aria-label="Cambio de perfil de acceso">
+          <button type="button" class="role-pill active" data-role="cliente" role="tab" aria-selected="true">
+            Portal Viajeros
+          </button>
+          <button type="button" class="role-pill" data-role="emprendedor" role="tab" aria-selected="false">
+            Panel Emprendedor
+          </button>
+          <button type="button" class="role-pill" data-role="admin" role="tab" aria-selected="false">
+            Admin BioTour (Catalina)
+          </button>
+        </div>
+      </div>
+      <div class="demo-popover-section demo-popover-tools">
+        <span class="demo-popover-label">Herramientas</span>
+        <button type="button" id="btn-open-notifications-preview" class="demo-tool-btn" data-tour="notif-preview">
+          <span>&#9993; Correos y avisos</span>
+          <span class="notif-pill-count" id="notif-unread-badge" style="display:none;">0</span>
+        </button>
+        <button type="button" id="btn-start-tour" class="demo-tool-btn">
+          <span>? Guía interactiva</span>
+        </button>
+        <button type="button" id="btn-reset-demo" class="demo-tool-btn demo-tool-danger">
+          <span>&#8634; Restablecer datos demo</span>
+        </button>
+      </div>
+    </div>
+    <button type="button" class="demo-dock-trigger" id="btn-toggle-demo-dock" aria-expanded="false" aria-controls="demo-popover">
+      <span class="demo-dock-icon" aria-hidden="true">&#9881;</span>
+      <span class="demo-dock-label">Vistas</span>
+    </button>
+  </div>
+
+  <script src="./services/terminosLegales.js"></script>
+  <script src="./services/formalizacionAdapter.js"></script>
+  <script src="./services/paymentGatewayAdapter.js"></script>
+  <script src="./services/biotourStore.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
