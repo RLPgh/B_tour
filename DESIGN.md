@@ -14,7 +14,7 @@ BioTour uses the official **Agencia Maun** territorial visual identity for the B
   - `--p-forest-600: #4d6d48` · `--p-forest-700: #3c5738`
   - `--p-orange-500: #ed832b` · `--p-orange-400: #f39644`
   - `--p-cream-100: #fcfdde` · `--p-cream-50: #f7f8f3` · `--p-canvas: #f3f5ee`
-  - `--p-terracotta-700: #6b372c` · `--p-sky-400: #7bacce` · `--p-sky-800: #245775`
+  - `--p-terracotta-700: #6b372c` · `--p-sky-400: #7bacca` · `--p-sky-800: #245775`
   - `--p-gold-focus: #d4a017`
   - `--p-rating-5: #4d6d48` · `--p-rating-4: #55772f` · `--p-rating-3: #8a6d12` · `--p-rating-2: #a2561a` · `--p-rating-1: #8f3b2e`
 - **Spacing scale (4px base):** `--space-1: 4px`, `--space-2: 8px`, `--space-3: 12px`, `--space-4: 16px`, `--space-5: 20px`, `--space-6: 24px`, `--space-8: 32px`.
