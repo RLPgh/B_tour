@@ -803,7 +803,18 @@
   function applyLanguageTranslations() {
     document.documentElement.lang = appState.lang === 'en' ? 'en' : appState.lang === 'pt' ? 'pt-BR' : 'es-CL';
     document.querySelectorAll('.lang-btn').forEach((b) => {
-      b.classList.toggle('active', b.getAttribute('data-lang') === appState.lang);
+      const isActive = b.getAttribute('data-lang') === appState.lang;
+      b.classList.toggle('active', isActive);
+      b.setAttribute('aria-checked', isActive ? 'true' : 'false');
+      if (isActive) {
+        const toggle = document.getElementById('lang-toggle');
+        const flag = document.getElementById('lang-toggle-flag');
+        const code = document.getElementById('lang-toggle-code');
+        const img = b.querySelector('img');
+        if (flag && img) flag.src = img.getAttribute('src');
+        if (code) code.textContent = appState.lang.toUpperCase();
+        if (toggle) toggle.setAttribute('aria-label', 'Idioma: ' + b.textContent.trim());
+      }
     });
 
     const setTxt = (id, key) => {
@@ -7652,9 +7663,43 @@
       switchRole('cliente');
     });
 
-    document.querySelectorAll('.lang-btn').forEach((btn) => {
+    const langSwitcher = document.getElementById('lang-switcher');
+    const langToggle = document.getElementById('lang-toggle');
+    const langMenu = document.getElementById('lang-menu');
+    const langItems = () => Array.from(langMenu.querySelectorAll('.lang-btn'));
+    const setLangMenuOpen = (open, focusActive) => {
+      langMenu.hidden = !open;
+      langToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+      langSwitcher.classList.toggle('open', open);
+      if (open && focusActive) {
+        (langMenu.querySelector('.lang-btn.active') || langItems()[0]).focus();
+      }
+    };
+
+    langToggle.addEventListener('click', () => setLangMenuOpen(langMenu.hidden, false));
+    langToggle.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        setLangMenuOpen(true, true);
+      }
+    });
+    langMenu.addEventListener('keydown', (e) => {
+      const items = langItems();
+      const idx = items.indexOf(document.activeElement);
+      if (e.key === 'ArrowDown') { e.preventDefault(); items[(idx + 1) % items.length].focus(); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); items[(idx - 1 + items.length) % items.length].focus(); }
+      else if (e.key === 'Escape') { setLangMenuOpen(false); langToggle.focus(); }
+      else if (e.key === 'Tab') { setLangMenuOpen(false); }
+    });
+    document.addEventListener('click', (e) => {
+      if (!langMenu.hidden && !langSwitcher.contains(e.target)) setLangMenuOpen(false);
+    });
+
+    langItems().forEach((btn) => {
       btn.addEventListener('click', () => {
         appState.lang = btn.getAttribute('data-lang');
+        setLangMenuOpen(false);
+        langToggle.focus();
         applyLanguageTranslations();
         renderClientCatalog();
       });
