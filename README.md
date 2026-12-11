@@ -4,15 +4,27 @@ Plataforma web comercial para hospedajes, experiencias y servicios turísticos d
 
 ---
 
-## Inicio rápido para integrantes (tu propia instancia en 5 minutos)
+## Inicio rápido para integrantes (2 rutas posibles)
 
-Cada integrante puede levantar su propia copia independiente sin pisar las credenciales de los demás.
+Cada integrante puede levantar su propia copia independiente sin pisar las credenciales de los demás. **Supabase es 100% opcional**: la plataforma funciona completa solo con Cloudflare (modo local/simulado) o conectada a Supabase (modo cloud).
 
-### 1. Copiar el repositorio
-Haz **Fork** de este repositorio a tu cuenta de GitHub (o clónalo en un repositorio propio).
+### Ruta A — Solo Cloudflare Workers *(Recomendada si solo quieres levantar la web rápido — 2 min)*
+No necesitas crear cuenta ni configurar nada en Supabase:
 
-### 2. Configurar tu propio Supabase (Plan Free)
-1. Crea un proyecto nuevo en [supabase.com](https://supabase.com/).
+1. Haz **Fork** de este repositorio a tu cuenta de GitHub.
+2. En [dash.cloudflare.com](https://dash.cloudflare.com/) → **Workers & Pages → Create → Workers → Connect to Git**, selecciona tu fork.
+3. En **Settings → Build**:
+   - **Build command:** `node scripts/generate-supabase-config.js` *(si no defines variables, deja el modo local automáticamente sin fallar)*
+   - **Deploy command:** `npx wrangler deploy`
+   - **Build variables:** déjalas vacías.
+4. Guarda y despliega. Listo: tu web ya funciona con las 6 cuentas de prueba y todos los flujos de Viajero, Emprendedor y Admin.
+
+---
+
+### Ruta B — Conectar tu propio Supabase *(Opcional — para persistencia real en PostgreSQL + RLS + Storage)*
+Haz esto solo si quieres conectar base de datos real en la nube:
+
+1. Crea un proyecto gratuito en [supabase.com](https://supabase.com/).
 2. Abre **SQL Editor**, pega las líneas `1` a `239` de `sql/01-supabase-evidencia-hibrida-y-rls.sql` y ejecuta **Run** (crea tablas, índices GIN, vista operativa Admin y políticas RLS).
 3. Abre **Storage** y crea 2 buckets:
    - `biotour-multimedia-publico` (**Public** = activado)
@@ -20,16 +32,11 @@ Haz **Fork** de este repositorio a tu cuenta de GitHub (o clónalo en un reposit
 4. Copia desde **Settings → API Keys**:
    - **Project URL** (`https://xxxxx.supabase.co`)
    - **Anon / Publishable Key** *(nunca uses ni publiques `service_role` / `secret`)*
+5. En **Cloudflare → Settings → Build → Build variables and secrets**, agrega esas 2 variables y haz un nuevo deploy:
+   - `SUPABASE_URL` = tu Project URL
+   - `SUPABASE_ANON_KEY` = tu clave pública `anon` / `publishable`
 
-### 3. Desplegar en Cloudflare Workers (Static Assets)
-1. En [dash.cloudflare.com](https://dash.cloudflare.com/) → **Workers & Pages → Create → Workers → Connect to Git**, selecciona tu fork.
-2. En **Settings → Build**:
-   - **Build command:** `node scripts/generate-supabase-config.js`
-   - **Deploy command:** `npx wrangler deploy`
-   - **Build variables and secrets:** agrega tus 2 variables:
-     - `SUPABASE_URL` = tu Project URL
-     - `SUPABASE_ANON_KEY` = tu clave pública `anon` / `publishable`
-3. Guarda y despliega. `wrangler.jsonc` publica únicamente `web-biotour-final/`; las carpetas `sql/`, `k6/` y `scripts/` nunca quedan expuestas en internet.
+> `wrangler.jsonc` publica únicamente `web-biotour-final/`; las carpetas `sql/`, `k6/` y `scripts/` nunca quedan expuestas en internet.
 
 ---
 
