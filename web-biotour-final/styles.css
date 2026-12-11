@@ -5373,13 +5373,25 @@ button.today-rail-row:hover {
 @media (max-width: 960px) {
   .header-inner {
     flex-wrap: wrap;
+    gap: 10px;
+  }
+  .header-right-cluster {
+    gap: 10px;
+    flex-wrap: wrap;
   }
   .header-nav {
     order: 3;
     width: 100%;
-    gap: 16px;
+    flex-wrap: wrap;
+    white-space: normal;
+    gap: 4px 14px;
     border-top: 1px solid rgba(252, 253, 222, 0.12);
     padding-top: 4px;
+  }
+  .header-nav-link {
+    font-size: 0.88rem;
+    min-height: 40px;
+    padding: 6px 2px;
   }
 }
 

@@ -44,13 +44,13 @@ export default function () {
       "Supabase Catálogo 200 OK": (r) => r.status === 200,
     });
 
-    // Verifica que el rol anon NO recibe filas de comprobantes privados (RLS activo)
+    // Verifica que el rol anon NO recibe filas de pagos privados (RLS activo)
     const resPriv = http.get(
-      `${__ENV.SUPABASE_URL}/rest/v1/comprobantes_reserva?select=reserva_codigo`,
+      `${__ENV.SUPABASE_URL}/rest/v1/pagos?select=id_pago,reserva_codigo`,
       { headers }
     );
     check(resPriv, {
-      "RLS bloquea vouchers a anon (0 filas)": (r) => r.status === 200 && r.body === "[]",
+      "RLS bloquea pagos privados a anon (0 filas)": (r) => r.status === 200 && r.body === "[]",
     });
   }
 

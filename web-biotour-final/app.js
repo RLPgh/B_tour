@@ -767,11 +767,9 @@
     const u = appState.currentUser;
     if (!u) {
       el.innerHTML = `
-        <button type="button" class="btn-header-ghost" id="btn-header-self-affiliate">${escapeHtml(t('btnRegisterPyme'))}</button>
         <button type="button" class="btn-header-accent" id="btn-header-login">${escapeHtml(t('btnLogin'))}</button>
       `;
       document.getElementById('btn-header-login').addEventListener('click', () => openAuthModal('login', ''));
-      document.getElementById('btn-header-self-affiliate').addEventListener('click', () => openAuthModal('register_pyme', ''));
     } else {
       const roleLabel = u.rol === 'admin' ? 'Admin' : u.rol === 'emprendedor' ? 'PYME' : 'Viajero';
       el.innerHTML = `
@@ -812,6 +810,12 @@
     setTxt('btn-hero-explore', 'exploreBtn');
     setTxt('tab-search-aloj', 'tabAloj');
     setTxt('tab-search-exp', 'tabExp');
+    const navAloj = document.querySelector('[data-header-nav="alojamiento"]');
+    const navExp = document.querySelector('[data-header-nav="evento_dia"]');
+    const navEmp = document.querySelector('[data-header-nav="emprende"]');
+    if (navAloj) navAloj.textContent = t('tabAloj');
+    if (navExp) navExp.textContent = t('tabExp');
+    if (navEmp) navEmp.textContent = appState.lang === 'en' ? 'Partner with us' : appState.lang === 'pt' ? 'Empreenda conosco' : 'Emprende con nosotros';
     setTxt('lbl-comuna-aloj', 'lblComuna');
     setTxt('lbl-fecha-inicio', 'lblFechaIni');
     setTxt('lbl-fecha-fin', 'lblFechaFin');
