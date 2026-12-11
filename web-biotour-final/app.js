@@ -4045,6 +4045,49 @@
     document.getElementById('btn-emp-quick-block-day').addEventListener('click', () => openEmpQuickBlockDayModal(emp, ficha));
   }
 
+  // --- Integración Google Calendar (backend opcional) ---
+  let _gcalReadyPromise = null;
+  function gcalReady() {
+    if (!global.BioTourGoogleCalendar) return Promise.resolve(false);
+    if (!_gcalReadyPromise) _gcalReadyPromise = global.BioTourGoogleCalendar.isAvailable();
+    return _gcalReadyPromise;
+  }
+
+  // Empuja una reserva confirmada a Google Calendar (best-effort, no bloquea el flujo).
+  async function pushReservaToGoogle(empId, reserva) {
+    try {
+      if (!global.BioTourGoogleCalendar || !(await gcalReady())) return;
+      const st = await global.BioTourGoogleCalendar.getStatus(empId);
+      if (!st || !st.connected) return;
+      const ev = global.BioTourGoogleCalendar.reservaToEvent(reserva);
+      await global.BioTourGoogleCalendar.pushEvent(empId, ev, reserva.id);
+      showToast('Evento sincronizado con Google Calendar.');
+    } catch (err) {
+      showToast('Reserva aprobada. No se pudo sincronizar con Google: ' + err.message, true);
+    }
+  }
+
+  // Muestra el resultado del consentimiento OAuth al volver desde Google.
+  function handleGcalReturn() {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const status = params.get('gcal');
+      if (!status) return;
+      const messages = {
+        connected: ['Google Calendar conectado correctamente.', false],
+        denied: ['Conexión cancelada: no se otorgaron permisos.', true],
+        error: ['No se pudo completar la conexión con Google.', true],
+        token_error: ['Google rechazó el intercambio de credenciales.', true]
+      };
+      const [msg, isErr] = messages[status] || ['', false];
+      if (msg) showToast(msg, isErr);
+      // Limpia la query para que no se repita al recargar.
+      params.delete('gcal');
+      const clean = window.location.pathname + (params.toString() ? `?${params}` : '') + '#panel';
+      window.history.replaceState({}, '', clean);
+    } catch (_) { /* no bloquea el arranque */ }
+  }
+
   async function renderEmprendedorPanel() {
     const state = await Store.getState();
     const emps = state.emprendedores;
@@ -4381,6 +4424,11 @@
   async function renderEmpCalendarTab(container, emp, ficha, reservasEmpArg, caps) {
     const disp = await Store.getDisponibilidad(ficha.id);
     const reservasEmp = reservasEmpArg || (await Store.getReservas({ emprendedorId: emp.id }));
+    const gcalBackendReady = await gcalReady();
+    let gcalRealStatus = null;
+    if (gcalBackendReady) {
+      try { gcalRealStatus = await global.BioTourGoogleCalendar.getStatus(emp.id); } catch (_) { gcalRealStatus = null; }
+    }
     const units = Array.isArray(ficha.unidades) ? ficha.unidades : [];
     if (appState.calUnitId !== 'all' && !units.some((u) => u.id === appState.calUnitId)) {
       appState.calUnitId = 'all';
@@ -4395,7 +4443,7 @@
     const startWeekday = (firstDay.getDay() + 6) % 7;
     const monthLabel = firstDay.toLocaleDateString('es-CL', { month: 'long', year: 'numeric' });
     const todayIso = isoOffset(0);
-    const icalUrl = `https://biotour.cl/ical/${emp.id}.ics`;
+    const icalUrl = (gcalRealStatus && gcalRealStatus.icalUrl) || `https://biotour.cl/ical/${emp.id}.ics`;
 
     const rawSlots = activeUnit
       ? (Array.isArray(activeUnit.bloquesHorarios) && activeUnit.bloquesHorarios.length > 0 ? activeUnit.bloquesHorarios : ['Día completo'])
@@ -4600,14 +4648,23 @@
       mainBodyHtml = `<div class="agenda-days-stack">${sortedDates.map((dIso) => renderDayAgendaPanelHtml(dIso, ficha, disp, reservasEmp, activeUnit)).join('')}</div>`;
     }
 
-    const gcal = emp.googleCalendar || { conectado: false, cuentaEmail: emp.correo || '', calendarId: 'primary', syncBidireccional: true, ultimaSincronizacion: null };
+    const gcal = (gcalBackendReady && gcalRealStatus)
+      ? {
+          conectado: Boolean(gcalRealStatus.connected),
+          cuentaEmail: gcalRealStatus.email || emp.correo || '',
+          calendarId: gcalRealStatus.calendarId || 'primary',
+          syncBidireccional: false,
+          ultimaSincronizacion: gcalRealStatus.lastSync || null,
+          _real: true
+        }
+      : (emp.googleCalendar || { conectado: false, cuentaEmail: emp.correo || '', calendarId: 'primary', syncBidireccional: true, ultimaSincronizacion: null });
     container.innerHTML = `
       <div class="panel-card gcal-connect-card" style="margin-bottom:14px;">
         <div class="item-card-head" style="margin-bottom:8px;">
           <div>
             <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
               <h3 style="margin:0;">Sincronización con Google Calendar</h3>
-              <span class="badge ${gcal.conectado ? 'badge-ok' : 'badge-warn'}">${gcal.conectado ? '✓ Conectado (Bidireccional)' : 'Sin conectar'}</span>
+              <span class="badge ${gcal.conectado ? 'badge-ok' : 'badge-warn'}">${gcal.conectado ? (gcal._real ? '✓ Conectado (Push + iCal)' : '✓ Conectado (Bidireccional)') : 'Sin conectar'}</span>
               <span class="badge badge-bosque">Incluido en ${escapeHtml(caps.plan.nombre)}</span>
             </div>
             <p class="field-hint" style="margin:4px 0 0;">
@@ -4644,10 +4701,10 @@
         }
         <details class="cal-sync-compact" style="margin:6px 0 0;">
           <summary>
-            <span class="cal-sync-summary-left"><span>Exportación secundaria iCal (.ics) para Booking / Airbnb</span></span>
-            <button type="button" class="cal-sync-copy-inline" id="btn-copy-ical-feed" data-ical-url="${escapeHtml(icalUrl)}">Copiar enlace .ics</button>
+            <span class="cal-sync-summary-left"><span>Exportación iCal (.ics) para Booking / Airbnb</span></span>
+            <button type="button" class="cal-sync-copy-inline" id="btn-copy-ical-feed" data-ical-url="${escapeHtml(icalUrl)}">${gcalBackendReady && gcal.conectado ? 'Copiar enlace .ics' : 'Descargar .ics'}</button>
           </summary>
-          <div class="cal-sync-details-body"><span class="ical-url-pill">${escapeHtml(icalUrl)}</span></div>
+          <div class="cal-sync-details-body">${gcalBackendReady && gcal.conectado ? `<span class="ical-url-pill">${escapeHtml(icalUrl)}</span>` : '<span class="field-hint" style="margin:0;">Sin backend conectado: usa “Descargar .ics” para un archivo con tu disponibilidad. El enlace suscribible se activa al conectar Google Calendar en el servidor.</span>'}</div>
         </details>
       </div>
 
@@ -4686,13 +4743,19 @@
       gcalConnectForm.addEventListener('submit', async (e) => {
         e.preventDefault();
         try {
+          const calId = document.getElementById('gcal-calid').value || 'primary';
+          if (gcalBackendReady) {
+            // Integración real: el usuario autoriza en Google (consentimiento OAuth).
+            window.location.href = global.BioTourGoogleCalendar.getConnectUrl(emp.id, calId);
+            return;
+          }
           await Store.updateGoogleCalendarConfig(emp.id, {
             conectado: true,
             cuentaEmail: document.getElementById('gcal-email').value,
-            calendarId: document.getElementById('gcal-calid').value,
+            calendarId: calId,
             syncBidireccional: true
           });
-          showToast('Google Calendar conectado con sincronización bidireccional.');
+          showToast('Google Calendar conectado (modo simulado).');
           renderEmprendedorPanel();
         } catch (err) { showToast(err.message, true); }
       });
@@ -4701,8 +4764,20 @@
     if (gcalSyncBtn) {
       gcalSyncBtn.addEventListener('click', async () => {
         try {
-          await Store.syncGoogleCalendarNow(emp.id);
-          showToast('Google Calendar sincronizado correctamente.');
+          if (gcalBackendReady && gcal.conectado) {
+            // 1) Publica la disponibilidad (solo fechas) para el feed iCal.
+            const icalEvents = global.BioTourGoogleCalendar.buildIcalEvents(reservasEmp, disp);
+            await global.BioTourGoogleCalendar.publishIcal(emp.id, icalEvents);
+            // 2) Empuja a Google los eventos de reservas confirmadas futuras.
+            const futuras = reservasEmp.filter((r) => (r.estado === 'Reservado' || r.estado === 'Completada') && (r.fechaFin || r.fechaInicio) >= todayIso);
+            for (const r of futuras) {
+              try { await global.BioTourGoogleCalendar.pushEvent(emp.id, global.BioTourGoogleCalendar.reservaToEvent(r), r.id); } catch (_) { /* best-effort */ }
+            }
+            showToast(`Sincronizado: ${futuras.length} evento(s) en Google y feed iCal actualizado.`);
+          } else {
+            await Store.syncGoogleCalendarNow(emp.id);
+            showToast('Google Calendar sincronizado (modo simulado).');
+          }
           renderEmprendedorPanel();
         } catch (err) { showToast(err.message, true); }
       });
@@ -4710,15 +4785,33 @@
     const gcalDiscBtn = document.getElementById('btn-gcal-disconnect');
     if (gcalDiscBtn) {
       gcalDiscBtn.addEventListener('click', async () => {
-        await Store.updateGoogleCalendarConfig(emp.id, { conectado: false, cuentaEmail: gcal.cuentaEmail, calendarId: gcal.calendarId });
-        showToast('Google Calendar desconectado.');
-        renderEmprendedorPanel();
+        try {
+          if (gcalBackendReady) {
+            await global.BioTourGoogleCalendar.disconnect(emp.id);
+          } else {
+            await Store.updateGoogleCalendarConfig(emp.id, { conectado: false, cuentaEmail: gcal.cuentaEmail, calendarId: gcal.calendarId });
+          }
+          showToast('Google Calendar desconectado.');
+          renderEmprendedorPanel();
+        } catch (err) { showToast(err.message, true); }
       });
     }
     const goSubBtn = document.getElementById('btn-cal-go-sub');
     if (goSubBtn) goSubBtn.addEventListener('click', () => { appState.empTab = 'suscripcion'; renderEmprendedorPanel(); });
     const copyIcalBtn = document.getElementById('btn-copy-ical-feed');
-    if (copyIcalBtn) copyIcalBtn.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); copyToClipboard(copyIcalBtn.getAttribute('data-ical-url'), 'Enlace iCal copiado.'); });
+    if (copyIcalBtn) copyIcalBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (gcalBackendReady && gcal.conectado) {
+        // Feed real suscribible (Booking/Airbnb leen esta URL).
+        copyToClipboard(copyIcalBtn.getAttribute('data-ical-url'), 'Enlace iCal copiado.');
+      } else {
+        // Sin backend: descarga un .ics real generado en el navegador.
+        const icalEvents = global.BioTourGoogleCalendar.buildIcalEvents(reservasEmp, disp);
+        global.BioTourGoogleCalendar.downloadIcs(icalEvents, emp.id);
+        showToast('Archivo .ics descargado con tu disponibilidad.');
+      }
+    });
     const todayBtn = document.getElementById('cal-today');
     if (todayBtn) todayBtn.addEventListener('click', () => { const now = new Date(); appState.calYear = now.getFullYear(); appState.calMonth = now.getMonth(); appState.calSelectedDate = todayIso; renderEmprendedorPanel(); });
     container.querySelectorAll('[data-cal-view]').forEach((b) => b.addEventListener('click', () => { appState.calViewMode = b.getAttribute('data-cal-view'); renderEmprendedorPanel(); }));
@@ -4825,7 +4918,7 @@
     container.querySelectorAll('[data-day-close]').forEach((b) => b.addEventListener('click', async () => { try { await Store.blockFullDay(ficha.id, b.getAttribute('data-day-close'), 'Día cerrado completo', b.getAttribute('data-slot-unit-id') || null); showToast('Día cerrado.'); await renderEmprendedorPanel(); } catch (err) { showToast(err.message, true); } }));
     container.querySelectorAll('[data-day-reopen]').forEach((b) => b.addEventListener('click', async () => { try { await Store.reopenFullDay(ficha.id, b.getAttribute('data-day-reopen'), b.getAttribute('data-slot-unit-id') || null); showToast('Día reabierto.'); await renderEmprendedorPanel(); } catch (err) { showToast(err.message, true); } }));
     container.querySelectorAll('[data-cal-view-v1]').forEach((b) => b.addEventListener('click', () => { const r = reservasEmp.find((x) => x.id === b.getAttribute('data-cal-view-v1')); if (r && r.voucher1) openFilePreview(`Voucher 1 — ${r.codigo}`, r.voucher1); }));
-    container.querySelectorAll('[data-cal-approve]').forEach((b) => b.addEventListener('click', async () => { try { await Store.approveVoucher1(b.getAttribute('data-cal-approve'), b.getAttribute('data-cal-amount')); showToast('Voucher 1 aprobado -> Reservado.'); await renderEmprendedorPanel(); } catch (err) { showToast(err.message, true); } }));
+    container.querySelectorAll('[data-cal-approve]').forEach((b) => b.addEventListener('click', async () => { try { const updated = await Store.approveVoucher1(b.getAttribute('data-cal-approve'), b.getAttribute('data-cal-amount')); showToast('Voucher 1 aprobado -> Reservado.'); pushReservaToGoogle(emp.id, updated); await renderEmprendedorPanel(); } catch (err) { showToast(err.message, true); } }));
     container.querySelectorAll('[data-cal-reject]').forEach((b) => b.addEventListener('click', async () => { try { await Store.rejectReserva(b.getAttribute('data-cal-reject'), 'Liberada desde agenda'); showToast('Fecha liberada.'); await renderEmprendedorPanel(); } catch (err) { showToast(err.message, true); } }));
   }
 
@@ -4926,8 +5019,9 @@
         const id = btn.getAttribute('data-approve-res');
         const mEl = document.getElementById('monto-' + id);
         try {
-          await Store.approveVoucher1(id, mEl ? mEl.value : 0);
+          const updated = await Store.approveVoucher1(id, mEl ? mEl.value : 0);
           showToast('Voucher 1 aprobado -> Reservado.');
+          pushReservaToGoogle(emp.id, updated);
           renderEmprendedorPanel();
         } catch (err) { showToast(err.message, true); }
       }));
@@ -7989,6 +8083,7 @@
     bindGlobalEvents();
     initSupabaseLiveBridge();
     await refreshNotificationBadge();
+    handleGcalReturn();
     if (appState.currentUser && appState.currentUser.rol === 'emprendedor') {
       if (appState.currentUser.emprendedorId) appState.empId = appState.currentUser.emprendedorId;
       await switchRole('emprendedor');
