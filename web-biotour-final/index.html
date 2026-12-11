@@ -217,10 +217,11 @@
         <div class="container panel-header-inner">
           <h2 class="panel-header-title">Panel Emprendedor (PYME)</h2>
           <div class="panel-header-controls">
-            <div class="field emp-selector-field">
+            <div class="field emp-selector-field" id="emp-selector-wrap" style="display:none;">
               <label for="emp-selector" class="sr-only">Emprendimiento activo</label>
               <select id="emp-selector" aria-label="Emprendimiento activo"></select>
             </div>
+            <span class="badge badge-forest" id="emp-active-name-badge" style="display:none;"></span>
             <div class="panel-header-buttons">
               <button type="button" class="btn btn-outline btn-sm" id="btn-open-emp-wizard" data-tour="emp-wizard">
                 &#9881; Personalizar
@@ -242,8 +243,9 @@
             Reservas <span class="tab-badge" id="badge-emp-res" style="display:none;">0</span>
           </button>
           <button type="button" class="tab-btn" data-emp-tab="oferta">Mi Oferta</button>
-          <button type="button" class="tab-btn" data-emp-tab="ficha">Fotos y Recinto</button>
-          <button type="button" class="tab-btn" data-emp-tab="suscripcion">Plan y Cupones</button>
+          <button type="button" class="tab-btn" data-emp-tab="ficha">Galería</button>
+          <button type="button" class="tab-btn" data-emp-tab="suscripcion">Plan y Marketing</button>
+          <button type="button" class="tab-btn" data-emp-tab="configuracion">Configuración</button>
         </div>
 
         <div id="emp-tab-content"></div>
@@ -264,6 +266,9 @@
             </div>
           </div>
           <div class="panel-header-buttons">
+            <button type="button" class="btn btn-outline btn-sm" id="btn-open-supabase-panel">
+              &#9729; Cloud Supabase <span class="notif-pill-count" id="sb-dock-badge" style="background:#4d6d48; color:#fff; margin-left:4px;">Local</span>
+            </button>
             <button type="button" class="btn btn-outline btn-sm" id="btn-edit-biotour-bank">
               Cuenta Bancaria BioTour
             </button>
@@ -516,49 +521,28 @@
   <!-- Notificaciones Toast -->
   <div class="toast-container" id="toast-container" aria-live="polite"></div>
 
-  <!-- Control discreto flotante de Modo Presentación / Cambio de Rol -->
-  <div class="demo-dock" id="demo-dock">
-    <div class="demo-popover" id="demo-popover" hidden aria-label="Panel de cambio de vista y herramientas">
-      <div class="demo-popover-head">
-        <span>Modo presentación</span>
-        <button type="button" class="demo-popover-close" id="btn-close-demo-dock" aria-label="Cerrar">&times;</button>
-      </div>
-      <div class="demo-popover-section">
-        <span class="demo-popover-label">Cambiar vista</span>
-        <div class="demo-role-list" role="tablist" aria-label="Cambio de perfil de acceso">
-          <button type="button" class="role-pill active" data-role="cliente" role="tab" aria-selected="true">
-            Portal Viajeros
-          </button>
-          <button type="button" class="role-pill" data-role="emprendedor" role="tab" aria-selected="false">
-            Panel Emprendedor
-          </button>
-          <button type="button" class="role-pill" data-role="admin" role="tab" aria-selected="false">
-            Admin BioTour (Catalina)
-          </button>
+  <!-- Botón flotante de Carrito de Reserva (solo visible cuando el viajero agrega servicios) -->
+  <button type="button" class="floating-cart-btn" id="floating-cart-btn" hidden aria-label="Ver carrito de reserva">
+    <span class="floating-cart-icon" aria-hidden="true">&#128722;</span>
+    <span class="floating-cart-text">
+      <strong id="floating-cart-count">0</strong>
+      <span id="floating-cart-total">$0</span>
+    </span>
+    <span class="floating-cart-cta">Pagar &rarr;</span>
+  </button>
+
+  <!-- Modal / Drawer de Resumen de Carrito y Pago -->
+  <div class="modal-backdrop" id="modal-booking-cart" role="dialog" aria-modal="true" aria-labelledby="booking-cart-title">
+    <div class="modal-box" style="max-width:560px;">
+      <div class="modal-header">
+        <div>
+          <h2 id="booking-cart-title" style="margin:0;">Resumen de tu reserva</h2>
+          <p class="field-hint" id="booking-cart-subtitle" style="margin:4px 0 0;"></p>
         </div>
+        <button type="button" class="modal-close" data-close-modal="modal-booking-cart" aria-label="Cerrar">&times;</button>
       </div>
-      <div class="demo-popover-section demo-popover-tools">
-        <span class="demo-popover-label">Herramientas</span>
-        <button type="button" id="btn-open-notifications-preview" class="demo-tool-btn" data-tour="notif-preview">
-          <span>&#9993; Correos y avisos</span>
-          <span class="notif-pill-count" id="notif-unread-badge" style="display:none;">0</span>
-        </button>
-        <button type="button" id="btn-start-tour" class="demo-tool-btn">
-          <span>? Guía interactiva</span>
-        </button>
-        <button type="button" id="btn-open-supabase-panel" class="demo-tool-btn">
-          <span>&#9729; Supabase en vivo</span>
-          <span class="notif-pill-count" id="sb-dock-badge" style="background:#4d6d48; color:#fff;">Local</span>
-        </button>
-        <button type="button" id="btn-reset-demo" class="demo-tool-btn demo-tool-danger">
-          <span>&#8634; Restablecer datos demo</span>
-        </button>
-      </div>
+      <div class="modal-body" id="booking-cart-body"></div>
     </div>
-    <button type="button" class="demo-dock-trigger" id="btn-toggle-demo-dock" aria-expanded="false" aria-controls="demo-popover">
-      <span class="demo-dock-icon" aria-hidden="true">&#9881;</span>
-      <span class="demo-dock-label">Vistas</span>
-    </button>
   </div>
 
   <!-- Modal: Diagnóstico y Prueba Real Supabase (PostgreSQL + Auth + RLS) -->

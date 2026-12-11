@@ -7,7 +7,7 @@
 (function (global) {
   'use strict';
 
-  const STATE_KEY = 'biotour_state_v8';
+  const STATE_KEY = 'biotour_state_v9';
   const DB_NAME = 'biotour_media_db';
   const DB_VERSION = 1;
   const BLOB_STORE = 'media_blobs';
@@ -1067,6 +1067,15 @@
           emprendedorId: 'emp-quilaco'
         },
         {
+          id: 'usr-emp-altobiobio',
+          email: 'expediciones@altobiobioaventura.cl',
+          password: '123',
+          rol: 'emprendedor',
+          nombre: 'Matías Pehuén',
+          telefono: '+56 9 6230 9144',
+          emprendedorId: 'emp-altobiobio'
+        },
+        {
           id: 'usr-admin-catalina',
           email: 'catalina@biotourbiobio.cl',
           password: '123',
@@ -1166,6 +1175,9 @@
           correo: 'reservas@refugioantuco.cl',
           rutTipo: 'empresa',
           rut: '77.118.420-3',
+          esEmpresa: true,
+          unidadesIniciales: 2,
+          unidadesActuales: 5,
           onboarding: {
             completed: true,
             servicios: ['alojamiento', 'tinajas'],
@@ -1201,8 +1213,11 @@
           comuna: 'Alto Biobío',
           telefono: '+56 9 6230 9144',
           correo: 'expediciones@altobiobioaventura.cl',
-          rutTipo: 'personal',
-          rut: '16.890.312-1',
+          rutTipo: 'empresa',
+          rut: '76.890.312-1',
+          esEmpresa: true,
+          unidadesIniciales: 1,
+          unidadesActuales: 4,
           onboarding: {
             completed: true,
             servicios: ['evento_dia'],
@@ -2914,7 +2929,7 @@
           permiteGoogleCalendar: true,
           permiteCupones: true,
           permiteAnaliticaCtr: true,
-          incluyeContenidoMensual: true,
+          incluyeContenidoMensual: false,
           tagline: 'Armemos tu plan ideal: solución integral, flexible y personalizada para potenciar al máximo tu emprendimiento.',
           beneficiosLista: [
             'Estrategia personalizada según tus objetivos y temporada',

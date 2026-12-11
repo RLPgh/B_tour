@@ -775,19 +775,27 @@
       el.innerHTML = `
         <span class="header-user-pill">${escapeHtml(u.nombre)} · ${roleLabel}</span>
         ${u.rol === 'viajero' ? `<button type="button" class="btn-header-ghost" id="btn-header-my-bookings">Mis reservas</button>` : ''}
+        ${u.rol === 'emprendedor' ? `<button type="button" class="btn-header-ghost" id="btn-header-go-panel">Mi Panel</button>` : ''}
+        ${u.rol === 'admin' ? `<button type="button" class="btn-header-ghost" id="btn-header-go-admin">Panel Admin</button>` : ''}
         <button type="button" class="btn-header-ghost" id="btn-header-logout">Cerrar sesión</button>
       `;
       const myBtn = document.getElementById('btn-header-my-bookings');
       if (myBtn) myBtn.addEventListener('click', openMisReservasModal);
-      document.getElementById('btn-header-logout').addEventListener('click', () => {
+      const goPanelBtn = document.getElementById('btn-header-go-panel');
+      if (goPanelBtn) goPanelBtn.addEventListener('click', () => switchRole('emprendedor'));
+      const goAdminBtn = document.getElementById('btn-header-go-admin');
+      if (goAdminBtn) goAdminBtn.addEventListener('click', () => switchRole('admin'));
+      document.getElementById('btn-header-logout').addEventListener('click', async () => {
         appState.currentUser = null;
         appState.pendingAuthRedirect = null;
+        appState.pendingAdmin2FA = null;
         saveSessionUser(null);
+        if (global.BioTourSupabase && global.BioTourSupabase.getSession()) {
+          await global.BioTourSupabase.signOut();
+        }
         renderHeaderAuthCluster();
         showToast('Sesión cerrada.');
-        if (document.getElementById('view-ficha-detalle').classList.contains('active')) {
-          renderFichaDetailView();
-        }
+        await switchRole('cliente');
       });
     }
   }
@@ -909,8 +917,12 @@
       document.querySelectorAll('.role-view').forEach((v) => v.classList.remove('active'));
       document.getElementById('view-ficha-detalle').classList.add('active');
       await renderFichaDetailView();
-      const stickyEl = document.getElementById('sticky-booking-card');
-      if (stickyEl) stickyEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      if (redir.openCartDrawer) {
+        await openBookingCartModal();
+      } else {
+        const stickyEl = document.getElementById('sticky-booking-card');
+        if (stickyEl) stickyEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
       showToast('Sesión iniciada: retomamos tu reserva con tu carrito intacto.');
       return;
     }
@@ -982,15 +994,76 @@
 
       document.getElementById('form-auth-login').addEventListener('submit', async (e) => {
         e.preventDefault();
+        const emailVal = document.getElementById('auth-email').value.trim();
+        const passVal = document.getElementById('auth-pass').value;
         try {
-          const user = await Store.loginUser(
-            document.getElementById('auth-email').value,
-            document.getElementById('auth-pass').value
-          );
+          // Modo Dual: si Supabase está configurado, intentamos autenticar también en Supabase Auth (no bloqueante para cuentas demo)
+          if (global.BioTourSupabase && global.BioTourSupabase.isConfigured()) {
+            await global.BioTourSupabase.signIn(emailVal, passVal);
+          }
+          const user = await Store.loginUser(emailVal, passVal);
+          if (user.rol === 'admin') {
+            const otpCode = String(Math.floor(100000 + Math.random() * 900000));
+            appState.pendingAdmin2FA = {
+              user,
+              code: otpCode,
+              expiresAt: Date.now() + 5 * 60 * 1000
+            };
+            appState.authModalTab = 'admin_2fa';
+            showToast(`Código 2FA enviado a ${user.email}: ${otpCode}`);
+            renderAuthModal();
+            return;
+          }
           await completeLoginSuccess(user);
         } catch (err) {
           showToast(err.message, true);
         }
+      });
+    } else if (tab === 'admin_2fa') {
+      const pending = appState.pendingAdmin2FA;
+      if (!pending || !pending.user) {
+        appState.authModalTab = 'login';
+        renderAuthModal();
+        return;
+      }
+      body.innerHTML = `
+        <div class="auth-brand-head">
+          <img src="./assets/logo-negro.png" alt="BioTour">
+          <h3>Verificación en 2 pasos (Admin)</h3>
+          <p>Enviamos un código de 6 dígitos a <strong>${escapeHtml(pending.user.email)}</strong> para proteger el acceso administrativo.</p>
+        </div>
+        <form id="form-admin-2fa">
+          <div class="field">
+            <label for="auth-2fa-code">Código de verificación (6 dígitos) *</label>
+            <input type="text" id="auth-2fa-code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required placeholder="Ej: 482910" autocomplete="one-time-code" style="letter-spacing:0.25em; font-weight:700; text-align:center; font-size:1.15rem;">
+          </div>
+          <button type="submit" class="btn btn-forest btn-block">Verificar e ingresar al Panel Admin</button>
+          <div style="display:flex; justify-content:space-between; margin-top:10px;">
+            <button type="button" class="link-btn" id="btn-resend-2fa">Reenviar código</button>
+            <button type="button" class="link-btn" data-auth-tab="login">Cancelar</button>
+          </div>
+        </form>
+      `;
+      document.getElementById('btn-resend-2fa').addEventListener('click', () => {
+        const newCode = String(Math.floor(100000 + Math.random() * 900000));
+        appState.pendingAdmin2FA.code = newCode;
+        appState.pendingAdmin2FA.expiresAt = Date.now() + 5 * 60 * 1000;
+        showToast(`Nuevo código 2FA enviado a ${pending.user.email}: ${newCode}`);
+      });
+      document.getElementById('form-admin-2fa').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const entered = document.getElementById('auth-2fa-code').value.trim();
+        if (!appState.pendingAdmin2FA || Date.now() > appState.pendingAdmin2FA.expiresAt) {
+          showToast('El código expiró. Solicita uno nuevo.', true);
+          return;
+        }
+        if (entered !== appState.pendingAdmin2FA.code) {
+          showToast('Código 2FA incorrecto. Revisa el correo de Catalina.', true);
+          return;
+        }
+        const adminUser = appState.pendingAdmin2FA.user;
+        appState.pendingAdmin2FA = null;
+        await completeLoginSuccess(adminUser);
       });
     } else if (tab === 'register_traveler') {
       body.innerHTML = `
@@ -2414,6 +2487,13 @@
     ]);
 
     const emp = emps.find((e) => e.id === ficha.emprendedorId);
+    const opMode = global.BioTourFormalizacion
+      ? global.BioTourFormalizacion.getOperatingMode(emp)
+      : { esEmpresa: true, canUseBookings: true };
+    if (!opMode.canUseBookings && Array.isArray(b.cartItems) && b.cartItems.length > 0) {
+      b.cartItems = [];
+      b.selectedAddons = [];
+    }
     const coupons = couponsAll.filter((c) => c.activo && (c.alcance === 'global' || c.fichaId === ficha.id));
     const policy = Store.getCancellationPolicyInfo(ficha.politicaCancelacion);
 
@@ -2534,7 +2614,7 @@
                             ${formatCLP(u.precioBase)} ${u.porPersona ? '/ persona' : isExp ? '/ servicio' : '/ noche'}
                           </div>
                           ${
-                            isExp && ((Array.isArray(u.bloquesHorarios) && u.bloquesHorarios.length > 0) || u.porPersona)
+                            opMode.canUseBookings && isExp && ((Array.isArray(u.bloquesHorarios) && u.bloquesHorarios.length > 0) || u.porPersona)
                               ? `<div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;">
                                   ${
                                     Array.isArray(u.bloquesHorarios) && u.bloquesHorarios.length > 0
@@ -2557,17 +2637,21 @@
                               : ''
                           }
                         </div>
-                        <div class="unit-controls">
-                          ${
-                            qty === 0
-                              ? `<button type="button" class="btn btn-primary btn-sm" data-unit-add="${escapeHtml(u.id)}">+ Agregar</button>`
-                              : `<div class="unit-qty-stepper">
-                                  <button type="button" data-unit-dec="${escapeHtml(u.id)}" aria-label="Disminuir">&minus;</button>
-                                  <span>${qty}</span>
-                                  <button type="button" data-unit-inc="${escapeHtml(u.id)}" aria-label="Aumentar">+</button>
-                                </div>`
-                          }
-                        </div>
+                        ${
+                          opMode.canUseBookings
+                            ? `<div class="unit-controls">
+                                ${
+                                  qty === 0
+                                    ? `<button type="button" class="btn btn-primary btn-sm" data-unit-add="${escapeHtml(u.id)}">+ Agregar</button>`
+                                    : `<div class="unit-qty-stepper">
+                                        <button type="button" data-unit-dec="${escapeHtml(u.id)}" aria-label="Disminuir">&minus;</button>
+                                        <span>${qty}</span>
+                                        <button type="button" data-unit-inc="${escapeHtml(u.id)}" aria-label="Aumentar">+</button>
+                                      </div>`
+                                }
+                              </div>`
+                            : `<div class="unit-controls"><span class="badge badge-cielo">Solo consulta</span></div>`
+                        }
                       </div>
                     `;
                   })
@@ -2575,7 +2659,7 @@
               </div>
 
               ${
-                addonsAll.length > 0
+                opMode.canUseBookings && addonsAll.length > 0
                   ? `<div class="addons-section-box" style="margin-top:16px;">
                       <h4 style="margin:0 0 4px;">Servicios adicionales opcionales</h4>
                       <p class="field-hint" style="margin:0 0 10px;">
@@ -2652,48 +2736,6 @@
               </div>
             </div>
 
-            ${
-              ficha.googleReviews && ficha.googleReviews.conectado
-                ? `<div class="panel-card google-reviews-card" style="margin-bottom:0;">
-                    <div class="item-card-head" style="margin-bottom:8px;">
-                      <div>
-                        <span class="badge badge-comuna" style="margin-bottom:4px;">Indicador externo complementario · Google</span>
-                        <h3 style="margin:0;">Calificación y reseñas en Google</h3>
-                      </div>
-                      <div style="text-align:right;">
-                        <div style="font-size:1.25rem; font-weight:800; color:var(--verde-bosque);">
-                          ★ ${Number(ficha.googleReviews.promedio || 0).toFixed(1).replace('.', ',')} / 5,0
-                        </div>
-                        <div class="field-hint" style="font-size:0.8rem;">${Number(ficha.googleReviews.totalResenas || 0)} reseñas en Google</div>
-                      </div>
-                    </div>
-                    <p class="field-hint" style="margin:0 0 10px; font-size:0.82rem;">
-                      Información referencial sincronizada desde la ficha de Google del prestador. Es independiente de la calificación verificada BioTour (que rige los estándares de permanencia).
-                    </p>
-                    ${
-                      Array.isArray(ficha.googleReviews.resenasDestacadas) && ficha.googleReviews.resenasDestacadas.length > 0
-                        ? `<div class="item-list" style="margin-bottom:10px;">
-                            ${ficha.googleReviews.resenasDestacadas
-                              .map(
-                                (gr) => `
-                                <div class="review-card" style="background:var(--surface-subtle);">
-                                  <div style="display:flex; justify-content:space-between; gap:8px;">
-                                    <strong>${escapeHtml(gr.autor)}</strong>
-                                    <span class="star-rating">${'★'.repeat(Number(gr.calificacion) || 5)}</span>
-                                  </div>
-                                  <p style="margin:4px 0 0; font-size:0.9rem;">${escapeHtml(gr.texto)}</p>
-                                </div>
-                              `
-                              )
-                              .join('')}
-                          </div>`
-                        : ''
-                    }
-                    <p class="field-hint" style="margin:6px 0 0; font-size:0.82rem;">Ubicación exacta y enlace directo de Google Maps se habilitan al confirmar tu reserva (Cláusula 5 T&amp;C).</p>
-                  </div>`
-                : ''
-            }
-
             <!-- S4 + S7: Evaluaciones verificadas BioTour -->
             <div class="panel-card" style="margin-bottom:0;">
               <div class="item-card-head" style="margin-bottom:10px;">
@@ -2740,6 +2782,45 @@
                     </div>`
               }
             </div>
+
+            ${
+              ficha.googleReviews && ficha.googleReviews.conectado
+                ? `<div class="panel-card google-reviews-card" style="margin-bottom:0;">
+                    <div class="item-card-head" style="margin-bottom:8px;">
+                      <div>
+                        <span class="badge badge-comuna" style="margin-bottom:4px;">Referencia externa · Google</span>
+                        <h3 style="margin:0;">Calificación en Google</h3>
+                      </div>
+                      <div style="text-align:right;">
+                        <div style="font-size:1.25rem; font-weight:800; color:var(--verde-bosque);">
+                          ★ ${Number(ficha.googleReviews.promedio || 0).toFixed(1).replace('.', ',')} / 5,0
+                        </div>
+                        <div class="field-hint" style="font-size:0.8rem;">${Number(ficha.googleReviews.totalResenas || 0)} reseñas en Google</div>
+                      </div>
+                    </div>
+                    ${
+                      Array.isArray(ficha.googleReviews.resenasDestacadas) && ficha.googleReviews.resenasDestacadas.length > 0
+                        ? `<div class="item-list" style="margin-bottom:10px;">
+                            ${ficha.googleReviews.resenasDestacadas
+                              .map(
+                                (gr) => `
+                                <div class="review-card" style="background:var(--surface-subtle);">
+                                  <div style="display:flex; justify-content:space-between; gap:8px;">
+                                    <strong>${escapeHtml(gr.autor)}</strong>
+                                    <span class="star-rating">${'★'.repeat(Number(gr.calificacion) || 5)}</span>
+                                  </div>
+                                  <p style="margin:4px 0 0; font-size:0.9rem;">${escapeHtml(gr.texto)}</p>
+                                </div>
+                              `
+                              )
+                              .join('')}
+                          </div>`
+                        : ''
+                    }
+                    <p class="field-hint" style="margin:6px 0 0; font-size:0.82rem;">La ubicación exacta y cómo llegar se comparten al confirmar tu reserva.</p>
+                  </div>`
+                : ''
+            }
           </div>
 
           <aside class="booking-sticky-col" aria-label="Carrito del Emprendimiento y Reserva">
@@ -2835,6 +2916,78 @@
 
     bindStickyBookingEvents(container, ficha, emp, disp);
     bindDirectContactButtons(container);
+    updateFloatingCartButton(ficha, emp);
+  }
+
+  async function updateFloatingCartButton(fichaArg, empArg) {
+    const btn = document.getElementById('floating-cart-btn');
+    if (!btn) return;
+    const isClientContext = appState.activeRole === 'cliente' || document.getElementById('view-ficha-detalle').classList.contains('active');
+    const b = appState.booking;
+    if (!isClientContext || !b || !b.fichaId || !Array.isArray(b.cartItems) || b.cartItems.length === 0) {
+      btn.hidden = true;
+      return;
+    }
+    const ficha = fichaArg || (await Store.getFichaById(b.fichaId));
+    if (!ficha) {
+      btn.hidden = true;
+      return;
+    }
+    const emps = empArg ? [empArg] : await Store.getEmprendedores();
+    const emp = empArg || emps.find((e) => e.id === ficha.emprendedorId);
+    const opMode = global.BioTourFormalizacion ? global.BioTourFormalizacion.getOperatingMode(emp) : { canUseBookings: true };
+    if (!opMode.canUseBookings) {
+      btn.hidden = true;
+      return;
+    }
+    const pricing = Store.calculateCartPricing(ficha, b.cartItems, b.fechaInicio, b.fechaFin, b.selectedAddons || []);
+    const itemCount = b.cartItems.reduce((acc, it) => acc + (Number(it.cantidad) || 1), 0) + (b.selectedAddons ? b.selectedAddons.length : 0);
+    const countEl = document.getElementById('floating-cart-count');
+    const totalEl = document.getElementById('floating-cart-total');
+    if (countEl) countEl.textContent = `${itemCount} ${itemCount === 1 ? 'servicio' : 'servicios'}`;
+    if (totalEl) totalEl.textContent = formatCLP(pricing.precioBruto || 0);
+    btn.hidden = false;
+  }
+
+  async function openBookingCartModal() {
+    const b = appState.booking;
+    if (!b || !b.fichaId || !Array.isArray(b.cartItems) || b.cartItems.length === 0) {
+      showToast('Agrega al menos un hospedaje o experiencia al carrito primero.', true);
+      return;
+    }
+    if (!appState.currentUser) {
+      appState.pendingAuthRedirect = {
+        fichaId: b.fichaId,
+        openCartDrawer: true,
+        bookingDraft: JSON.parse(JSON.stringify(b))
+      };
+      openAuthModal('login', 'Inicia sesión para continuar con el resumen y pago de tu reserva.');
+      return;
+    }
+    const ficha = await Store.getFichaById(b.fichaId);
+    if (!ficha) return;
+    const [emps, disp, couponsAll] = await Promise.all([
+      Store.getEmprendedores(),
+      Store.getDisponibilidad(ficha.id),
+      Store.getCoupons()
+    ]);
+    const emp = emps.find((e) => e.id === ficha.emprendedorId);
+    const coupons = couponsAll.filter((c) => c.activo && (c.alcance === 'global' || c.fichaId === ficha.id));
+    const policy = Store.getCancellationPolicyInfo(ficha.politicaCancelacion);
+    if (b.step < 2) {
+      b.step = 2;
+      b.clienteNombre = b.clienteNombre || appState.currentUser.nombre || '';
+      b.clienteEmail = b.clienteEmail || appState.currentUser.email || '';
+      b.clienteTelefono = b.clienteTelefono || appState.currentUser.telefono || '';
+      b.expiraTransferenciaEn = Date.now() + Store.TRANSFER_HOLD_MINUTES * 60 * 1000;
+    }
+    const subEl = document.getElementById('booking-cart-subtitle');
+    if (subEl) subEl.textContent = `${ficha.titulo} · ${ficha.comuna}`;
+    const bodyEl = document.getElementById('booking-cart-body');
+    if (!bodyEl) return;
+    bodyEl.innerHTML = await buildPropertyCartAndCheckoutHtml(ficha, emp, disp, coupons, policy);
+    bindStickyBookingEvents(bodyEl, ficha, emp, disp);
+    openModal('modal-booking-cart');
   }
 
   async function buildPropertyCartAndCheckoutHtml(ficha, emp, _disp, coupons, policy) {
@@ -2853,10 +3006,6 @@
           <a href="https://wa.me/${escapeHtml(waDigits)}?text=${waMsg}" target="_blank" rel="noopener noreferrer" class="btn btn-whatsapp" style="width:100%;">
             Consultar por WhatsApp &nearr;
           </a>
-          <div style="margin-top:12px; padding-top:10px; border-top:1px solid var(--borde);">
-            <p class="field-hint" style="margin:0 0 8px; font-size:0.84rem;">¿Eres el titular y quieres activar reservas online con pasarela?</p>
-            <button type="button" class="btn btn-outline btn-sm" style="width:100%;" data-open-emprende="1">Formalizarme en BioTour Emprende</button>
-          </div>
         </div>
       `;
     }
@@ -3303,11 +3452,18 @@
               file
             );
             stopCheckoutTimer();
+            if (global.BioTourSupabase && global.BioTourSupabase.isConfigured() && global.BioTourSupabase.getSession()) {
+              await global.BioTourSupabase.syncReservaPago(created, b.metodoPago || 'kushki');
+            }
             b.createdReserva = created;
             b.step = 3;
             showToast(`Solicitud ${created.codigo} registrada.`);
             await refreshNotificationBadge();
             await renderFichaDetailView();
+            const cartModal = document.getElementById('modal-booking-cart');
+            if (cartModal && cartModal.classList.contains('open')) {
+              await openBookingCartModal();
+            }
           } catch (err) {
             showToast(err.message || 'Error al registrar reserva.', true);
           }
@@ -3787,9 +3943,20 @@
       })
       .join('');
 
-    const emp = emps.find((e) => e.id === appState.empId) || emps[0];
+    const emp = emps.find((e) => e.id === (appState.currentUser && appState.currentUser.rol === 'emprendedor' && appState.currentUser.emprendedorId ? appState.currentUser.emprendedorId : appState.empId)) || emps[0];
     appState.empId = emp.id;
     const caps = Store.getEntrepreneurCapabilities(state, emp.id);
+    const opMode = global.BioTourFormalizacion ? global.BioTourFormalizacion.getOperatingMode(emp) : { canUseBookings: true };
+
+    const selWrap = document.getElementById('emp-selector-wrap');
+    const nameBadge = document.getElementById('emp-active-name-badge');
+    const isAdminViewing = appState.currentUser && appState.currentUser.rol === 'admin';
+    if (selWrap) selWrap.style.display = isAdminViewing ? 'block' : 'none';
+    if (nameBadge) {
+      nameBadge.textContent = `${emp.nombreComercial} · ${caps.plan.codigo}${opMode.canUseBookings ? '' : ' · Vitrina'}`;
+      nameBadge.style.display = isAdminViewing ? 'none' : 'inline-flex';
+    }
+
     const fichas = await Store.getFichas({ includePaused: true });
     const ficha = fichas.find((f) => f.emprendedorId === emp.id) || fichas[0];
     const reservasEmp = await Store.getReservas({ emprendedorId: emp.id });
@@ -3800,8 +3967,12 @@
     const resBadge = document.getElementById('badge-emp-res');
     if (resBadge) {
       resBadge.textContent = String(pendingResCount);
-      resBadge.style.display = pendingResCount > 0 ? 'inline-flex' : 'none';
+      resBadge.style.display = opMode.canUseBookings && pendingResCount > 0 ? 'inline-flex' : 'none';
     }
+
+    const resTabBtn = document.querySelector('[data-emp-tab="reservas"]');
+    if (resTabBtn) resTabBtn.style.display = opMode.canUseBookings ? '' : 'none';
+    if (!opMode.canUseBookings && appState.empTab === 'reservas') appState.empTab = 'calendario';
 
     if (appState.empTab === 'cupones') appState.empTab = 'suscripcion';
     document.querySelectorAll('[data-emp-tab]').forEach((btn) => {
@@ -3821,6 +3992,8 @@
       container.innerHTML = `<div id="emp-sub-section"></div><div id="emp-cup-section"></div>`;
       await renderEmpSuscripcionTab(document.getElementById('emp-sub-section'), emp, caps);
       await renderEmpCuponesTab(document.getElementById('emp-cup-section'), emp, ficha, caps);
+    } else if (appState.empTab === 'configuracion') {
+      await renderEmpConfiguracionTab(container, emp, ficha, caps);
     }
   }
 
@@ -4681,20 +4854,17 @@
     const hasExp = mods.includes('evento_dia');
 
     container.innerHTML = `
-      <section style="margin-bottom:24px;" data-tour="emp-ficha">
-        <div class="notice notice-info" style="margin-bottom:12px; font-size:0.88rem;">
-          <strong>Ficha comercial única:</strong> Gestiona de forma autónoma todas tus <strong>modalidades de servicio</strong> (cabañas, circuitos, bloques) y <strong>servicios adicionales compatibles</strong> desde aquí, sin crear fichas duplicadas.
-        </div>
-        <h3 style="margin-bottom:10px;">Qué ofrece tu emprendimiento</h3>
+      <section class="panel-section-flat" data-tour="emp-ficha">
+        <h3>Tipo de oferta</h3>
         <form id="form-emp-offer-modes">
           <div class="offer-mode-toggle-row" style="margin-bottom:12px;">
             <label class="offer-mode-card">
               <input type="checkbox" id="offer-mode-aloj" ${hasAloj ? 'checked' : ''}>
-              <span>Hospedajes (cabañas, habitaciones, sitios de camping)</span>
+              <span>Hospedajes</span>
             </label>
             <label class="offer-mode-card">
               <input type="checkbox" id="offer-mode-exp" ${hasExp ? 'checked' : ''}>
-              <span>Experiencias y servicios (tinajas, tours, piscina, gastronomía)</span>
+              <span>Experiencias y servicios</span>
             </label>
           </div>
           <div style="display:flex; flex-wrap:wrap; gap:12px; align-items:flex-end;">
@@ -4776,12 +4946,9 @@
       </div>
 
       <!-- S9: Servicios adicionales / complementarios compatibles por modalidad -->
-      <section style="margin-bottom:24px;">
+      <section class="panel-section-flat">
         <div class="item-card-head" style="margin-bottom:12px;">
-          <div>
-            <h3 style="margin-bottom:2px;">Servicios adicionales compatibles (${addons.length})</h3>
-            <p class="field-hint" style="margin:0;">Configura extras como tinaja, desayuno, alimentación, traslados o arriendo de equipamiento y define con qué modalidades son compatibles.</p>
-          </div>
+          <h3 style="margin-bottom:0;">Servicios adicionales (${addons.length})</h3>
         </div>
         ${
           addons.length === 0
@@ -4842,11 +5009,11 @@
               <input type="text" id="add-desc" placeholder="Ej: Incluye pan amasado, huevos de campo y café">
             </div>
             <div class="field">
-              <label>Modalidades compatibles (si no marcas ninguna, aplica a todas)</label>
+              <label>Compatible con modalidades específicas (opcional; sin marcar aplica a todas)</label>
               <div class="toggle-checks-row" style="margin:0;">
                 ${units
                   .map(
-                    (u) => `<label><input type="checkbox" name="add-compat" value="${escapeHtml(u.id)}" checked> ${escapeHtml(u.nombre)}</label>`
+                    (u) => `<label><input type="checkbox" name="add-compat" value="${escapeHtml(u.id)}"> ${escapeHtml(u.nombre)} <span class="field-hint">(${u.tipo === 'experiencia' ? 'Experiencia' : 'Hospedaje'})</span></label>`
                   )
                   .join('')}
               </div>
@@ -5030,30 +5197,26 @@
   }
 
   async function renderEmpFichaMediaTab(container, emp, ficha, caps) {
-    const [mediaList, fichaReviews] = await Promise.all([
-      Store.getMediaByFicha(ficha.id, true),
-      Store.getReviews({ fichaId: ficha.id, onlyPublic: true })
-    ]);
+    const mediaList = await Store.getMediaByFicha(ficha.id, true);
     const photoCount = mediaList.filter((m) => m.tipo !== 'video').length;
     const videoCount = mediaList.filter((m) => m.tipo === 'video').length;
     const selectedSection = Store.normalizeSeccionGaleriaKey(appState.empMediaSection);
     const acceptMedia = caps.maxVideos > 0 ? 'image/*,video/mp4,video/webm' : 'image/*';
-    const gRev = ficha.googleReviews || { conectado: false, placeUrl: '', promedio: 4.7, totalResenas: 0 };
 
     container.innerHTML = `
       <div class="panel-card" data-tour="emp-ficha">
         <div class="item-card-head">
           <div>
-            <h3 style="margin-bottom:4px;">Galería y Moderación (plazo 24 h)</h3>
+            <h3 style="margin-bottom:4px;">Galería de fotos y videos</h3>
             <p class="field-hint" style="margin:0;">
-              Plan <strong>${escapeHtml(caps.plan.nombre)}</strong>: Fotos ${photoCount}/${caps.maxFotos} · Videos ${videoCount}/${caps.maxVideos}.
+              ${escapeHtml(caps.plan.nombre)}: Fotos ${photoCount}/${caps.maxFotos} · Videos ${videoCount}/${caps.maxVideos} · Moderación máx. 24 h.
             </p>
           </div>
-          ${caps.maxVideos === 0 ? `<span class="badge badge-warn">Videos disponibles según tu plan</span>` : ''}
+          ${caps.maxVideos === 0 ? `<span class="badge badge-warn">Videos según plan</span>` : ''}
         </div>
 
-        <div style="margin:10px 0;">
-          <label style="font-weight:700; font-size:0.9rem; display:block;">Etiqueta de galería:</label>
+        <div style="margin:12px 0;">
+          <label style="font-weight:700; font-size:0.9rem; display:block;">Categoría de galería:</label>
           <div class="section-pills-row">
             ${Store.SECCIONES_GALERIA.map(
               (sec) => `<button type="button" class="section-pill-btn ${selectedSection === sec.key ? 'active' : ''}" data-emp-sec="${sec.key}">${escapeHtml(sec.label)}</button>`
@@ -5064,137 +5227,41 @@
         <form id="form-upload-media" class="form-grid-3" style="align-items:end;">
           <div class="field" style="margin-bottom:0;"><label for="media-title">Título *</label><input type="text" id="media-title" required placeholder="Ej: Cabaña 4 personas"></div>
           <div class="field" style="margin-bottom:0;"><label for="media-file">${caps.maxVideos > 0 ? 'Foto o Video' : 'Foto (JPG/PNG/WebP)'}</label><input type="file" id="media-file" accept="${acceptMedia}" required></div>
-          <button type="submit" class="btn btn-primary">Subir foto</button>
+          <button type="submit" class="btn btn-primary">Subir archivo</button>
         </form>
 
-        <hr class="divider">
-        <h4>Mis fotos y videos (${mediaList.length})</h4>
-        <div class="media-grid">
-          ${mediaList
-            .map((m) => {
-              const isIdb = m.src && m.src.startsWith('idb:');
-              const attr = isIdb ? `data-idb-key="${escapeHtml(m.blobKey)}"` : `src="${escapeHtml(m.src)}"`;
-              const statusBadge =
-                m.estado === 'aprobado'
-                  ? '<span class="badge badge-ok">Publicado</span>'
-                  : m.estado === 'pendiente'
-                  ? '<span class="badge badge-warn">Pendiente (máx. 24 h)</span>'
-                  : '<span class="badge badge-danger">Rechazado</span>';
-              return `
-                <div class="media-tile">
-                  <div class="media-tile-preview">
-                    ${m.tipo === 'video' ? `<video controls preload="metadata" ${attr}></video>` : `<img ${attr} alt="${escapeHtml(m.titulo)}">`}
-                  </div>
-                  <div class="media-tile-body">
-                    <strong style="font-size:0.9rem;">${escapeHtml(m.titulo)}</strong>
-                    <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                      ${statusBadge}
-                      <span class="badge badge-bosque">${escapeHtml(Store.getSeccionGaleriaLabel(m.seccionGaleria))}</span>
+        <div class="panel-section-flat" style="margin-top:16px;">
+          <h4>Archivos publicados y en revisión (${mediaList.length})</h4>
+          <div class="media-grid">
+            ${mediaList
+              .map((m) => {
+                const isIdb = m.src && m.src.startsWith('idb:');
+                const attr = isIdb ? `data-idb-key="${escapeHtml(m.blobKey)}"` : `src="${escapeHtml(m.src)}"`;
+                const statusBadge =
+                  m.estado === 'aprobado'
+                    ? '<span class="badge badge-ok">Publicado</span>'
+                    : m.estado === 'pendiente'
+                    ? '<span class="badge badge-warn">Pendiente (24 h)</span>'
+                    : '<span class="badge badge-danger">Rechazado</span>';
+                return `
+                  <div class="media-tile">
+                    <div class="media-tile-preview">
+                      ${m.tipo === 'video' ? `<video controls preload="metadata" ${attr}></video>` : `<img ${attr} alt="${escapeHtml(m.titulo)}">`}
                     </div>
-                    <button type="button" class="btn btn-danger btn-xs" style="margin-top:auto;" data-emp-del-media="${escapeHtml(m.id)}">Eliminar foto</button>
-                  </div>
-                </div>
-              `;
-            })
-            .join('')}
-        </div>
-      </div>
-
-      <!-- S2: Política de Cancelación Estandarizada + Datos de Ficha + Cuenta Bancaria Editable -->
-      <div class="panel-card">
-        <h3>Política de Cancelación, Tarifas y Datos Bancarios</h3>
-        <div class="notice notice-info" style="margin-bottom:12px; font-size:0.86rem;">
-          <strong>Aviso importante:</strong> Los cambios en tu política de cancelación <strong>solo aplican a nuevas reservas</strong>; nunca se aplican retroactivamente a reservas ya confirmadas. Plazos oficiales de reembolso: respuesta máx. <strong>24 horas corridas</strong> y devolución por transferencia bancaria en máx. <strong>3 días hábiles</strong> con envío de comprobante.
-        </div>
-        <form id="form-edit-ficha">
-          <div class="form-grid-2">
-            <div class="field">
-              <label for="f-politica">Política de Cancelación estandarizada BioTour</label>
-              <select id="f-politica">
-                ${Store.POLITICAS_CANCELACION.map(
-                  (p) => `<option value="${p.key}" ${(ficha.politicaCancelacion || 'flexible') === p.key ? 'selected' : ''}>${escapeHtml(p.nombre)} — ${escapeHtml(p.resumen)}</option>`
-                ).join('')}
-              </select>
-            </div>
-            <div class="field"><label for="f-baja">${(ficha.modalidades || []).includes('alojamiento') ? 'Tarifa Base Hospedaje (CLP / noche)' : 'Tarifa Base Experiencia (CLP)'}</label><input type="number" id="f-baja" value="${(ficha.modalidades || []).includes('alojamiento') ? ficha.tarifaBaja : (ficha.tarifaDiaPersona || ficha.tarifaBaja)}" min="1000" required></div>
-          </div>
-          ${
-            (ficha.modalidades || []).includes('evento_dia')
-              ? `<div class="field">
-                  <label for="f-pct-exp">Anticipo al reservar Experiencias y servicios (Voucher 1)</label>
-                  <select id="f-pct-exp">
-                    <option value="50" ${Number(ficha.porcentajeAnticipoExperiencia) !== 100 ? 'selected' : ''}>50% anticipo al reservar + 50% al llegar (Voucher 1 y 2)</option>
-                    <option value="100" ${Number(ficha.porcentajeAnticipoExperiencia) === 100 ? 'selected' : ''}>100% pago al reservar (solo Voucher 1, sin saldo al llegar)</option>
-                  </select>
-                </div>`
-              : ''
-          }
-          <div class="field"><label for="f-desc">Descripción</label><textarea id="f-desc">${escapeHtml(ficha.descripcion)}</textarea></div>
-          <button type="submit" class="btn btn-forest">Guardar ficha y política</button>
-        </form>
-
-        <hr class="divider">
-        <!-- S5: Integración de Reseñas y Calificación de Google -->
-        <h4>Integración opcional con Reseñas de Google (Indicador complementario)</h4>
-        <p class="field-hint" style="margin-top:0;">
-          Vincula la ficha de Google Maps de tu emprendimiento para mostrar tu calificación de Google en tu ficha pública como indicador complementario (separado de tu calificación verificada BioTour).
-        </p>
-        <form id="form-emp-google-reviews" class="form-grid-3" style="align-items:end; margin-bottom:14px;">
-          <div class="field"><label for="gr-url">URL de ficha en Google Maps</label><input type="url" id="gr-url" value="${escapeHtml(gRev.placeUrl || '')}" placeholder="https://maps.google.com/?q=..."></div>
-          <div class="field"><label for="gr-avg">Promedio Google (1,0 – 5,0)</label><input type="number" id="gr-avg" step="0.1" min="1" max="5" value="${gRev.promedio || 4.7}"></div>
-          <div class="field"><label for="gr-total">Total reseñas en Google</label><input type="number" id="gr-total" min="0" value="${gRev.totalResenas || 0}"></div>
-          <div style="grid-column: 1 / -1; display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
-            <label style="display:inline-flex; align-items:center; gap:8px; font-weight:600; font-size:0.9rem;">
-              <input type="checkbox" id="gr-conectado" ${gRev.conectado ? 'checked' : ''}> Mostrar tarjeta complementaria de Google Reviews en mi ficha pública
-            </label>
-            <button type="submit" class="btn btn-forest btn-sm">Guardar vinculación Google</button>
-          </div>
-        </form>
-
-        <hr class="divider">
-        <!-- S4: Derecho a respuesta pública del prestador -->
-        <h4>Evaluaciones verificadas recibidas (${fichaReviews.length}) — Derecho a respuesta pública</h4>
-        ${
-          fichaReviews.length === 0
-            ? '<p class="field-hint">Aún no tienes evaluaciones publicadas para responder.</p>'
-            : `<div class="item-list" style="margin-bottom:14px;">
-                ${fichaReviews
-                  .map(
-                    (rv) => `
-                    <div class="item-card" style="padding:12px;">
-                      <div class="item-card-head">
-                        <div>
-                          <strong>${escapeHtml(rv.clienteNombre)}</strong> (${escapeHtml(rv.reservaCodigo)})
-                          <span class="star-rating" style="margin-left:6px;">${'★'.repeat(rv.calificacion)}</span>
-                          ${rv.comentario ? `<p style="margin:4px 0 0; font-size:0.9rem;">${escapeHtml(rv.comentario)}</p>` : ''}
-                        </div>
+                    <div class="media-tile-body">
+                      <strong style="font-size:0.9rem;">${escapeHtml(m.titulo)}</strong>
+                      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                        ${statusBadge}
+                        <span class="badge badge-bosque">${escapeHtml(Store.getSeccionGaleriaLabel(m.seccionGaleria))}</span>
                       </div>
-                      ${
-                        rv.respuestaEmprendedor && rv.respuestaEmprendedor.texto
-                          ? `<div class="provider-reply-box"><strong>Tu respuesta publicada:</strong><p style="margin:2px 0 0; font-size:0.86rem;">${escapeHtml(rv.respuestaEmprendedor.texto)}</p></div>`
-                          : `<form class="form-emp-reply-review" data-reply-rev-id="${escapeHtml(rv.id)}" style="display:flex; gap:8px; margin-top:8px; flex-wrap:wrap;">
-                              <input type="text" class="reply-rev-input" required placeholder="Escribe una respuesta cordial y constructiva..." style="flex:1; min-width:220px; min-height:38px; padding:6px 10px; border-radius:8px; border:1px solid #b8c29c;">
-                              <button type="submit" class="btn btn-outline btn-xs">Publicar respuesta</button>
-                            </form>`
-                      }
+                      <button type="button" class="btn btn-danger btn-xs" style="margin-top:auto;" data-emp-del-media="${escapeHtml(m.id)}">Eliminar</button>
                     </div>
-                  `
-                  )
-                  .join('')}
-              </div>`
-        }
-
-        <hr class="divider">
-        <h4>Cuenta bancaria editable de ${escapeHtml(emp.nombreComercial)}</h4>
-        <form id="form-emp-bank" class="form-grid-3">
-          <div class="field"><label for="eb-inst">Banco *</label><input type="text" id="eb-inst" required value="${escapeHtml(emp.banco.institucion)}"></div>
-          <div class="field"><label for="eb-tipo">Tipo cuenta *</label><input type="text" id="eb-tipo" required value="${escapeHtml(emp.banco.tipoCuenta)}"></div>
-          <div class="field"><label for="eb-num">N° cuenta *</label><input type="text" id="eb-num" required value="${escapeHtml(emp.banco.numero)}"></div>
-          <div class="field"><label for="eb-tit">Titular *</label><input type="text" id="eb-tit" required value="${escapeHtml(emp.banco.titular)}"></div>
-          <div class="field"><label for="eb-rut">RUT *</label><input type="text" id="eb-rut" required value="${escapeHtml(emp.banco.rut)}"></div>
-          <div class="field"><label for="eb-mail">Correo comprobantes *</label><input type="email" id="eb-mail" required value="${escapeHtml(emp.banco.correoComprobante)}"></div>
-          <div style="grid-column: 1 / -1;"><button type="submit" class="btn btn-primary btn-sm">Guardar cuenta bancaria</button></div>
-        </form>
+                  </div>
+                `;
+              })
+              .join('')}
+          </div>
+        </div>
       </div>
     `;
 
@@ -5232,54 +5299,107 @@
         renderEmprendedorPanel();
       });
     });
+  }
 
-    const addUnitForm = document.getElementById('form-add-unit');
-    if (addUnitForm) {
-      addUnitForm.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        try {
-          await Store.saveUnit(ficha.id, emp.id, {
-            nombre: document.getElementById('un-nombre').value,
-            tipo: document.getElementById('un-tipo').value,
-            precioBase: document.getElementById('un-precio').value,
-            capacidad: document.getElementById('un-cap').value,
-            stock: document.getElementById('un-stock').value,
-            porPersona: document.getElementById('un-tipo').value === 'experiencia'
-          });
-          showToast('Unidad agregada.');
-          renderEmprendedorPanel();
-        } catch (err) { showToast(err.message, true); }
-      });
-    }
+  async function renderEmpConfiguracionTab(container, emp, ficha, _caps) {
+    const fichaReviews = await Store.getReviews({ fichaId: ficha.id, onlyPublic: true });
+    const gRev = ficha.googleReviews || { conectado: false, placeUrl: '', promedio: 4.7, totalResenas: 0 };
+    const opMode = global.BioTourFormalizacion ? global.BioTourFormalizacion.getOperatingMode(emp) : { canUseBookings: true };
 
-    const goSubBtn = document.getElementById('btn-unit-go-sub');
-    if (goSubBtn) goSubBtn.addEventListener('click', () => { appState.empTab = 'suscripcion'; renderEmprendedorPanel(); });
+    container.innerHTML = `
+      <div class="panel-card">
+        <section class="panel-section-flat" style="padding-top:0;">
+          <div class="item-card-head" style="margin-bottom:10px;">
+            <div>
+              <h3 style="margin:0;">Cuenta bancaria para recibir pagos</h3>
+              <p class="field-hint" style="margin:2px 0 0;">${escapeHtml(emp.nombreComercial)} · ${opMode.canUseBookings ? 'Empresa formalizada (Reservas + IVA 19%)' : 'Modo Vitrina (Solo WhatsApp)'}</p>
+            </div>
+            ${
+              !opMode.canUseBookings
+                ? `<a href="https://www.registrodeempresasysociedades.cl/" target="_blank" rel="noopener noreferrer" class="btn btn-forest btn-sm">Formalizarme en Empresa en un Día &nearr;</a>`
+                : `<span class="badge badge-ok">Inicio de actividades activo</span>`
+            }
+          </div>
+          <form id="form-emp-bank" class="form-grid-3">
+            <div class="field"><label for="eb-inst">Banco *</label><input type="text" id="eb-inst" required value="${escapeHtml(emp.banco.institucion)}"></div>
+            <div class="field"><label for="eb-tipo">Tipo cuenta *</label><input type="text" id="eb-tipo" required value="${escapeHtml(emp.banco.tipoCuenta)}"></div>
+            <div class="field"><label for="eb-num">N° cuenta *</label><input type="text" id="eb-num" required value="${escapeHtml(emp.banco.numero)}"></div>
+            <div class="field"><label for="eb-tit">Titular *</label><input type="text" id="eb-tit" required value="${escapeHtml(emp.banco.titular)}"></div>
+            <div class="field"><label for="eb-rut">RUT *</label><input type="text" id="eb-rut" required value="${escapeHtml(emp.banco.rut)}"></div>
+            <div class="field"><label for="eb-mail">Correo comprobantes *</label><input type="email" id="eb-mail" required value="${escapeHtml(emp.banco.correoComprobante)}"></div>
+            <div style="grid-column: 1 / -1;"><button type="submit" class="btn btn-primary btn-sm">Guardar cuenta bancaria</button></div>
+          </form>
+        </section>
 
-    container.querySelectorAll('[data-del-unit]').forEach((btn) => {
-      btn.addEventListener('click', async () => {
-        try {
-          await Store.deleteUnit(ficha.id, btn.getAttribute('data-del-unit'));
-          showToast('Unidad quitada.');
-          renderEmprendedorPanel();
-        } catch (err) { showToast(err.message, true); }
-      });
-    });
+        <section class="panel-section-flat">
+          <h3>Política de cancelación y descripción pública</h3>
+          <form id="form-edit-ficha">
+            <div class="form-grid-2">
+              <div class="field">
+                <label for="f-politica">Política de cancelación (solo aplica a nuevas reservas)</label>
+                <select id="f-politica">
+                  ${Store.POLITICAS_CANCELACION.map(
+                    (p) => `<option value="${p.key}" ${(ficha.politicaCancelacion || 'flexible') === p.key ? 'selected' : ''}>${escapeHtml(p.nombre)} — ${escapeHtml(p.resumen)}</option>`
+                  ).join('')}
+                </select>
+              </div>
+              <div class="field"><label for="f-baja">Tarifa base referencial (CLP)</label><input type="number" id="f-baja" value="${(ficha.modalidades || []).includes('alojamiento') ? ficha.tarifaBaja : (ficha.tarifaDiaPersona || ficha.tarifaBaja)}" min="1000" required></div>
+            </div>
+            <div class="field"><label for="f-desc">Descripción pública del recinto</label><textarea id="f-desc">${escapeHtml(ficha.descripcion)}</textarea></div>
+            <button type="submit" class="btn btn-forest btn-sm">Guardar configuración</button>
+          </form>
+        </section>
 
-    document.getElementById('form-edit-ficha').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const pctExpEl = document.getElementById('f-pct-exp');
-      const isAloj = (ficha.modalidades || []).includes('alojamiento');
-      const baseVal = document.getElementById('f-baja').value;
-      await Store.saveFicha({
-        id: ficha.id,
-        politicaCancelacion: document.getElementById('f-politica').value,
-        tarifaBaja: isAloj ? baseVal : ficha.tarifaBaja,
-        tarifaDiaPersona: isAloj ? ficha.tarifaDiaPersona : baseVal,
-        porcentajeAnticipoExperiencia: pctExpEl ? Number(pctExpEl.value) : ficha.porcentajeAnticipoExperiencia,
-        descripcion: document.getElementById('f-desc').value
-      });
-      showToast('Ficha, política y reglas de anticipo actualizadas.');
-    });
+        <section class="panel-section-flat">
+          <h3>Conexión con Reseñas de Google</h3>
+          <p class="field-hint" style="margin-top:0;">La ubicación exacta de Google Maps solo se comparte con el viajero una vez confirmada su reserva.</p>
+          <form id="form-emp-google-reviews" class="form-grid-3" style="align-items:end;">
+            <div class="field"><label for="gr-url">URL de ficha en Google Maps</label><input type="url" id="gr-url" value="${escapeHtml(gRev.placeUrl || '')}" placeholder="https://maps.google.com/?q=..."></div>
+            <div class="field"><label for="gr-avg">Promedio Google (1,0 – 5,0)</label><input type="number" id="gr-avg" step="0.1" min="1" max="5" value="${gRev.promedio || 4.7}"></div>
+            <div class="field"><label for="gr-total">Total reseñas en Google</label><input type="number" id="gr-total" min="0" value="${gRev.totalResenas || 0}"></div>
+            <div style="grid-column: 1 / -1; display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+              <label style="display:inline-flex; align-items:center; gap:8px; font-weight:600; font-size:0.9rem;">
+                <input type="checkbox" id="gr-conectado" ${gRev.conectado ? 'checked' : ''}> Mostrar calificación de Google al final de mi ficha pública
+              </label>
+              <button type="submit" class="btn btn-forest btn-sm">Guardar vinculación Google</button>
+            </div>
+          </form>
+        </section>
+
+        <section class="panel-section-flat">
+          <h3>Evaluaciones verificadas recibidas (${fichaReviews.length})</h3>
+          ${
+            fichaReviews.length === 0
+              ? '<p class="field-hint">Aún no tienes evaluaciones publicadas para responder.</p>'
+              : `<div class="item-list">
+                  ${fichaReviews
+                    .map(
+                      (rv) => `
+                      <div class="review-card">
+                        <div class="item-card-head">
+                          <div>
+                            <strong>${escapeHtml(rv.clienteNombre)}</strong> (${escapeHtml(rv.reservaCodigo)})
+                            <span class="star-rating" style="margin-left:6px;">${'★'.repeat(rv.calificacion)}</span>
+                            ${rv.comentario ? `<p style="margin:4px 0 0; font-size:0.9rem;">${escapeHtml(rv.comentario)}</p>` : ''}
+                          </div>
+                        </div>
+                        ${
+                          rv.respuestaEmprendedor && rv.respuestaEmprendedor.texto
+                            ? `<div class="provider-reply-box"><strong>Tu respuesta:</strong><p style="margin:2px 0 0; font-size:0.86rem;">${escapeHtml(rv.respuestaEmprendedor.texto)}</p></div>`
+                            : `<form class="form-emp-reply-review" data-reply-rev-id="${escapeHtml(rv.id)}" style="display:flex; gap:8px; margin-top:8px; flex-wrap:wrap;">
+                                <input type="text" class="reply-rev-input" required placeholder="Responder al viajero..." style="flex:1; min-width:220px; min-height:38px; padding:6px 10px; border-radius:8px; border:1px solid #b8c29c;">
+                                <button type="submit" class="btn btn-outline btn-xs">Publicar respuesta</button>
+                              </form>`
+                        }
+                      </div>
+                    `
+                    )
+                    .join('')}
+                </div>`
+          }
+        </section>
+      </div>
+    `;
 
     document.getElementById('form-emp-bank').addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -5291,7 +5411,21 @@
         rut: document.getElementById('eb-rut').value,
         correoComprobante: document.getElementById('eb-mail').value
       });
-      showToast('Cuenta bancaria del emprendimiento actualizada.');
+      showToast('Cuenta bancaria actualizada.');
+    });
+
+    document.getElementById('form-edit-ficha').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const isAloj = (ficha.modalidades || []).includes('alojamiento');
+      const baseVal = document.getElementById('f-baja').value;
+      await Store.saveFicha({
+        id: ficha.id,
+        politicaCancelacion: document.getElementById('f-politica').value,
+        tarifaBaja: isAloj ? baseVal : ficha.tarifaBaja,
+        tarifaDiaPersona: isAloj ? ficha.tarifaDiaPersona : baseVal,
+        descripcion: document.getElementById('f-desc').value
+      });
+      showToast('Configuración comercial actualizada.');
     });
 
     const grForm = document.getElementById('form-emp-google-reviews');
@@ -5305,7 +5439,7 @@
             promedio: document.getElementById('gr-avg').value,
             totalResenas: document.getElementById('gr-total').value
           });
-          showToast('Configuración de Google Reviews actualizada.');
+          showToast('Vinculación con Google Reviews guardada.');
           renderEmprendedorPanel();
         } catch (err) { showToast(err.message, true); }
       });
@@ -5318,7 +5452,7 @@
         const txt = rf.querySelector('.reply-rev-input').value;
         try {
           await Store.replyToReview(revId, txt);
-          showToast('Respuesta pública publicada en tu ficha.');
+          showToast('Respuesta publicada.');
           renderEmprendedorPanel();
         } catch (err) { showToast(err.message, true); }
       });
@@ -5888,7 +6022,7 @@
       { title: 'Fotos pendientes de moderación (máx. 24 h)', count: counts.pendingMedia, desc: 'Valida nuevas fotos dentro del plazo de 24 horas.', btnLabel: 'Ir a Catálogo y Moderación →', targetTab: 'moderacion', urgent: false },
       { title: 'Alertas 1★ sostenida / Reseñas', count: counts.reviewAlertCount, desc: 'Revisa calificaciones verificadas y gestiona Lista Negra.', btnLabel: 'Ir a Reseñas y Lista Negra →', targetTab: 'resenas', urgent: counts.alertsCount > 0 },
       { title: 'Solicitudes de afiliación En revisión', count: counts.pendingAfi, desc: 'Confirma vía teléfono o panel nuevos emprendimientos o crea fichas asistidas.', btnLabel: 'Ir a Afiliaciones →', targetTab: 'afiliaciones', urgent: false },
-      { title: 'Suscripciones por validar o vencer', count: counts.planesPendingCount, desc: 'Aprueba comprobantes, edita los 3 planes preliminares y activa Portada 15d.', btnLabel: 'Ir a Planes y Portada 15d →', targetTab: 'planes', urgent: false }
+      { title: 'Suscripciones por validar o vencer', count: counts.planesPendingCount, desc: 'Aprueba comprobantes, edita los 3 planes oficiales y activa Portada 15d.', btnLabel: 'Ir a Planes y Portada 15d →', targetTab: 'planes', urgent: false }
     ];
 
     container.innerHTML = `
@@ -5909,9 +6043,9 @@
           <div class="field-hint" style="margin-top:2px;">Afiliaciones en revisión: ${counts.pendingAfi}</div>
         </div>
         <div class="kpi-card cielo">
-          <div class="kpi-label">Ventas PYMES y WhatsApp</div>
-          <div class="kpi-value">${formatCLP(counts.ventasDirectasPymes)}</div>
-          <div class="field-hint" style="margin-top:2px;">${counts.confirmedReservasCount} reservas · ${counts.directLeadsCount} consultas WA</div>
+          <div class="kpi-label">Actividad PYMES y WhatsApp</div>
+          <div class="kpi-value">${counts.confirmedReservasCount} res. · ${counts.directLeadsCount} WA</div>
+          <div class="field-hint" style="margin-top:2px;">Volumen operativo (sin montos privados)</div>
         </div>
       </div>
 
@@ -6134,12 +6268,11 @@
       comunaSalesMap[c].ventas += r.totalVentas;
       comunaSalesMap[c].reservas += r.empConfirmed.length;
     });
-    const comunaBars = Object.values(comunaSalesMap).sort((a, b) => b.ventas - a.ventas);
-    const maxComunaSales = Math.max(1, ...comunaBars.map((x) => x.ventas));
+    const comunaBars = Object.values(comunaSalesMap).sort((a, b) => b.reservas - a.reservas);
 
     const planRevMap = {};
     impactRows.forEach((r) => {
-      const pName = `Plan ${r.plan.nombre}`;
+      const pName = r.plan.nombre;
       planRevMap[pName] = (planRevMap[pName] || 0) + r.planPrecio;
     });
     const planBars = Object.entries(planRevMap).map(([label, val]) => ({ label, val }));
@@ -6199,7 +6332,7 @@
                 <div class="item-card-head">
                   <div>
                     <strong style="font-size:1.12rem;">${escapeHtml(row.emp.nombreComercial)} (${escapeHtml(row.emp.comuna)})</strong>
-                    <div class="field-hint">Plan ${escapeHtml(row.plan.nombre)} (Cobro mensual vía Mercado Pago) · <span class="badge ${isFormal ? 'badge-ok' : 'badge-cielo'}">${isFormal ? 'Empresa · Reservas + IVA' : 'Vitrina · Solo WhatsApp'}</span></div>
+                    <div class="field-hint">${escapeHtml(row.plan.nombre)} · <span class="badge ${isFormal ? 'badge-ok' : 'badge-cielo'}">${isFormal ? 'Empresa · Reservas + IVA' : 'Vitrina · Solo WhatsApp'}</span></div>
                   </div>
                   <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
                     <button type="button" class="btn btn-outline btn-sm" data-adm-pyme-360="${escapeHtml(row.emp.id)}">Ver ficha PYME</button>
@@ -6254,7 +6387,7 @@
               <div>Plan: <strong>${escapeHtml(row.plan.nombre)}</strong> (${formatCLP(row.planPrecio)}/mes)</div>
               <div>Ficha: ${f && f.publicada !== false ? 'Publicada' : 'Pausada'}</div>
               <div>Calificación: <strong>${escapeHtml(String(avgRev))}</strong> (${revs.length})</div>
-              <div>Ventas: <strong>${formatCLP(row.totalVentas)}</strong> (${row.empConfirmed.length} res.)</div>
+              <div>Reservas confirmadas: <strong>${row.empConfirmed.length}</strong> (montos privados protegidos)</div>
             </div>
             <div class="pyme-360-box">
               <strong>Cuenta Bancaria</strong>
@@ -6287,59 +6420,19 @@
       });
     });
 
-    container.querySelectorAll('[data-adm-vouchers]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const row = impactRows.find((r) => r.emp.id === btn.getAttribute('data-adm-vouchers'));
-        if (!row) return;
-        document.getElementById('email-title').textContent = `Auditoría de Reservas y Vouchers — ${row.emp.nombreComercial}`;
-        document.getElementById('email-body').innerHTML =
-          row.empReservas.length === 0
-            ? '<div class="notice">Este emprendimiento aún no registra reservas.</div>'
-            : `<div class="item-list">
-                ${row.empReservas
-                  .map((r) => {
-                    const anticipo = r.montoAnticipo50 != null ? r.montoAnticipo50 : Math.round(r.totalTransferir * 0.5);
-                    const saldo = r.saldoPendiente50 != null ? r.saldoPendiente50 : Math.max(0, r.totalTransferir - anticipo);
-                    return `
-                      <div class="item-card" style="padding:12px;">
-                        <div class="item-card-head" style="margin-bottom:6px;">
-                          <div>
-                            <strong>${escapeHtml(r.codigo)} · ${escapeHtml(r.clienteNombre)}</strong>
-                            <div class="field-hint">${escapeHtml(r.fechaInicio)} → ${escapeHtml(r.fechaFin)} · ${escapeHtml(r.tarifaTipo)}</div>
-                          </div>
-                          <span class="badge ${r.estado === 'Reservado' || r.estado === 'Completada' ? 'badge-ok' : r.estado === 'Pendiente' ? 'badge-warn' : 'badge-danger'}">${escapeHtml(r.estado)}</span>
-                        </div>
-                        <div style="font-size:0.88rem; margin-bottom:8px;">
-                          <strong>Voucher 1 (${saldo === 0 ? '100%' : '50%'}):</strong> ${formatCLP(anticipo)} (${r.voucher1 ? 'Adjunto' : 'Sin archivo'}) ·
-                          <strong>Voucher 2:</strong> ${saldo === 0 ? 'No aplica (100% pagado)' : `${formatCLP(saldo)} (${r.voucher2Recibido ? '✓ Confirmado' : 'Pendiente al llegar'})`}
-                        </div>
-                        ${r.voucher1 ? `<button type="button" class="btn btn-outline btn-xs" data-adm-preview-v1="${escapeHtml(r.id)}">Ver Voucher 1</button>` : ''}
-                      </div>
-                    `;
-                  })
-                  .join('')}
-              </div>`;
-        document.querySelectorAll('[data-adm-preview-v1]').forEach((vb) => {
-          vb.addEventListener('click', () => {
-            const targetRes = row.empReservas.find((x) => x.id === vb.getAttribute('data-adm-preview-v1'));
-            if (targetRes && targetRes.voucher1) openFilePreview(`Voucher 1 (Admin) — ${targetRes.codigo}`, targetRes.voucher1);
-          });
-        });
-        openModal('modal-email');
-      });
-    });
-
     container.querySelectorAll('[data-impact-report]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const row = impactRows.find((r) => r.emp.id === btn.getAttribute('data-impact-report'));
         if (!row) return;
+        const uIni = Number(row.emp.unidadesIniciales || 1);
+        const uAct = Number(row.emp.unidadesActuales || Math.max(uIni, 1));
         const msg = [
           `Hola ${row.emp.titular} (${row.emp.nombreComercial}),`,
-          `Reporte mensual BioTour (${row.emp.comuna}):`,
-          `• Ventas confirmadas: ${formatCLP(row.totalVentas)} CLP`,
+          `Reporte mensual de impacto BioTour (${row.emp.comuna}):`,
+          `• Crecimiento operativo: ${uIni} → ${uAct} unidad(es)`,
           `• Reservas confirmadas: ${row.empConfirmed.length}`,
-          `• Conversión de clics a venta: ${row.ctr.ctrClicReserva}% (${row.ctr.clicsUnidad} clics / ${row.ctr.vistasFicha} vistas)`,
-          `• Plan activo: ${row.plan.nombre} (${formatCLP(row.planPrecio)}/mes)`,
+          `• Conversión de clics a reserva: ${row.ctr.ctrClicReserva}% (${row.ctr.clicsUnidad} clics / ${row.ctr.vistasFicha} vistas)`,
+          `• Plan activo: ${row.plan.nombre}`,
           `Saludos, Catalina Carrasco — BioTour`
         ].join('\n');
         document.getElementById('email-title').textContent = `Reporte de Impacto — ${row.emp.nombreComercial}`;
@@ -7141,14 +7234,17 @@
      CAMBIO DE ROL Y MODAL CORREOS / AVISOS
      ======================================================================== */
   async function switchRole(role) {
+    if (role === 'admin' && (!appState.currentUser || appState.currentUser.rol !== 'admin')) {
+      openAuthModal('login', 'Acceso exclusivo para Administración BioTour (requiere verificación 2FA).');
+      return;
+    }
+    if (role === 'emprendedor' && (!appState.currentUser || (appState.currentUser.rol !== 'emprendedor' && appState.currentUser.rol !== 'admin'))) {
+      openAuthModal('login', 'Inicia sesión con tu cuenta de Emprendedor para acceder a tu panel.');
+      return;
+    }
     stopActivePreviewVideo();
     stopCheckoutTimer();
     appState.activeRole = role;
-    document.querySelectorAll('.role-pill').forEach((btn) => {
-      const isMatch = btn.getAttribute('data-role') === role;
-      btn.classList.toggle('active', isMatch);
-      btn.setAttribute('aria-selected', String(isMatch));
-    });
     document.querySelectorAll('.role-view').forEach((v) => {
       v.classList.toggle('active', v.id === 'view-' + role);
     });
@@ -7157,6 +7253,7 @@
     else if (role === 'emprendedor') await renderEmprendedorPanel();
     else await renderAdminPanel();
 
+    updateFloatingCartButton();
     await refreshNotificationBadge();
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
@@ -7375,12 +7472,16 @@
       document.getElementById('catalogo-experiencias').scrollIntoView({ behavior: 'smooth' });
     });
 
-    document.getElementById('btn-open-notifications-preview').addEventListener('click', () => {
-      TourEngine.stop();
-      openNotificationsPreviewModal(appState.activeRole);
-    });
+    const notifBtn = document.getElementById('btn-open-notifications-preview');
+    if (notifBtn) {
+      notifBtn.addEventListener('click', () => {
+        TourEngine.stop();
+        openNotificationsPreviewModal(appState.activeRole);
+      });
+    }
 
-    document.getElementById('btn-start-tour').addEventListener('click', () => TourEngine.start(appState.activeRole));
+    const startTourBtn = document.getElementById('btn-start-tour');
+    if (startTourBtn) startTourBtn.addEventListener('click', () => TourEngine.start(appState.activeRole));
     document.getElementById('btn-emp-tour').addEventListener('click', () => TourEngine.start('emprendedor'));
     document.getElementById('btn-admin-tour').addEventListener('click', () => TourEngine.start('admin'));
     document.getElementById('tour-btn-next').addEventListener('click', () => TourEngine.next());
@@ -7390,18 +7491,21 @@
     document.getElementById('btn-open-emp-wizard').addEventListener('click', openEmpWizardModal);
     document.getElementById('btn-edit-biotour-bank').addEventListener('click', openBioTourBankModal);
 
-    document.getElementById('btn-reset-demo').addEventListener('click', async () => {
-      if (!global.confirm('¿Restablecer todos los datos y archivos al estado inicial?')) return;
-      TourEngine.stop();
-      appState.currentUser = null;
-      appState.pendingAuthRedirect = null;
-      saveSessionUser(null);
-      await Store.resetDemoData();
-      renderHeaderAuthCluster();
-      await refreshNotificationBadge();
-      showToast('Datos restablecidos correctamente.');
-      switchRole(appState.activeRole);
-    });
+    const resetBtn = document.getElementById('btn-reset-demo');
+    if (resetBtn) {
+      resetBtn.addEventListener('click', async () => {
+        if (!global.confirm('¿Restablecer todos los datos y archivos al estado inicial?')) return;
+        TourEngine.stop();
+        appState.currentUser = null;
+        appState.pendingAuthRedirect = null;
+        saveSessionUser(null);
+        await Store.resetDemoData();
+        renderHeaderAuthCluster();
+        await refreshNotificationBadge();
+        showToast('Datos restablecidos correctamente.');
+        switchRole('cliente');
+      });
+    }
 
     document.getElementById('btn-open-assistant').addEventListener('click', openAssistantModal);
     document.getElementById('btn-clear-filters').addEventListener('click', clearClientFilters);
@@ -7446,29 +7550,10 @@
       if (trigger) openModal('modal-emprende');
     });
 
-    // Widget flotante discreto de Modo Presentación (esquina inferior derecha)
-    const demoDock = document.getElementById('demo-dock');
-    const demoPopover = document.getElementById('demo-popover');
-    const btnToggleDock = document.getElementById('btn-toggle-demo-dock');
-    const btnCloseDock = document.getElementById('btn-close-demo-dock');
-    if (btnToggleDock && demoPopover) {
-      const setDockOpen = (open) => {
-        demoPopover.hidden = !open;
-        btnToggleDock.setAttribute('aria-expanded', open ? 'true' : 'false');
-      };
-      btnToggleDock.addEventListener('click', (e) => {
-        e.stopPropagation();
-        setDockOpen(demoPopover.hidden);
-      });
-      if (btnCloseDock) btnCloseDock.addEventListener('click', () => setDockOpen(false));
-      document.addEventListener('click', (e) => {
-        if (!demoPopover.hidden && demoDock && !demoDock.contains(e.target)) {
-          setDockOpen(false);
-        }
-      });
-      demoPopover.querySelectorAll('.role-pill, .demo-tool-btn').forEach((item) => {
-        item.addEventListener('click', () => setDockOpen(false));
-      });
+    // Botón flotante de Carrito -> abre resumen o redirige a login si corresponde
+    const floatingCartBtn = document.getElementById('floating-cart-btn');
+    if (floatingCartBtn) {
+      floatingCartBtn.addEventListener('click', () => openBookingCartModal());
     }
 
     document.querySelectorAll('[data-search-mode]').forEach((btn) => {
@@ -7791,6 +7876,13 @@
     bindGlobalEvents();
     initSupabaseLiveBridge();
     await refreshNotificationBadge();
-    await renderClientCatalog();
+    if (appState.currentUser && appState.currentUser.rol === 'emprendedor') {
+      if (appState.currentUser.emprendedorId) appState.empId = appState.currentUser.emprendedorId;
+      await switchRole('emprendedor');
+    } else if (appState.currentUser && appState.currentUser.rol === 'admin') {
+      await switchRole('admin');
+    } else {
+      await renderClientCatalog();
+    }
   });
 })(window);

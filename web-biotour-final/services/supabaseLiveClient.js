@@ -224,6 +224,38 @@
     });
   }
 
+  async function syncReservaPago(reserva, metodo) {
+    const session = getSession();
+    if (!isConfigured() || !session || !session.user || !session.user.id || !reserva) {
+      return { ok: false, skipped: true };
+    }
+    const allowedMetodo = ['mercadopago', 'kushki', 'transferencia'].includes(metodo) ? metodo : 'kushki';
+    const total = Math.max(1000, Math.round(Number(reserva.totalTransferir) || 50000));
+    const neto = Math.round(total / 1.19);
+    const iva = Math.max(0, total - neto);
+    const comision = allowedMetodo === 'transferencia' ? 0 : Math.round(total * 0.02);
+    const totalFinal = total + comision;
+
+    return requestJson('/rest/v1/pagos', {
+      method: 'POST',
+      useAuth: true,
+      headers: { Prefer: 'return=representation' },
+      body: {
+        reserva_codigo: String(reserva.codigo || ('BT-' + Date.now().toString().slice(-6))),
+        viajero_uid: session.user.id,
+        emprendedor_uid: '11111111-1111-1111-1111-111111111111',
+        pago_servicio: 'reserva',
+        metodo: allowedMetodo,
+        monto_neto_clp: neto,
+        iva_clp: iva,
+        comision_pasarela_clp: comision,
+        monto_total_clp: totalFinal,
+        estado_validacion: allowedMetodo === 'transferencia' ? 'en_revision_dia_siguiente' : 'validado_inmediato',
+        referencia_externa: 'biotour-web-' + String(reserva.codigo || Date.now())
+      }
+    });
+  }
+
   function getPublicStorageUrl(storageKey) {
     const cfg = getConfig();
     if (!cfg.url || !storageKey) return '';
@@ -242,6 +274,7 @@
     signOut: signOut,
     listMyPagos: listMyPagos,
     createTestPago: createTestPago,
+    syncReservaPago: syncReservaPago,
     getPublicStorageUrl: getPublicStorageUrl
   };
 })(window);

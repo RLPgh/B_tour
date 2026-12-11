@@ -5463,6 +5463,66 @@ button.today-rail-row:hover {
   padding: 16px;
 }
 
+/* Botón flotante de Carrito de Reserva (Traveler Trip Builder) */
+.floating-cart-btn {
+  position: fixed;
+  right: 22px;
+  bottom: 22px;
+  z-index: 1200;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 18px;
+  border-radius: 999px;
+  border: 2px solid #fcfdde;
+  background: #212c02;
+  color: #fcfdde;
+  font-family: inherit;
+  font-size: 0.92rem;
+  font-weight: 700;
+  box-shadow: 0 12px 28px rgba(33, 44, 2, 0.34);
+  cursor: pointer;
+  transition: transform 0.16s ease, background 0.16s ease;
+}
+.floating-cart-btn:hover {
+  transform: translateY(-2px);
+  background: #2f3e04;
+}
+.floating-cart-btn[hidden] {
+  display: none !important;
+}
+.floating-cart-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.15;
+}
+.floating-cart-text span {
+  font-size: 0.82rem;
+  color: #d9e6b8;
+  font-weight: 600;
+}
+.floating-cart-cta {
+  background: #ed832b;
+  color: #212c02;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-weight: 800;
+  font-size: 0.86rem;
+}
+
+/* Jerarquía visual plana en paneles (evitar cajas dentro de cajas) */
+.panel-section-flat {
+  padding: 20px 0;
+  border-bottom: 1px solid var(--borde);
+}
+.panel-section-flat:last-child {
+  border-bottom: none;
+}
+.panel-section-flat h3 {
+  margin: 0 0 10px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto !important;
