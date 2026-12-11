@@ -3722,6 +3722,12 @@
       if (!/[0-9]/.test(password)) {
         throw new Error('La contraseña debe incluir al menos un número.');
       }
+      if (!data.mayorEdad) {
+        throw new Error('Debes confirmar que eres mayor de 18 años para registrarte (T&C §3).');
+      }
+      if (!data.aceptoTerminos) {
+        throw new Error('Debes leer y aceptar los Términos y Condiciones para crear tu cuenta (T&C §35).');
+      }
       if (isEmailBlacklisted(state, email)) {
         throw new Error('Este correo está restringido en Lista Negra por BioTour.');
       }
@@ -3735,7 +3741,11 @@
         rol: 'viajero',
         nombre,
         telefono,
-        emprendedorId: null
+        emprendedorId: null,
+        mayorEdad: true,
+        aceptoTerminos: true,
+        aceptoTerminosEn: new Date().toISOString(),
+        aceptoTerminosVersion: (global.BioTourTerminos && global.BioTourTerminos.version) || '1.0'
       };
       state.usuarios.push(user);
       pushAudit(state, `Viajero (${nombre})`, 'Nuevo registro de viajero', email);
@@ -5900,16 +5910,23 @@
       }
       const comentario = String(payload.comentario || '').trim();
 
-      // Solo viajeros con reserva efectivamente completada (o confirmada en flujo demo) dentro de 30 días corridos
+      // Solo viajeros con reserva efectivamente FINALIZADA (Completada), dentro de la
+      // ventana de 30 días corridos tras la finalización del servicio (T&C §23.1 / §15.4).
+      const ventanaDias = (REFUND_SLAS && REFUND_SLAS.ventanaEvaluacionDias) || 30;
       const verifiedRes = state.reservas.find(
         (r) =>
           r.fichaId === ficha.id &&
-          (r.estado === 'Completada' || r.estado === 'Reservado') &&
+          r.estado === 'Completada' &&
           ((payload.reservaCodigo && r.codigo === payload.reservaCodigo) ||
             (email && (r.clienteEmail || '').toLowerCase() === email))
       );
       if (!verifiedRes) {
-        throw new Error('Solo viajeros con una reserva completada en BioTour pueden emitir una evaluación verificada.');
+        throw new Error('Solo puedes evaluar una reserva ya finalizada (Completada) en BioTour.');
+      }
+      const finIso = verifiedRes.fechaFin || verifiedRes.fechaInicio;
+      const diasDesdeFin = daysBetween(finIso, isoDateOffset(0));
+      if (diasDesdeFin > ventanaDias) {
+        throw new Error(`El plazo de ${ventanaDias} días corridos para evaluar esta reserva ya venció.`);
       }
       const alreadyRated = (state.resenas || []).some((r) => r.reservaId === verifiedRes.id);
       if (alreadyRated) {

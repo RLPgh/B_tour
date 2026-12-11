@@ -1162,6 +1162,14 @@
             </div>
             <div class="field-error-inline" id="reg-t-pass-error" role="alert" style="display:none; color:#b42318; font-size:0.82rem; margin-top:4px;"></div>
           </div>
+          <label class="checkbox-row" style="display:flex; gap:8px; align-items:flex-start; margin-bottom:8px; font-size:0.86rem;">
+            <input type="checkbox" id="reg-t-edad" required style="margin-top:3px;">
+            <span>Confirmo que soy <strong>mayor de 18 años</strong> y tengo capacidad legal para contratar.</span>
+          </label>
+          <label class="checkbox-row" style="display:flex; gap:8px; align-items:flex-start; margin-bottom:12px; font-size:0.86rem;">
+            <input type="checkbox" id="reg-t-terms" required style="margin-top:3px;">
+            <span>He leído y acepto los <button type="button" class="link-btn" id="reg-t-terms-link" style="padding:0; font-size:0.86rem;">Términos y Condiciones</button> de BioTour.</span>
+          </label>
           <button type="submit" class="btn btn-primary btn-block">Crear cuenta y continuar</button>
         </form>
       `;
@@ -1204,18 +1212,26 @@
           if (passInput) passInput.focus();
           return;
         }
+        const edadOk = document.getElementById('reg-t-edad').checked;
+        const termsOk = document.getElementById('reg-t-terms').checked;
+        if (!edadOk) { showToast('Debes confirmar que eres mayor de 18 años.', true); return; }
+        if (!termsOk) { showToast('Debes aceptar los Términos y Condiciones.', true); return; }
         try {
           const user = await Store.registerTraveler({
             nombre: document.getElementById('reg-t-nombre').value,
             email: document.getElementById('reg-t-email').value,
             telefono: document.getElementById('reg-t-fono').value,
-            password: passVal
+            password: passVal,
+            mayorEdad: edadOk,
+            aceptoTerminos: termsOk
           });
           await completeLoginSuccess(user);
         } catch (err) {
           showToast(err.message, true);
         }
       });
+      const termsLink = document.getElementById('reg-t-terms-link');
+      if (termsLink) termsLink.addEventListener('click', () => openTermsModal(null, 'viajeros'));
     } else {
       body.innerHTML = `
         ${tabsHtml}
@@ -1320,7 +1336,7 @@
             </details>
             <label class="quality-accept-label">
               <input type="checkbox" id="afi-accept-quality" required>
-              <span>Declaro haber leído y comprendido los estándares de calidad y las condiciones de permanencia en BioTour.</span>
+              <span>Declaro ser <strong>mayor de 18 años</strong> (o representante facultado), y haber leído y aceptado los <strong>Términos y Condiciones para Prestadores</strong>, incluidos los estándares de calidad y las condiciones de permanencia en BioTour.</span>
             </label>
             <div style="margin-top:6px;">
               <button type="button" class="link-btn" id="btn-afi-open-terms" style="font-size:0.84rem;">Ver Términos y Condiciones para Prestadores Turísticos (v1.0 · 29 cláusulas) &rarr;</button>
@@ -1504,7 +1520,21 @@
                 .map((r) => {
                   const existingRev = reviews.find((rv) => rv.reservaId === r.id);
                   const yaCalificada = Boolean(existingRev);
-                  const canRate = (r.estado === 'Reservado' || r.estado === 'Completada') && !yaCalificada;
+                  const ventanaResenaDias = (Store.REFUND_SLAS && Store.REFUND_SLAS.ventanaEvaluacionDias) || 30;
+                  const finReservaIso = r.fechaFin || r.fechaInicio;
+                  const diasDesdeFin = finReservaIso
+                    ? Math.round((Date.now() - new Date(finReservaIso + 'T23:59:59').getTime()) / 86400000)
+                    : -999;
+                  // Solo se evalúa una reserva finalizada (Completada) dentro de 30 días (T&C §23.1).
+                  const canRate = r.estado === 'Completada' && diasDesdeFin >= 0 && diasDesdeFin <= ventanaResenaDias && !yaCalificada;
+                  let rateNote = '';
+                  if (!canRate && !yaCalificada) {
+                    if (r.estado === 'Reservado' || r.estado === 'Pendiente') {
+                      rateNote = 'Podrás evaluar tu experiencia cuando finalice el servicio.';
+                    } else if (r.estado === 'Completada' && diasDesdeFin > ventanaResenaDias) {
+                      rateNote = `El plazo de ${ventanaResenaDias} días corridos para evaluar esta reserva ya venció.`;
+                    }
+                  }
                   const anticipo = r.montoAnticipo50 != null ? r.montoAnticipo50 : Math.round(r.totalTransferir * 0.5);
                   const saldo = r.saldoPendiente50 != null ? r.saldoPendiente50 : r.totalTransferir - anticipo;
                   const addonsTxt = Array.isArray(r.serviciosAdicionales) && r.serviciosAdicionales.length > 0
@@ -1611,6 +1641,8 @@
                                 ${existingRev.estadoModeracion === 'aprobada' ? '✓ Evaluación publicada' : '⏳ Evaluación enviada — pendiente de revisión por BioTour'}
                               </span>
                             </div>`
+                          : rateNote
+                          ? `<div class="field-hint" style="margin-top:6px;">${escapeHtml(rateNote)}</div>`
                           : ''
                       }
                     </div>
