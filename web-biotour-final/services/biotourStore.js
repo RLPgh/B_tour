@@ -3659,8 +3659,17 @@
       const nombre = String(data.nombre || '').trim();
       const telefono = String(data.telefono || '').trim();
       const password = String(data.password || '').trim();
-      if (!nombre || !email || !telefono || password.length < 3) {
-        throw new Error('Completa nombre, correo, teléfono y contraseña (mín. 3 caracteres).');
+      if (!nombre || !email || !telefono) {
+        throw new Error('Completa nombre, correo y teléfono.');
+      }
+      if (password.length < 8) {
+        throw new Error('La contraseña debe tener al menos 8 caracteres.');
+      }
+      if (!/[A-Z]/.test(password)) {
+        throw new Error('La contraseña debe incluir al menos una letra mayúscula.');
+      }
+      if (!/[0-9]/.test(password)) {
+        throw new Error('La contraseña debe incluir al menos un número.');
       }
       if (isEmailBlacklisted(state, email)) {
         throw new Error('Este correo está restringido en Lista Negra por BioTour.');

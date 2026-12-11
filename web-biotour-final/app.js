@@ -77,7 +77,7 @@
       lblFecha: 'Date',
       btnBuscar: 'Search',
       portadaTitle: 'Featured Cover',
-      portadaSub: '15-day provincial spotlight',
+      portadaSub: 'Curated provincial spotlight',
       destAlojTitle: 'Featured Stays',
       destAlojSub: 'Cabins and mountain lodges',
       destExpTitle: 'Featured Experiences & Services',
@@ -1093,19 +1093,62 @@
           </div>
           <div class="field">
             <label for="reg-t-pass">Contraseña *</label>
-            <input type="password" id="reg-t-pass" required minlength="3" placeholder="Mínimo 3 caracteres">
+            <input type="password" id="reg-t-pass" required minlength="8" autocomplete="new-password" placeholder="Mínimo 8 caracteres, 1 mayúscula y 1 número">
+            <div class="pass-rules-row" id="reg-t-pass-rules" aria-live="polite">
+              <span data-rule="len">8+ caracteres</span>
+              <span data-rule="upper">1 mayúscula</span>
+              <span data-rule="num">1 número</span>
+            </div>
+            <div class="field-error-inline" id="reg-t-pass-error" role="alert" style="display:none; color:#b42318; font-size:0.82rem; margin-top:4px;"></div>
           </div>
           <button type="submit" class="btn btn-primary btn-block">Crear cuenta y continuar</button>
         </form>
       `;
+      const passInput = document.getElementById('reg-t-pass');
+      const passErrEl = document.getElementById('reg-t-pass-error');
+      const validateRegPassword = (val) => {
+        const hasLen = val.length >= 8;
+        const hasUpper = /[A-Z]/.test(val);
+        const hasNum = /[0-9]/.test(val);
+        const rulesEl = document.getElementById('reg-t-pass-rules');
+        if (rulesEl) {
+          rulesEl.querySelector('[data-rule="len"]').classList.toggle('is-ok', hasLen);
+          rulesEl.querySelector('[data-rule="upper"]').classList.toggle('is-ok', hasUpper);
+          rulesEl.querySelector('[data-rule="num"]').classList.toggle('is-ok', hasNum);
+        }
+        if (!hasLen) return 'La contraseña debe tener al menos 8 caracteres.';
+        if (!hasUpper) return 'Agrega al menos una letra mayúscula (A–Z).';
+        if (!hasNum) return 'Agrega al menos un número (0–9).';
+        return '';
+      };
+      if (passInput) {
+        passInput.addEventListener('input', () => {
+          const msg = validateRegPassword(passInput.value);
+          if (passErrEl) {
+            passErrEl.textContent = passInput.value.length > 0 ? msg : '';
+            passErrEl.style.display = passInput.value.length > 0 && msg ? 'block' : 'none';
+          }
+        });
+      }
       document.getElementById('form-auth-reg-traveler').addEventListener('submit', async (e) => {
         e.preventDefault();
+        const passVal = passInput ? passInput.value : '';
+        const passMsg = validateRegPassword(passVal);
+        if (passMsg) {
+          if (passErrEl) {
+            passErrEl.textContent = passMsg;
+            passErrEl.style.display = 'block';
+          }
+          showToast(passMsg, true);
+          if (passInput) passInput.focus();
+          return;
+        }
         try {
           const user = await Store.registerTraveler({
             nombre: document.getElementById('reg-t-nombre').value,
             email: document.getElementById('reg-t-email').value,
             telefono: document.getElementById('reg-t-fono').value,
-            password: document.getElementById('reg-t-pass').value
+            password: passVal
           });
           await completeLoginSuccess(user);
         } catch (err) {
@@ -1630,39 +1673,95 @@
       return approvedPhoto && !approvedPhoto.src.startsWith('idb:') ? approvedPhoto.src : f.imagenPortada;
     };
 
-    // Sección A: Portada Destacada (15 días)
+    // Sección A: Portada Destacada (Spotlight dinámico gestionado desde Admin)
     const portadaGrid = document.getElementById('portada-destacada-grid');
+    const portadaDots = document.getElementById('portada-dots');
+    const portadaControls = document.getElementById('portada-controls');
+    if (global._biotourPortadaTimer) {
+      clearInterval(global._biotourPortadaTimer);
+      global._biotourPortadaTimer = null;
+    }
     if (portadaGrid) {
-      if (portadas.length === 0) {
-        portadaGrid.innerHTML = `<div class="notice">No hay portadas activas en este momento.</div>`;
+      const validPortadas = portadas
+        .map((p) => ({ p, ficha: allFichas.find((f) => f.id === p.fichaId) }))
+        .filter((x) => Boolean(x.ficha));
+
+      if (validPortadas.length === 0) {
+        portadaGrid.innerHTML = `<div class="notice">No hay destinos destacados activos en este momento.</div>`;
+        if (portadaDots) portadaDots.innerHTML = '';
+        if (portadaControls) portadaControls.style.display = 'none';
       } else {
-        portadaGrid.innerHTML = portadas
-          .map((p) => {
-            const ficha = allFichas.find((f) => f.id === p.fichaId);
-            if (!ficha) return '';
-            return `
-              <article class="portada-card">
+        if (portadaControls) portadaControls.style.display = validPortadas.length > 1 ? 'inline-flex' : 'none';
+        portadaGrid.innerHTML = validPortadas
+          .map(({ p, ficha }, idx) => `
+              <article class="portada-card portada-spotlight-card ${idx === 0 ? 'is-featured-slide' : ''}" data-slide-idx="${idx}">
                 <div class="portada-card-media" style="cursor:pointer;" data-open-ficha="${escapeHtml(ficha.id)}">
                   <img src="${escapeHtml(getFichaCoverSrc(ficha))}" alt="${escapeHtml(ficha.titulo)}">
+                  <span class="portada-floating-star">&#9733; Destacado</span>
                 </div>
                 <div class="portada-card-body">
                   <div>
                     <div class="ficha-card-meta-badges">
-                      <span class="badge badge-cupon">Destacado en Portada</span>
+                      <span class="badge badge-cupon">&#9733; Destacado</span>
                       <span class="badge badge-comuna">${escapeHtml(ficha.comuna)}</span>
                     </div>
-                    <h3 style="margin:4px 0; cursor:pointer;" data-open-ficha="${escapeHtml(ficha.id)}">${escapeHtml(ficha.titulo)}</h3>
+                    <h3 style="margin:6px 0 4px; cursor:pointer;" data-open-ficha="${escapeHtml(ficha.id)}">${escapeHtml(ficha.titulo)}</h3>
                     <p class="ficha-sub">${escapeHtml(p.subtitulo || ficha.subtitulo)}</p>
                   </div>
-                  <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-top:6px;">
+                  <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-top:8px;">
                     <strong>Desde ${formatCLP(ficha.tarifaBaja)} / noche</strong>
                     <button type="button" class="btn btn-primary btn-sm" data-open-ficha="${escapeHtml(ficha.id)}">Ver destino &rarr;</button>
                   </div>
                 </div>
               </article>
-            `;
-          })
+            `)
           .join('');
+
+        let activeSlide = 0;
+        const setSlide = (nextIdx) => {
+          activeSlide = (nextIdx + validPortadas.length) % validPortadas.length;
+          portadaGrid.querySelectorAll('.portada-spotlight-card').forEach((card, idx) => {
+            card.classList.toggle('is-featured-slide', idx === activeSlide);
+          });
+          if (portadaDots) {
+            portadaDots.querySelectorAll('.portada-dot').forEach((dot, idx) => {
+              dot.classList.toggle('active', idx === activeSlide);
+              dot.setAttribute('aria-current', idx === activeSlide ? 'true' : 'false');
+            });
+          }
+        };
+
+        if (portadaDots) {
+          portadaDots.innerHTML =
+            validPortadas.length > 1
+              ? validPortadas
+                  .map(
+                    (_item, idx) =>
+                      `<button type="button" class="portada-dot ${idx === 0 ? 'active' : ''}" data-portada-dot="${idx}" aria-label="Ver destacado ${idx + 1}"></button>`
+                  )
+                  .join('')
+              : '';
+          portadaDots.querySelectorAll('[data-portada-dot]').forEach((dot) => {
+            dot.addEventListener('click', () => setSlide(Number(dot.getAttribute('data-portada-dot')) || 0));
+          });
+        }
+
+        const prevBtn = document.getElementById('portada-prev');
+        const nextBtn = document.getElementById('portada-next');
+        if (prevBtn) prevBtn.onclick = () => setSlide(activeSlide - 1);
+        if (nextBtn) nextBtn.onclick = () => setSlide(activeSlide + 1);
+
+        const reducedMotion = global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (validPortadas.length > 1 && !reducedMotion) {
+          let paused = false;
+          portadaGrid.onmouseenter = () => { paused = true; };
+          portadaGrid.onmouseleave = () => { paused = false; };
+          global._biotourPortadaTimer = setInterval(() => {
+            if (!paused && document.getElementById('view-cliente').classList.contains('active')) {
+              setSlide(activeSlide + 1);
+            }
+          }, 5500);
+        }
       }
     }
 

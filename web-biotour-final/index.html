@@ -130,16 +130,20 @@
         </div>
       </div>
 
-      <!-- SECCIÓN A: PORTADA DESTACADA (15 DÍAS) -->
+      <!-- SECCIÓN A: PORTADA DESTACADA (SPOTLIGHT DINÁMICO) -->
       <section class="container section section-compact" id="portada-destacada-section" data-tour="client-portada" aria-label="Portada destacada">
         <div class="section-header">
           <div>
             <h2 id="heading-portada">Portada Destacada</h2>
             <p class="section-subtitle" id="sub-portada">Selección especial de la provincia</p>
           </div>
-          <span class="badge badge-cupon">Destacado 15 días</span>
+          <div class="portada-controls" id="portada-controls" aria-label="Controles de portada destacada">
+            <button type="button" class="portada-nav-btn" id="portada-prev" aria-label="Destacado anterior">&lsaquo;</button>
+            <button type="button" class="portada-nav-btn" id="portada-next" aria-label="Siguiente destacado">&rsaquo;</button>
+          </div>
         </div>
-        <div class="portada-grid" id="portada-destacada-grid"></div>
+        <div class="portada-spotlight" id="portada-destacada-grid"></div>
+        <div class="portada-dots" id="portada-dots" aria-label="Indicadores de portada"></div>
       </section>
 
       <!-- SECCIÓN B: HOSPEDAJES DESTACADOS + EXPERIENCIAS Y SERVICIOS DESTACADOS -->
