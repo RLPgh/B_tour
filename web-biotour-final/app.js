@@ -983,9 +983,17 @@
         </form>
         <div class="auth-footer-switch">
           ¿Ofreces hospedajes o experiencias en el Biobío?
-          <button type="button" class="link-btn" data-auth-tab="register_pyme" style="margin-left:4px;">Registra tu emprendimiento &rarr;</button>
+          <button type="button" class="link-btn" id="btn-auth-open-emprende" style="margin-left:4px;">Registra tu emprendimiento &rarr;</button>
         </div>
       `;
+
+      const openEmprendeBtn = document.getElementById('btn-auth-open-emprende');
+      if (openEmprendeBtn) {
+        openEmprendeBtn.addEventListener('click', () => {
+          closeModal('modal-auth');
+          openModal('modal-emprende');
+        });
+      }
 
       const forgotBtn = document.getElementById('btn-auth-forgot');
       if (forgotBtn) {
@@ -1177,29 +1185,35 @@
 
           <!-- 8.1 Aviso obligatorio de registro: Compromiso con la calidad — Estándares de permanencia BioTour -->
           <div class="quality-commitment-box">
-            <h4 style="margin:0 0 6px; color:var(--verde-bosque);">Compromiso con la calidad — Estándares de permanencia BioTour</h4>
-            <p class="field-hint" style="margin:0 0 10px;">
-              En BioTour promovemos un turismo confiable y de alta calidad en la Provincia de Biobío. Revisa los estados de permanencia según el promedio real de evaluaciones verificadas:
-            </p>
-            <div class="table-wrap" style="margin-bottom:10px;">
-              <table class="compact-table">
-                <thead>
-                  <tr><th>Promedio real</th><th>Nivel</th><th>Estado en BioTour</th></tr>
-                </thead>
-                <tbody>
-                  ${Store.ESTADOS_PERMANENCIA.map(
-                    (st) => `<tr>
-                      <td><strong>${escapeHtml(st.rango)}</strong></td>
-                      <td>${escapeHtml(st.nivel)}</td>
-                      <td><span class="badge ${st.badgeClass}">${escapeHtml(st.estado)}</span></td>
-                    </tr>`
-                  ).join('')}
-                </tbody>
-              </table>
-            </div>
-            <div class="notice notice-warn" style="margin-bottom:10px; font-size:0.86rem;">
-              <strong>Condición de permanencia:</strong> Los prestadores turísticos cuya calificación promedio sea inferior a <strong>3,0 estrellas</strong> y cuenten con al menos <strong>cinco evaluaciones verificadas</strong> serán suspendidos inmediatamente de BioTour. Su eventual reincorporación estará sujeta a evaluación, una vez transcurridos al menos <strong>30 días</strong> desde la suspensión.
-            </div>
+            <details style="margin-bottom:10px;">
+              <summary style="cursor:pointer; font-weight:700; color:var(--verde-bosque); padding:4px 0;">
+                Compromiso con la calidad — Estándares de permanencia BioTour (ver detalle)
+              </summary>
+              <div style="margin-top:8px;">
+                <p class="field-hint" style="margin:0 0 10px;">
+                  En BioTour promovemos un turismo confiable y de alta calidad en la Provincia de Biobío. Revisa los estados de permanencia según el promedio real de evaluaciones verificadas:
+                </p>
+                <div class="table-wrap" style="margin-bottom:10px;">
+                  <table class="compact-table">
+                    <thead>
+                      <tr><th>Promedio real</th><th>Nivel</th><th>Estado en BioTour</th></tr>
+                    </thead>
+                    <tbody>
+                      ${Store.ESTADOS_PERMANENCIA.map(
+                        (st) => `<tr>
+                          <td><strong>${escapeHtml(st.rango)}</strong></td>
+                          <td>${escapeHtml(st.nivel)}</td>
+                          <td><span class="badge ${st.badgeClass}">${escapeHtml(st.estado)}</span></td>
+                        </tr>`
+                      ).join('')}
+                    </tbody>
+                  </table>
+                </div>
+                <div class="notice notice-warn" style="margin-bottom:0; font-size:0.86rem;">
+                  <strong>Condición de permanencia:</strong> Los prestadores turísticos cuya calificación promedio sea inferior a <strong>3,0 estrellas</strong> y cuenten con al menos <strong>cinco evaluaciones verificadas</strong> serán suspendidos inmediatamente de BioTour. Su eventual reincorporación estará sujeta a evaluación, una vez transcurridos al menos <strong>30 días</strong> desde la suspensión.
+                </div>
+              </div>
+            </details>
             <label class="quality-accept-label">
               <input type="checkbox" id="afi-accept-quality" required>
               <span>Declaro haber leído y comprendido los estándares de calidad y las condiciones de permanencia en BioTour.</span>
@@ -7454,7 +7468,7 @@
     });
 
     document.getElementById('btn-footer-terms').addEventListener('click', () => openTermsModal());
-    document.getElementById('btn-footer-affiliate').addEventListener('click', () => openAuthModal('register_pyme', ''));
+    document.getElementById('btn-footer-affiliate').addEventListener('click', () => openModal('modal-emprende'));
 
     document.getElementById('btn-ver-mas-aloj').addEventListener('click', async () => {
       appState.filters.modalidad = 'alojamiento';
