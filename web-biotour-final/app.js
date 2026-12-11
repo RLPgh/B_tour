@@ -7573,12 +7573,223 @@
     });
   }
 
+  async function renderSupabaseLiveModal() {
+    const body = document.getElementById('sb-live-body');
+    const sb = global.BioTourSupabase;
+    if (!body || !sb) return;
+
+    body.innerHTML = '<p class="field-hint">Consultando Supabase (PostgreSQL + RLS)...</p>';
+    const status = await sb.checkConnection();
+    const session = sb.getSession();
+    const badge = document.getElementById('sb-dock-badge');
+
+    if (badge) {
+      if (!status.configured) {
+        badge.textContent = 'Local';
+        badge.style.background = '#6b372c';
+      } else if (status.ok) {
+        badge.textContent = 'Live';
+        badge.style.background = '#2d6a4f';
+      } else {
+        badge.textContent = 'Error';
+        badge.style.background = '#b42318';
+      }
+    }
+
+    let myPagosHtml = '';
+    if (status.configured && session) {
+      const pagosRes = await sb.listMyPagos();
+      if (pagosRes.ok && Array.isArray(pagosRes.data)) {
+        myPagosHtml = pagosRes.data.length
+          ? `<div class="table-wrap" style="margin-top:10px;"><table class="data-table"><thead><tr><th>Código</th><th>Método</th><th>Total CLP</th><th>Estado</th></tr></thead><tbody>${pagosRes.data
+              .map(
+                (p) =>
+                  `<tr><td>${escapeHtml(p.reserva_codigo)}</td><td>${escapeHtml(p.metodo)}</td><td>${formatCLP(p.monto_total_clp)}</td><td>${escapeHtml(p.estado_validacion)}</td></tr>`
+              )
+              .join('')}</tbody></table></div>`
+          : '<p class="field-hint" style="margin-top:8px;">Sin pagos propios registrados todavía para este usuario.</p>';
+      } else {
+        myPagosHtml = `<p class="field-hint" style="color:#b42318; margin-top:8px;">${escapeHtml(pagosRes.error || 'No se pudieron leer pagos.')}</p>`;
+      }
+    }
+
+    const fichasHtml =
+      status.ok && status.fichas.length
+        ? `<ul style="margin:6px 0 0; padding-left:18px; font-size:0.86rem;">${status.fichas
+            .map(
+              (f) =>
+                `<li><strong>${escapeHtml(f.titulo)}</strong> (${escapeHtml(f.comuna)}) · ${
+                  f.es_empresa ? 'Empresa (Reservas + IVA)' : 'Vitrina (Solo WhatsApp)'
+                } · Unidades: ${escapeHtml(String(f.unidades_iniciales))} &rarr; ${escapeHtml(String(f.unidades_actuales))}</li>`
+            )
+            .join('')}</ul>`
+        : '';
+
+    body.innerHTML = `
+      <div class="notice ${status.ok ? 'notice-ok' : 'notice-warn'}" style="margin-bottom:14px;">
+        <strong>Estado:</strong> ${
+          !status.configured
+            ? 'Modo local (falta pegar la clave pública anon/publishable en <code>services/supabaseConfig.js</code>).'
+            : status.ok
+            ? `Conectado a <code>${escapeHtml(sb.getConfig().url)}</code>`
+            : `Error de conexión: ${escapeHtml(status.error || 'Desconocido')}`
+        }
+      </div>
+
+      ${
+        status.ok
+          ? `<div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:10px; margin-bottom:14px;">
+              <div class="item-card" style="padding:10px;">
+                <div class="field-hint">Planes activos</div>
+                <strong style="font-size:1.2rem;">${status.planesCount}</strong>
+              </div>
+              <div class="item-card" style="padding:10px;">
+                <div class="field-hint">Fichas publicadas</div>
+                <strong style="font-size:1.2rem;">${status.fichasCount}</strong>
+              </div>
+              <div class="item-card" style="padding:10px;">
+                <div class="field-hint">RLS anon (pagos)</div>
+                <strong style="font-size:1.2rem; color:${status.pagosAnonVisible === 0 ? '#2d6a4f' : '#b42318'};">${status.pagosAnonVisible} filas (${status.pagosAnonVisible === 0 ? 'RLS OK' : 'Revisar'})</strong>
+              </div>
+            </div>
+            <div style="margin-bottom:16px;">
+              <strong style="font-size:0.9rem;">Fichas en vivo desde PostgreSQL (public.fichas):</strong>
+              ${fichasHtml || '<p class="field-hint">No hay fichas publicadas aún.</p>'}
+            </div>`
+          : ''
+      }
+
+      ${
+        status.configured
+          ? `<div style="border-top:1px solid var(--border); padding-top:14px;">
+              <h3 style="margin:0 0 8px; font-size:1rem;">Prueba real de Auth JWT + Escritura en public.pagos</h3>
+              ${
+                session
+                  ? `<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+                      <span style="font-size:0.88rem;">Sesión activa: <strong>${escapeHtml(session.user.email)}</strong></span>
+                      <button type="button" class="btn btn-outline btn-sm" id="btn-sb-logout">Cerrar sesión</button>
+                    </div>
+                    <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                      <select id="sb-test-metodo" aria-label="Método de pago de prueba" style="padding:8px 10px; border-radius:8px; border:1px solid var(--border);">
+                        <option value="mercadopago">Mercado Pago (+19% IVA + 2%)</option>
+                        <option value="kushki">Kushki (+19% IVA + 2%)</option>
+                        <option value="transferencia">Transferencia (+19% IVA · 0% pasarela)</option>
+                      </select>
+                      <button type="button" class="btn btn-forest btn-sm" id="btn-sb-insert-pago">Insertar pago real en Supabase</button>
+                    </div>
+                    ${myPagosHtml}`
+                  : `<form id="form-sb-auth" style="display:grid; gap:8px;">
+                      <input type="email" id="sb-auth-email" placeholder="correo@ejemplo.cl" required style="padding:9px 10px; border:1px solid var(--border); border-radius:8px;">
+                      <input type="password" id="sb-auth-pass" placeholder="Contraseña (mín. 6 caracteres)" minlength="6" required style="padding:9px 10px; border:1px solid var(--border); border-radius:8px;">
+                      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                        <button type="submit" class="btn btn-forest btn-sm" data-sb-auth-mode="signin">Iniciar sesión</button>
+                        <button type="button" class="btn btn-outline btn-sm" id="btn-sb-signup">Crear cuenta de prueba</button>
+                      </div>
+                      <p class="field-hint" style="margin:2px 0 0;">Usa un usuario creado en Supabase Authentication &rarr; Users (o crea uno nuevo si desactivaste confirmación por correo).</p>
+                    </form>`
+              }
+            </div>`
+          : ''
+      }
+    `;
+
+    const authForm = document.getElementById('form-sb-auth');
+    if (authForm) {
+      authForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const email = document.getElementById('sb-auth-email').value;
+        const pass = document.getElementById('sb-auth-pass').value;
+        const res = await sb.signIn(email, pass);
+        if (!res.ok) {
+          showToast('Supabase Auth: ' + res.error, true);
+          return;
+        }
+        showToast('Sesión real iniciada en Supabase Auth.');
+        renderSupabaseLiveModal();
+      });
+    }
+
+    const signupBtn = document.getElementById('btn-sb-signup');
+    if (signupBtn) {
+      signupBtn.addEventListener('click', async () => {
+        const email = document.getElementById('sb-auth-email').value;
+        const pass = document.getElementById('sb-auth-pass').value;
+        if (!email || pass.length < 6) {
+          showToast('Ingresa correo válido y contraseña de al menos 6 caracteres.', true);
+          return;
+        }
+        const res = await sb.signUp(email, pass);
+        if (!res.ok) {
+          showToast('Registro Supabase: ' + res.error, true);
+          return;
+        }
+        showToast(res.data && res.data.access_token ? 'Cuenta creada y sesión iniciada.' : 'Cuenta creada. Confirma el correo o inicia sesión.');
+        renderSupabaseLiveModal();
+      });
+    }
+
+    const logoutBtn = document.getElementById('btn-sb-logout');
+    if (logoutBtn) {
+      logoutBtn.addEventListener('click', async () => {
+        await sb.signOut();
+        showToast('Sesión de Supabase cerrada.');
+        renderSupabaseLiveModal();
+      });
+    }
+
+    const insertBtn = document.getElementById('btn-sb-insert-pago');
+    if (insertBtn) {
+      insertBtn.addEventListener('click', async () => {
+        const metodo = document.getElementById('sb-test-metodo').value;
+        const res = await sb.createTestPago(metodo);
+        if (!res.ok) {
+          showToast('Error al insertar en public.pagos: ' + res.error, true);
+          return;
+        }
+        showToast('Pago guardado en PostgreSQL (public.pagos) con RLS.');
+        renderSupabaseLiveModal();
+      });
+    }
+  }
+
+  function initSupabaseLiveBridge() {
+    const sb = global.BioTourSupabase;
+    if (!sb) return;
+
+    const openBtn = document.getElementById('btn-open-supabase-panel');
+    if (openBtn) {
+      openBtn.addEventListener('click', () => {
+        const pop = document.getElementById('demo-popover');
+        if (pop) pop.hidden = true;
+        openModal('modal-supabase-live');
+        renderSupabaseLiveModal();
+      });
+    }
+
+    // Non-blocking background health ping so Lighthouse LCP/TBT stays unaffected
+    sb.checkConnection().then((status) => {
+      const badge = document.getElementById('sb-dock-badge');
+      if (!badge) return;
+      if (!status.configured) {
+        badge.textContent = 'Local';
+        badge.style.background = '#6b372c';
+      } else if (status.ok) {
+        badge.textContent = 'Live';
+        badge.style.background = '#2d6a4f';
+      } else {
+        badge.textContent = 'Error';
+        badge.style.background = '#b42318';
+      }
+    });
+  }
+
   document.addEventListener('DOMContentLoaded', async () => {
     await Store.init();
     await Store.recordVisit('portal');
     initStaticClientElements();
     applyLanguageTranslations();
     bindGlobalEvents();
+    initSupabaseLiveBridge();
     await refreshNotificationBadge();
     await renderClientCatalog();
   });
