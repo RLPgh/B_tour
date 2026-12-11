@@ -391,6 +391,56 @@
     }, 4400);
   }
 
+  // Confirmación propia (no usa window.confirm, que algunos entornos bloquean).
+  // Devuelve Promise<boolean>. opts: { okLabel, cancelLabel, danger }
+  function showConfirmDialog(message, opts = {}) {
+    return new Promise((resolve) => {
+      const okLabel = opts.okLabel || 'Confirmar';
+      const cancelLabel = opts.cancelLabel || 'Cancelar';
+      const backdrop = document.createElement('div');
+      backdrop.className = 'modal-backdrop open';
+      backdrop.style.cssText = 'position:fixed; inset:0; display:flex; align-items:center; justify-content:center; background:rgba(0,0,0,.45); z-index:9999;';
+      backdrop.innerHTML = `
+        <div class="modal-box" style="max-width:440px; background:#fff; border-radius:14px; padding:20px;">
+          <p style="margin:0 0 16px; font-size:0.96rem; line-height:1.5;">${escapeHtml(message)}</p>
+          <div style="display:flex; gap:8px; justify-content:flex-end;">
+            <button type="button" class="btn btn-outline btn-sm" data-confirm-cancel>${escapeHtml(cancelLabel)}</button>
+            <button type="button" class="btn ${opts.danger ? 'btn-danger' : 'btn-forest'} btn-sm" data-confirm-ok>${escapeHtml(okLabel)}</button>
+          </div>
+        </div>`;
+      const done = (val) => { backdrop.remove(); resolve(val); };
+      backdrop.querySelector('[data-confirm-ok]').addEventListener('click', () => done(true));
+      backdrop.querySelector('[data-confirm-cancel]').addEventListener('click', () => done(false));
+      backdrop.addEventListener('click', (e) => { if (e.target === backdrop) done(false); });
+      document.body.appendChild(backdrop);
+    });
+  }
+
+  // Prompt propio. Devuelve Promise<string|null> (null si cancela).
+  function showPromptDialog(message, defaultValue = '') {
+    return new Promise((resolve) => {
+      const backdrop = document.createElement('div');
+      backdrop.className = 'modal-backdrop open';
+      backdrop.style.cssText = 'position:fixed; inset:0; display:flex; align-items:center; justify-content:center; background:rgba(0,0,0,.45); z-index:9999;';
+      backdrop.innerHTML = `
+        <div class="modal-box" style="max-width:440px; background:#fff; border-radius:14px; padding:20px;">
+          <p style="margin:0 0 10px; font-size:0.96rem; line-height:1.5;">${escapeHtml(message)}</p>
+          <input type="text" class="confirm-prompt-input" value="${escapeHtml(defaultValue)}" style="width:100%; margin-bottom:14px;">
+          <div style="display:flex; gap:8px; justify-content:flex-end;">
+            <button type="button" class="btn btn-outline btn-sm" data-prompt-cancel>Cancelar</button>
+            <button type="button" class="btn btn-forest btn-sm" data-prompt-ok>Guardar</button>
+          </div>
+        </div>`;
+      const input = backdrop.querySelector('.confirm-prompt-input');
+      const done = (val) => { backdrop.remove(); resolve(val); };
+      backdrop.querySelector('[data-prompt-ok]').addEventListener('click', () => done(input.value));
+      backdrop.querySelector('[data-prompt-cancel]').addEventListener('click', () => done(null));
+      backdrop.addEventListener('click', (e) => { if (e.target === backdrop) done(null); });
+      document.body.appendChild(backdrop);
+      setTimeout(() => input.focus(), 50);
+    });
+  }
+
   function openModal(id) {
     const el = document.getElementById(id);
     if (el) el.classList.add('open');
@@ -1460,6 +1510,25 @@
                   const addonsTxt = Array.isArray(r.serviciosAdicionales) && r.serviciosAdicionales.length > 0
                     ? ` · Adicionales: ${r.serviciosAdicionales.map((a) => a.nombre).join(', ')}`
                     : '';
+                  const esCancelable = r.estado === 'Pendiente' || r.estado === 'Reservado';
+                  const refundPrev = esCancelable ? Store.computeRefund(r) : null;
+                  const polInfo = (Store.POLITICAS_CANCELACION || []).find((p) => p.key === r.politicaCancelacion);
+                  const polLabel = polInfo ? polInfo.nombreCorto : (r.politicaCancelacion || 'Flexible');
+                  const cancelBlock = esCancelable
+                    ? `<div class="cancel-res-box" style="margin-top:8px; border-top:1px dashed #e0e0e0; padding-top:8px;">
+                        <div class="field-hint" style="margin:0 0 6px;">
+                          Política <strong>${escapeHtml(polLabel)}</strong>. Si cancelas ahora: <strong>${refundPrev.pct}% de devolución</strong> (${formatCLP(refundPrev.montoDevolucion)} sobre el anticipo pagado) · <em>${escapeHtml(refundPrev.tramoLabel)}</em>.
+                        </div>
+                        <button type="button" class="btn btn-outline btn-sm" data-cancel-res="${escapeHtml(r.id)}" data-cancel-pct="${refundPrev.pct}" data-cancel-monto="${refundPrev.montoDevolucion}">Cancelar reserva</button>
+                      </div>`
+                    : (r.estado === 'Cancelada'
+                      ? `<div class="cancel-res-box" style="margin-top:8px; border-top:1px dashed #e0e0e0; padding-top:8px;">
+                          <span class="badge badge-danger">Cancelada${r.canceladaPor === 'prestador' ? ' por el prestador' : ''}</span>
+                          ${r.refund
+                            ? `<div class="field-hint" style="margin:6px 0 0;">Devolución ${r.refund.pct}% (${formatCLP(r.refund.monto)}) — ${r.refund.estado === 'procesado' ? '✓ Reembolsado por el prestador' : r.refund.estado === 'pendiente' ? '⏳ Pendiente de transferencia (máx. 3 días hábiles)' : 'Sin devolución según política'}</div>`
+                            : ''}
+                        </div>`
+                      : '');
                   return `
                     <div class="item-card">
                       <div class="item-card-head">
@@ -1477,6 +1546,7 @@
                         <strong>Voucher 1 (50%):</strong> ${formatCLP(anticipo)} ·
                         <strong>Voucher 2 al llegar (50%):</strong> ${formatCLP(saldo)} (${r.voucher2Recibido ? 'Pagado' : 'Pendiente al llegar'})
                       </div>
+                      ${cancelBlock}
                       ${
                         canRate
                           ? `
@@ -1583,6 +1653,26 @@
             b.classList.toggle('active', Number(b.getAttribute('data-mini-val')) <= next);
           });
         });
+      });
+    });
+
+    body.querySelectorAll('[data-cancel-res]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const resId = btn.getAttribute('data-cancel-res');
+        const pct = btn.getAttribute('data-cancel-pct');
+        const monto = Number(btn.getAttribute('data-cancel-monto') || 0);
+        const msg = monto > 0
+          ? `¿Cancelar esta reserva? Según la política corresponde una devolución del ${pct}% (${formatCLP(monto)}). El prestador deberá transferirla en máximo 3 días hábiles.`
+          : `¿Cancelar esta reserva? Según la política y la anticipación, no corresponde devolución.`;
+        if (!(await showConfirmDialog(msg, { okLabel: 'Sí, cancelar', danger: true }))) return;
+        try {
+          await Store.cancelReservaByTraveler(resId, 'Cancelación solicitada por el viajero');
+          await refreshNotificationBadge();
+          showToast(monto > 0 ? `Reserva cancelada. Devolución de ${pct}% en gestión.` : 'Reserva cancelada.');
+          await openMisReservasModal();
+        } catch (err) {
+          showToast(err.message, true);
+        }
       });
     });
 
@@ -3889,6 +3979,8 @@
         else historial.push(r);
       } else if (r.estado === 'Completada') {
         historial.push(r);
+      } else if (r.estado === 'Cancelada') {
+        historial.push(r);
       } else if (r.estado === 'Rechazada') {
         rechazadas.push(r);
       }
@@ -5015,6 +5107,9 @@
                       ? `<button type="button" class="btn btn-primary btn-sm" data-confirm-v2="${escapeHtml(r.id)}">Marcar experiencia realizada</button>`
                       : ''
                   }
+                  ${r.estado === 'Reservado' ? `<button type="button" class="btn btn-danger btn-sm" data-provider-cancel="${escapeHtml(r.id)}">Cancelar (devolver 100%)</button>` : ''}
+                  ${r.estado === 'Cancelada' && r.refund && r.refund.estado === 'pendiente' ? `<button type="button" class="btn btn-primary btn-sm" data-refund-done="${escapeHtml(r.id)}">Registrar reembolso (${formatCLP(r.refund.monto)})</button>` : ''}
+                  ${r.estado === 'Cancelada' && r.refund ? `<span class="badge ${r.refund.estado === 'procesado' ? 'badge-ok' : r.refund.estado === 'pendiente' ? 'badge-warn' : 'badge-danger'}">${r.refund.estado === 'procesado' ? '✓ Reembolsado' : r.refund.estado === 'pendiente' ? `Reembolso ${r.refund.pct}% pendiente` : 'Sin devolución'}${r.canceladaPor === 'viajero' ? ' · canceló el viajero' : r.canceladaPor === 'prestador' ? ' · cancelaste tú' : ''}</span>` : ''}
                 </div>
               </article>
             `;
@@ -5047,6 +5142,27 @@
         try {
           await Store.rejectReserva(btn.getAttribute('data-reject-res'), 'Rechazada por emprendedor');
           showToast('Reserva rechazada y fecha liberada.');
+          renderEmprendedorPanel();
+        } catch (err) { showToast(err.message, true); }
+      }));
+      wrap.querySelectorAll('[data-provider-cancel]').forEach((btn) => btn.addEventListener('click', async () => {
+        const id = btn.getAttribute('data-provider-cancel');
+        const res = reservas.find((r) => r.id === id);
+        const base = res ? Number(res.montoRealRecibido != null ? res.montoRealRecibido : res.montoAnticipo50 || 0) : 0;
+        if (!(await showConfirmDialog(`¿Cancelar esta reserva confirmada? El viajero tiene derecho a la devolución del 100% (${formatCLP(base)}), que deberás transferir en máximo 3 días hábiles.`, { okLabel: 'Sí, cancelar', danger: true }))) return;
+        try {
+          await Store.cancelReservaByProvider(id, 'Cancelación por el prestador');
+          showToast('Reserva cancelada. Devolución del 100% pendiente de transferir.');
+          renderEmprendedorPanel();
+        } catch (err) { showToast(err.message, true); }
+      }));
+      wrap.querySelectorAll('[data-refund-done]').forEach((btn) => btn.addEventListener('click', async () => {
+        const id = btn.getAttribute('data-refund-done');
+        const nota = await showPromptDialog('Registra el reembolso (referencia de la transferencia o comprobante):', 'Transferencia de reembolso realizada');
+        if (nota === null) return;
+        try {
+          await Store.markRefundProcessed(id, nota);
+          showToast('Reembolso registrado. Se notificó al viajero.');
           renderEmprendedorPanel();
         } catch (err) { showToast(err.message, true); }
       }));
