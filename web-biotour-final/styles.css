@@ -5777,3 +5777,36 @@ button.today-rail-row:hover {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Panel emprendedor: fila de vencimiento con acción de renovar */
+.sub-due-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 10px 0 12px;
+}
+
+/* Filtro de reseñas (Todas / Sin responder) */
+.rev-filter {
+  display: inline-flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+/* Resalta brevemente la tarjeta de pago al llegar desde "Renovar ahora" */
+#sub-pay-card {
+  scroll-margin-top: 90px;
+}
+.highlight-pulse {
+  animation: biotour-highlight-pulse 1.6s ease-out;
+}
+@keyframes biotour-highlight-pulse {
+  0% { box-shadow: 0 0 0 0 rgba(222, 107, 41, 0.55); }
+  60% { box-shadow: 0 0 0 10px rgba(222, 107, 41, 0); }
+  100% { box-shadow: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .highlight-pulse { animation: none; outline: 2px solid var(--borde); }
+}
