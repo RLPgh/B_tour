@@ -10,18 +10,18 @@
     "directory": "./web-biotour-final",
     // El binding permite que el Worker sirva los archivos estáticos como fallback.
     "binding": "ASSETS"
-  },
+  }
 
-  // KV para guardar tokens de Google Calendar y el snapshot del feed iCal.
-  // 1) Créalo:  npx wrangler kv namespace create GCAL_KV
-  // 2) Pega el "id" que te devuelve aquí abajo (reemplaza PEGA_AQUI_TU_KV_ID).
-  // Mientras desarrollas con `wrangler dev` el KV funciona en local sin id real.
-  "kv_namespaces": [
-    {
-      "binding": "GCAL_KV",
-      "id": "PEGA_AQUI_TU_KV_ID"
-    }
-  ]
+  // KV opcional para guardar tokens de Google Calendar y el snapshot del feed iCal.
+  // Descomenta este bloque SOLO cuando hayas creado tu propio KV Namespace:
+  //   1) npx wrangler kv namespace create GCAL_KV
+  //   2) Reemplaza el "id" por el que te devuelva Cloudflare (y agrega la coma tras "assets").
+  // "kv_namespaces": [
+  //   {
+  //     "binding": "GCAL_KV",
+  //     "id": "TU_KV_ID_AQUI"
+  //   }
+  // ]
 
   // Secrets a configurar (NO van en este archivo, nunca en Git):
   //   npx wrangler secret put GOOGLE_CLIENT_ID
