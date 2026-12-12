@@ -4753,20 +4753,28 @@
         }
       }
       const conectado = Boolean(googleData.conectado && safePlaceUrl);
+      // El promedio, el total y las reseñas destacadas de Google NO los escribe el emprendedor
+      // (T&C Prestadores §15.6: prohibida la manipulación de calificaciones). Se conservan los
+      // valores ya verificados mientras el enlace no cambie; si cambia, quedan pendientes de verificación.
+      const prev = ficha.googleReviews || {};
+      const mismoEnlace = Boolean(prev.placeUrl) && prev.placeUrl === safePlaceUrl;
       ficha.googleReviews = {
         conectado,
         placeUrl: safePlaceUrl,
-        promedio: conectado ? Math.min(5, Math.max(1, Number(googleData.promedio) || 4.6)) : null,
-        totalResenas: conectado ? Math.max(0, Number(googleData.totalResenas) || 0) : 0,
-        resenasDestacadas: Array.isArray(googleData.resenasDestacadas)
-          ? googleData.resenasDestacadas
-          : (ficha.googleReviews && ficha.googleReviews.resenasDestacadas) || []
+        promedio: mismoEnlace ? prev.promedio ?? null : null,
+        totalResenas: mismoEnlace ? Number(prev.totalResenas) || 0 : 0,
+        resenasDestacadas: mismoEnlace && Array.isArray(prev.resenasDestacadas) ? prev.resenasDestacadas : [],
+        pendienteVerificacion: Boolean(safePlaceUrl) && !mismoEnlace
       };
       pushAudit(
         state,
         `Emprendedor (${ficha.titulo})`,
         conectado ? 'Ficha de Google vinculada' : 'Ficha de Google desvinculada',
-        conectado ? `${ficha.googleReviews.promedio} ★ (${ficha.googleReviews.totalResenas} reseñas en Google)` : 'Indicador externo desactivado.'
+        conectado
+          ? (ficha.googleReviews.pendienteVerificacion
+            ? 'Nuevo enlace de Google Maps: calificación oculta hasta verificación de BioTour.'
+            : `${ficha.googleReviews.promedio} ★ (${ficha.googleReviews.totalResenas} reseñas en Google)`)
+          : 'Indicador externo desactivado.'
       );
       saveState(state);
       return ficha.googleReviews;
@@ -5575,7 +5583,16 @@
         if (cup && cup.usosActuales > 0) cup.usosActuales -= 1;
       }
       state.metricas.reservasAnuladas += 1;
-      pushAudit(state, 'Emprendedor (PYME)', 'Reserva rechazada y fecha liberada', `Reserva ${res.codigo}.`);
+      res.motivoRechazo = String(motivo || 'Comprobante no validado').trim();
+      res.fechaRechazo = new Date().toISOString();
+      pushNotification(
+        state,
+        'reserva_rechazada',
+        'cliente',
+        `Tu solicitud de reserva fue rechazada (${res.codigo})`,
+        `Motivo informado por el prestador: ${res.motivoRechazo}. Si ya transferiste, contacta a BioTour para resolverlo.`
+      );
+      pushAudit(state, 'Emprendedor (PYME)', 'Reserva rechazada y fecha liberada', `Reserva ${res.codigo} · Motivo: ${res.motivoRechazo}.`);
       saveState(state);
       return res;
     },

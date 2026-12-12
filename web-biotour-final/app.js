@@ -193,7 +193,8 @@
     calMonth: new Date().getMonth(),
     calUnitId: 'all',
     calSlot: 'Día completo',
-    calViewMode: 'mes',
+    // En celular la grilla mensual no se lee ("Ca…"): se abre la Agenda por defecto.
+    calViewMode: global.matchMedia && global.matchMedia('(max-width: 640px)').matches ? 'agenda' : 'mes',
     calShowHorariosEditor: false,
     calSelectedDate: isoOffset(0),
     calAgendaFilter: 'todos',
@@ -441,6 +442,56 @@
     });
   }
 
+  // Rechazo de una reserva pendiente: exige confirmar y elegir un motivo, que se informa al viajero.
+  // Devuelve Promise<string|null> con el motivo (null si se cancela).
+  const MOTIVOS_RECHAZO = [
+    'No recibí la transferencia del anticipo',
+    'El comprobante no corresponde o es ilegible',
+    'El monto transferido no coincide con el anticipo',
+    'Sin disponibilidad real para esas fechas'
+  ];
+  function showRejectReservaDialog(reserva) {
+    return new Promise((resolve) => {
+      const backdrop = document.createElement('div');
+      backdrop.className = 'modal-backdrop open';
+      backdrop.style.cssText = 'position:fixed; inset:0; display:flex; align-items:center; justify-content:center; background:rgba(0,0,0,.45); z-index:9999; padding:16px;';
+      const quien = reserva ? `${reserva.clienteNombre || 'el viajero'} (${reserva.codigo || ''})` : 'el viajero';
+      backdrop.innerHTML = `
+        <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="reject-dlg-title" style="max-width:460px; width:100%; background:#fff; border-radius:14px; padding:20px;">
+          <h3 id="reject-dlg-title" style="margin:0 0 6px; font-size:1.1rem;">¿Rechazar esta reserva?</h3>
+          <p class="field-hint" style="margin:0 0 14px; line-height:1.5;">Se liberará la fecha y se avisará a ${escapeHtml(quien)} con el motivo que elijas. Esta acción no se puede deshacer.</p>
+          <fieldset style="border:none; margin:0 0 10px; padding:0; display:grid; gap:8px;">
+            <legend style="font-weight:700; font-size:0.9rem; margin-bottom:6px;">Motivo *</legend>
+            ${MOTIVOS_RECHAZO.map((m) => `<label style="display:flex; gap:8px; align-items:flex-start; font-size:0.9rem;"><input type="radio" name="reject-motivo" value="${escapeHtml(m)}"> ${escapeHtml(m)}</label>`).join('')}
+            <label style="display:flex; gap:8px; align-items:flex-start; font-size:0.9rem;"><input type="radio" name="reject-motivo" value="__otro"> Otro motivo</label>
+          </fieldset>
+          <textarea class="reject-detalle" rows="2" placeholder="Detalle para el viajero (obligatorio si eliges «Otro motivo»)" style="width:100%; margin-bottom:6px;"></textarea>
+          <div class="reject-error" role="alert" style="display:none; color:#b42318; font-size:0.85rem; margin-bottom:8px;"></div>
+          <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:8px;">
+            <button type="button" class="btn btn-outline btn-sm" data-reject-cancel>Volver</button>
+            <button type="button" class="btn btn-danger btn-sm" data-reject-ok>Rechazar reserva</button>
+          </div>
+        </div>`;
+      const errEl = backdrop.querySelector('.reject-error');
+      const detalleEl = backdrop.querySelector('.reject-detalle');
+      const onKey = (e) => { if (e.key === 'Escape') done(null); };
+      const done = (val) => { document.removeEventListener('keydown', onKey); backdrop.remove(); resolve(val); };
+      backdrop.querySelector('[data-reject-ok]').addEventListener('click', () => {
+        const sel = backdrop.querySelector('input[name="reject-motivo"]:checked');
+        const detalle = detalleEl.value.trim();
+        if (!sel) { errEl.textContent = 'Elige un motivo.'; errEl.style.display = 'block'; return; }
+        if (sel.value === '__otro' && !detalle) { errEl.textContent = 'Describe el motivo para el viajero.'; errEl.style.display = 'block'; detalleEl.focus(); return; }
+        const base = sel.value === '__otro' ? detalle : sel.value;
+        done(sel.value !== '__otro' && detalle ? `${base}. ${detalle}` : base);
+      });
+      backdrop.querySelector('[data-reject-cancel]').addEventListener('click', () => done(null));
+      backdrop.addEventListener('click', (e) => { if (e.target === backdrop) done(null); });
+      document.addEventListener('keydown', onKey);
+      document.body.appendChild(backdrop);
+      setTimeout(() => backdrop.querySelector('[data-reject-cancel]').focus(), 50);
+    });
+  }
+
   function openModal(id) {
     const el = document.getElementById(id);
     if (el) el.classList.add('open');
@@ -614,10 +665,22 @@
         desc: 'Activa si ofreces hospedaje o experiencias, define tu regla de anticipo (50% o 100%) y agrega cabañas, habitaciones, sitios o turnos.'
       },
       {
+        empTab: 'resenas',
+        selector: '[data-tour="emp-resenas"]',
+        title: '6. Reseñas y permanencia',
+        desc: 'Responde las evaluaciones verificadas (el contador de la pestaña muestra las que no tienen respuesta) y revisa tu estado de permanencia por calidad.'
+      },
+      {
+        empTab: 'marketing',
+        selector: '[data-tour="emp-marketing"]',
+        title: '7. Marketing: estadísticas, video y cupones',
+        desc: 'Consulta vistas, clics y conversión, solicita tu video mensual y gestiona tus cupones de Hospedaje.'
+      },
+      {
         empTab: 'suscripcion',
         selector: '[data-tour="emp-cupones-sub"]',
-        title: '6. Plan, Cupones y Estadísticas',
-        desc: 'Revisa los beneficios de tu plan actual, solicita portada destacada, gestiona tus cupones de Hospedaje y consulta tus estadísticas de clics.'
+        title: '8. Mi Plan',
+        desc: 'Revisa el vencimiento de tu plan, renueva o cambia de plan subiendo el comprobante y activa o desactiva la renovación automática.'
       }
     ],
     admin: [
@@ -822,13 +885,60 @@
       document.getElementById('btn-header-login').addEventListener('click', () => openAuthModal('login', ''));
     } else {
       const roleLabel = u.rol === 'admin' ? 'Admin' : u.rol === 'emprendedor' ? 'PYME' : 'Viajero';
+      // Menú desplegable de usuario: evita que "Cerrar sesión" quede fuera de pantalla en celular.
       el.innerHTML = `
-        <span class="header-user-pill">${escapeHtml(u.nombre)} · ${roleLabel}</span>
-        ${u.rol === 'viajero' ? `<button type="button" class="btn-header-ghost" id="btn-header-my-bookings">Mis reservas</button>` : ''}
-        ${u.rol === 'emprendedor' ? `<button type="button" class="btn-header-ghost" id="btn-header-go-panel">Mi Panel</button>` : ''}
-        ${u.rol === 'admin' ? `<button type="button" class="btn-header-ghost" id="btn-header-go-admin">Panel Admin</button>` : ''}
-        <button type="button" class="btn-header-ghost" id="btn-header-logout">Cerrar sesión</button>
+        <div class="user-menu-wrap" id="user-menu-wrap">
+          <button type="button" class="user-menu-toggle" id="user-menu-toggle" aria-haspopup="true" aria-expanded="false" aria-controls="user-menu">
+            <span class="user-menu-name">${escapeHtml(u.nombre)}</span>
+            <span class="user-menu-role">${roleLabel}</span>
+            <svg class="lang-caret" viewBox="0 0 10 6" width="10" height="6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <ul class="user-menu" id="user-menu" role="menu" aria-label="Mi cuenta" hidden>
+            ${u.rol === 'viajero' ? `<li role="none"><button type="button" role="menuitem" class="user-menu-item" id="btn-header-my-bookings">Mis reservas</button></li>` : ''}
+            ${u.rol === 'emprendedor' ? `<li role="none"><button type="button" role="menuitem" class="user-menu-item" id="btn-header-go-panel">Mi Panel</button></li>` : ''}
+            ${u.rol === 'admin' ? `<li role="none"><button type="button" role="menuitem" class="user-menu-item" id="btn-header-go-admin">Panel Admin</button></li>` : ''}
+            ${u.rol !== 'viajero' ? `<li role="none"><button type="button" role="menuitem" class="user-menu-item" id="btn-header-go-public">Ver sitio público</button></li>` : ''}
+            <li role="none"><button type="button" role="menuitem" class="user-menu-item user-menu-item-danger" id="btn-header-logout">Cerrar sesión</button></li>
+          </ul>
+        </div>
       `;
+      const umWrap = document.getElementById('user-menu-wrap');
+      const umToggle = document.getElementById('user-menu-toggle');
+      const umMenu = document.getElementById('user-menu');
+      const umItems = () => Array.from(umMenu.querySelectorAll('.user-menu-item'));
+      const setUserMenuOpen = (open, focusFirst) => {
+        umMenu.hidden = !open;
+        umToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+        umWrap.classList.toggle('open', open);
+        if (open && focusFirst) umItems()[0].focus();
+      };
+      umToggle.addEventListener('click', () => setUserMenuOpen(umMenu.hidden, false));
+      umToggle.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowDown') { e.preventDefault(); setUserMenuOpen(true, true); }
+      });
+      umMenu.addEventListener('keydown', (e) => {
+        const items = umItems();
+        const idx = items.indexOf(document.activeElement);
+        if (e.key === 'ArrowDown') { e.preventDefault(); items[(idx + 1) % items.length].focus(); }
+        else if (e.key === 'ArrowUp') { e.preventDefault(); items[(idx - 1 + items.length) % items.length].focus(); }
+        else if (e.key === 'Escape') { setUserMenuOpen(false); umToggle.focus(); }
+        else if (e.key === 'Tab') { setUserMenuOpen(false); }
+      });
+      umMenu.addEventListener('click', (e) => { if (e.target.closest('.user-menu-item')) setUserMenuOpen(false); });
+      if (!global.__biotourUserMenuOutside) {
+        global.__biotourUserMenuOutside = true;
+        document.addEventListener('click', (e) => {
+          const wrap = document.getElementById('user-menu-wrap');
+          const menu = document.getElementById('user-menu');
+          if (wrap && menu && !menu.hidden && !wrap.contains(e.target)) {
+            menu.hidden = true;
+            wrap.classList.remove('open');
+            document.getElementById('user-menu-toggle').setAttribute('aria-expanded', 'false');
+          }
+        });
+      }
+      const goPublicBtn = document.getElementById('btn-header-go-public');
+      if (goPublicBtn) goPublicBtn.addEventListener('click', () => switchRole('cliente'));
       const myBtn = document.getElementById('btn-header-my-bookings');
       if (myBtn) myBtn.addEventListener('click', openMisReservasModal);
       const goPanelBtn = document.getElementById('btn-header-go-panel');
@@ -1558,7 +1668,12 @@
                             ? `<div class="field-hint" style="margin:6px 0 0;">Devolución ${r.refund.pct}% (${formatCLP(r.refund.monto)}) — ${r.refund.estado === 'procesado' ? '✓ Reembolsado por el prestador' : r.refund.estado === 'pendiente' ? '⏳ Pendiente de transferencia (máx. 3 días hábiles)' : 'Sin devolución según política'}</div>`
                             : ''}
                         </div>`
-                      : '');
+                      : r.estado === 'Rechazada'
+                        ? `<div class="cancel-res-box" style="margin-top:8px; border-top:1px dashed #e0e0e0; padding-top:8px;">
+                            <span class="badge badge-danger">Rechazada por el prestador</span>
+                            ${r.motivoRechazo ? `<div class="field-hint" style="margin:6px 0 0;">Motivo: ${escapeHtml(r.motivoRechazo)}</div>` : ''}
+                          </div>`
+                        : '');
                   return `
                     <div class="item-card">
                       <div class="item-card-head">
@@ -3030,7 +3145,7 @@
             </div>
 
             ${
-              ficha.googleReviews && ficha.googleReviews.conectado
+              ficha.googleReviews && ficha.googleReviews.conectado && ficha.googleReviews.promedio != null && !ficha.googleReviews.pendienteVerificacion
                 ? `<div class="panel-card google-reviews-card" style="margin-bottom:0;">
                     <div class="item-card-head" style="margin-bottom:8px;">
                       <div>
@@ -4265,7 +4380,23 @@
     if (resTabBtn) resTabBtn.style.display = opMode.canUseBookings ? '' : 'none';
     if (!opMode.canUseBookings && appState.empTab === 'reservas') appState.empTab = 'calendario';
 
-    if (appState.empTab === 'cupones') appState.empTab = 'suscripcion';
+    // Contador de reseñas publicadas sin respuesta del emprendedor
+    const revBadge = document.getElementById('badge-emp-rev');
+    if (revBadge && ficha) {
+      const publicas = await Store.getReviews({ fichaId: ficha.id, onlyPublic: true });
+      const sinResponder = publicas.filter((rv) => !(rv.respuestaEmprendedor && rv.respuestaEmprendedor.texto)).length;
+      revBadge.textContent = String(sinResponder);
+      revBadge.style.display = sinResponder > 0 ? 'inline-flex' : 'none';
+    }
+    // Aviso en "Mi Plan" cuando la suscripción requiere acción (por vencer, en gracia, suspendida…)
+    const planBadge = document.getElementById('badge-emp-plan');
+    if (planBadge) {
+      const subEmp = (await Store.getSubscriptions()).find((s) => s.emprendedorId === emp.id);
+      const est = subEmp ? subEmp.estadoCalculado : caps.estadoSub;
+      planBadge.style.display = ['Por vencer', 'En gracia', 'Vencida', 'Suspendida por pago', 'Rechazada'].includes(est) ? 'inline-flex' : 'none';
+    }
+
+    if (appState.empTab === 'cupones') appState.empTab = 'marketing';
     document.querySelectorAll('[data-emp-tab]').forEach((btn) => {
       btn.classList.toggle('active', btn.getAttribute('data-emp-tab') === appState.empTab);
     });
@@ -4279,10 +4410,14 @@
       await renderEmpOfertaTab(container, emp, ficha, caps);
     } else if (appState.empTab === 'ficha') {
       await renderEmpFichaMediaTab(container, emp, ficha, caps);
-    } else if (appState.empTab === 'suscripcion') {
+    } else if (appState.empTab === 'resenas') {
+      await renderEmpResenasTab(container, emp, ficha, caps);
+    } else if (appState.empTab === 'marketing') {
       container.innerHTML = `<div id="emp-sub-section"></div><div id="emp-cup-section"></div>`;
-      await renderEmpSuscripcionTab(document.getElementById('emp-sub-section'), emp, caps);
+      await renderEmpSuscripcionTab(document.getElementById('emp-sub-section'), emp, caps, 'marketing');
       await renderEmpCuponesTab(document.getElementById('emp-cup-section'), emp, ficha, caps);
+    } else if (appState.empTab === 'suscripcion') {
+      await renderEmpSuscripcionTab(container, emp, caps, 'plan');
     } else if (appState.empTab === 'configuracion') {
       await renderEmpConfiguracionTab(container, emp, ficha, caps);
     }
@@ -4437,7 +4572,7 @@
           ${
             isPend
               ? `<button type="button" class="btn btn-primary btn-xs" data-cal-approve="${escapeHtml(r.id)}" data-cal-amount="${anticipo}">✓ Aprobar</button>
-                 <button type="button" class="btn btn-danger btn-xs" data-cal-reject="${escapeHtml(r.id)}">Liberar</button>`
+                 <button type="button" class="btn btn-danger btn-xs" data-cal-reject="${escapeHtml(r.id)}" data-cal-name="${escapeHtml(r.clienteNombre || '')}" data-cal-code="${escapeHtml(r.codigo || '')}">Rechazar</button>`
               : ''
           }
         </div>
@@ -5054,7 +5189,15 @@
     container.querySelectorAll('[data-day-reopen]').forEach((b) => b.addEventListener('click', async () => { try { await Store.reopenFullDay(ficha.id, b.getAttribute('data-day-reopen'), b.getAttribute('data-slot-unit-id') || null); showToast('Día reabierto.'); await renderEmprendedorPanel(); } catch (err) { showToast(err.message, true); } }));
     container.querySelectorAll('[data-cal-view-v1]').forEach((b) => b.addEventListener('click', () => { const r = reservasEmp.find((x) => x.id === b.getAttribute('data-cal-view-v1')); if (r && r.voucher1) openFilePreview(`Voucher 1 — ${r.codigo}`, r.voucher1); }));
     container.querySelectorAll('[data-cal-approve]').forEach((b) => b.addEventListener('click', async () => { try { const updated = await Store.approveVoucher1(b.getAttribute('data-cal-approve'), b.getAttribute('data-cal-amount')); showToast('Voucher 1 aprobado -> Reservado.'); pushReservaToGoogle(emp.id, updated); await renderEmprendedorPanel(); } catch (err) { showToast(err.message, true); } }));
-    container.querySelectorAll('[data-cal-reject]').forEach((b) => b.addEventListener('click', async () => { try { await Store.rejectReserva(b.getAttribute('data-cal-reject'), 'Liberada desde agenda'); showToast('Fecha liberada.'); await renderEmprendedorPanel(); } catch (err) { showToast(err.message, true); } }));
+    container.querySelectorAll('[data-cal-reject]').forEach((b) => b.addEventListener('click', async () => {
+      const motivo = await showRejectReservaDialog({ clienteNombre: b.getAttribute('data-cal-name'), codigo: b.getAttribute('data-cal-code') });
+      if (motivo === null) return;
+      try {
+        await Store.rejectReserva(b.getAttribute('data-cal-reject'), motivo);
+        showToast('Reserva rechazada. Se avisó al viajero con el motivo.');
+        await renderEmprendedorPanel();
+      } catch (err) { showToast(err.message, true); }
+    }));
   }
 
   async function renderEmpReservasTab(container, emp) {
@@ -5132,7 +5275,7 @@
                           <input type="number" id="monto-${escapeHtml(r.id)}" value="${anticipo}" min="0" step="100">
                         </div>
                         <button type="button" class="btn btn-forest btn-sm" data-approve-res="${escapeHtml(r.id)}">✓ Aprobar Voucher 1</button>
-                        <button type="button" class="btn btn-danger btn-sm" data-reject-res="${escapeHtml(r.id)}">${r.porVencer24h ? 'Liberar fecha' : 'Rechazar'}</button>`
+                        <button type="button" class="btn btn-danger btn-sm" data-reject-res="${escapeHtml(r.id)}">Rechazar</button>`
                       : (r.estado === 'Reservado' || r.estado === 'Completada') && !r.voucher2Recibido && saldo > 0
                       ? `<button type="button" class="btn btn-primary btn-sm" data-confirm-v2="${escapeHtml(r.id)}">Confirmar Voucher 2 (50% al llegar)</button>`
                       : (r.estado === 'Reservado' && saldo === 0 && !r.voucher2Recibido)
@@ -5171,9 +5314,12 @@
         } catch (err) { showToast(err.message, true); }
       }));
       wrap.querySelectorAll('[data-reject-res]').forEach((btn) => btn.addEventListener('click', async () => {
+        const id = btn.getAttribute('data-reject-res');
+        const motivo = await showRejectReservaDialog(reservas.find((r) => r.id === id));
+        if (motivo === null) return;
         try {
-          await Store.rejectReserva(btn.getAttribute('data-reject-res'), 'Rechazada por emprendedor');
-          showToast('Reserva rechazada y fecha liberada.');
+          await Store.rejectReserva(id, motivo);
+          showToast('Reserva rechazada. Se avisó al viajero con el motivo.');
           renderEmprendedorPanel();
         } catch (err) { showToast(err.message, true); }
       }));
@@ -5668,8 +5814,6 @@
   }
 
   async function renderEmpConfiguracionTab(container, emp, ficha, _caps) {
-    const fichaReviews = await Store.getReviews({ fichaId: ficha.id, onlyPublic: true });
-    const gRev = ficha.googleReviews || { conectado: false, placeUrl: '', promedio: 4.7, totalResenas: 0 };
     const opMode = global.BioTourFormalizacion ? global.BioTourFormalizacion.getOperatingMode(emp) : { canUseBookings: true };
 
     container.innerHTML = `
@@ -5715,55 +5859,6 @@
             <button type="submit" class="btn btn-forest btn-sm">Guardar configuración</button>
           </form>
         </section>
-
-        <section class="panel-section-flat">
-          <h3>Conexión con Reseñas de Google</h3>
-          <p class="field-hint" style="margin-top:0;">La ubicación exacta de Google Maps solo se comparte con el viajero una vez confirmada su reserva.</p>
-          <form id="form-emp-google-reviews" class="form-grid-3" style="align-items:end;">
-            <div class="field"><label for="gr-url">URL de ficha en Google Maps</label><input type="url" id="gr-url" value="${escapeHtml(gRev.placeUrl || '')}" placeholder="https://maps.google.com/?q=..."></div>
-            <div class="field"><label for="gr-avg">Promedio Google (1,0 – 5,0)</label><input type="number" id="gr-avg" step="0.1" min="1" max="5" value="${gRev.promedio || 4.7}"></div>
-            <div class="field"><label for="gr-total">Total reseñas en Google</label><input type="number" id="gr-total" min="0" value="${gRev.totalResenas || 0}"></div>
-            <div style="grid-column: 1 / -1; display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
-              <label style="display:inline-flex; align-items:center; gap:8px; font-weight:600; font-size:0.9rem;">
-                <input type="checkbox" id="gr-conectado" ${gRev.conectado ? 'checked' : ''}> Mostrar calificación de Google al final de mi ficha pública
-              </label>
-              <button type="submit" class="btn btn-forest btn-sm">Guardar vinculación Google</button>
-            </div>
-          </form>
-        </section>
-
-        <section class="panel-section-flat">
-          <h3>Evaluaciones verificadas recibidas (${fichaReviews.length})</h3>
-          ${
-            fichaReviews.length === 0
-              ? '<p class="field-hint">Aún no tienes evaluaciones publicadas para responder.</p>'
-              : `<div class="item-list">
-                  ${fichaReviews
-                    .map(
-                      (rv) => `
-                      <div class="review-card">
-                        <div class="item-card-head">
-                          <div>
-                            <strong>${escapeHtml(rv.clienteNombre)}</strong> (${escapeHtml(rv.reservaCodigo)})
-                            <span class="star-rating" style="margin-left:6px;">${'★'.repeat(rv.calificacion)}</span>
-                            ${rv.comentario ? `<p style="margin:4px 0 0; font-size:0.9rem;">${escapeHtml(rv.comentario)}</p>` : ''}
-                          </div>
-                        </div>
-                        ${
-                          rv.respuestaEmprendedor && rv.respuestaEmprendedor.texto
-                            ? `<div class="provider-reply-box"><strong>Tu respuesta:</strong><p style="margin:2px 0 0; font-size:0.86rem;">${escapeHtml(rv.respuestaEmprendedor.texto)}</p></div>`
-                            : `<form class="form-emp-reply-review" data-reply-rev-id="${escapeHtml(rv.id)}" style="display:flex; gap:8px; margin-top:8px; flex-wrap:wrap;">
-                                <input type="text" class="reply-rev-input" required placeholder="Responder al viajero..." style="flex:1; min-width:220px; min-height:38px; padding:6px 10px; border-radius:8px; border:1px solid #b8c29c;">
-                                <button type="submit" class="btn btn-outline btn-xs">Publicar respuesta</button>
-                              </form>`
-                        }
-                      </div>
-                    `
-                    )
-                    .join('')}
-                </div>`
-          }
-        </section>
       </div>
     `;
 
@@ -5793,6 +5888,95 @@
       });
       showToast('Configuración comercial actualizada.');
     });
+  }
+
+  // Pestaña "Reseñas": permanencia por calidad, evaluaciones verificadas (con filtro "Sin responder") y Google.
+  async function renderEmpResenasTab(container, emp, ficha, caps) {
+    const fichaReviews = await Store.getReviews({ fichaId: ficha.id, onlyPublic: true });
+    const gRev = ficha.googleReviews || { conectado: false, placeUrl: '', promedio: null, totalResenas: 0 };
+    const sinResponder = fichaReviews.filter((rv) => !(rv.respuestaEmprendedor && rv.respuestaEmprendedor.texto));
+    const filtro = appState.empRevFilter === 'sin_responder' ? 'sin_responder' : 'todas';
+    const visibles = filtro === 'sin_responder' ? sinResponder : fichaReviews;
+
+    container.innerHTML = `
+      <div id="emp-perm-section"></div>
+      <div class="panel-card" data-tour="emp-resenas">
+        <section class="panel-section-flat" style="padding-top:0;">
+          <div class="item-card-head" style="margin-bottom:10px; flex-wrap:wrap; gap:10px;">
+            <div>
+              <h3 style="margin:0;">Evaluaciones verificadas (${fichaReviews.length})</h3>
+              <p class="field-hint" style="margin:2px 0 0;">${sinResponder.length > 0 ? `Tienes <strong>${sinResponder.length}</strong> sin responder. Responder con respeto muestra a otros viajeros cómo atiendes.` : 'Todas tus evaluaciones tienen respuesta.'}</p>
+            </div>
+            <div class="rev-filter" role="group" aria-label="Filtrar evaluaciones">
+              <button type="button" class="cal-view-btn ${filtro === 'todas' ? 'active' : ''}" data-rev-filter="todas" aria-pressed="${filtro === 'todas'}">Todas (${fichaReviews.length})</button>
+              <button type="button" class="cal-view-btn ${filtro === 'sin_responder' ? 'active' : ''}" data-rev-filter="sin_responder" aria-pressed="${filtro === 'sin_responder'}">Sin responder (${sinResponder.length})</button>
+            </div>
+          </div>
+          ${
+            visibles.length === 0
+              ? `<p class="field-hint">${fichaReviews.length === 0 ? 'Aún no tienes evaluaciones publicadas para responder.' : 'No hay evaluaciones sin responder.'}</p>`
+              : `<div class="item-list">
+                  ${visibles
+                    .map(
+                      (rv) => `
+                      <div class="review-card">
+                        <div class="item-card-head">
+                          <div>
+                            <strong>${escapeHtml(rv.clienteNombre)}</strong> (${escapeHtml(rv.reservaCodigo)})
+                            <span class="star-rating" style="margin-left:6px;" aria-label="${rv.calificacion} de 5 estrellas">${'★'.repeat(rv.calificacion)}</span>
+                            ${rv.comentario ? `<p style="margin:4px 0 0; font-size:0.9rem;">${escapeHtml(rv.comentario)}</p>` : ''}
+                          </div>
+                          ${rv.respuestaEmprendedor && rv.respuestaEmprendedor.texto ? '' : '<span class="badge badge-warn">Sin responder</span>'}
+                        </div>
+                        ${
+                          rv.respuestaEmprendedor && rv.respuestaEmprendedor.texto
+                            ? `<div class="provider-reply-box"><strong>Tu respuesta:</strong><p style="margin:2px 0 0; font-size:0.86rem;">${escapeHtml(rv.respuestaEmprendedor.texto)}</p></div>`
+                            : `<form class="form-emp-reply-review" data-reply-rev-id="${escapeHtml(rv.id)}" style="display:flex; gap:8px; margin-top:8px; flex-wrap:wrap;">
+                                <input type="text" class="reply-rev-input" required aria-label="Respuesta a ${escapeHtml(rv.clienteNombre)}" placeholder="Responder al viajero..." style="flex:1; min-width:220px; min-height:38px; padding:6px 10px; border-radius:8px; border:1px solid #b8c29c;">
+                                <button type="submit" class="btn btn-outline btn-xs">Publicar respuesta</button>
+                              </form>`
+                        }
+                      </div>
+                    `
+                    )
+                    .join('')}
+                </div>`
+          }
+        </section>
+
+        <section class="panel-section-flat">
+          <h3>Conexión con Reseñas de Google</h3>
+          <p class="field-hint" style="margin-top:0;">La ubicación exacta de Google Maps solo se comparte con el viajero una vez confirmada su reserva.</p>
+          <form id="form-emp-google-reviews" class="form-grid-3" style="align-items:end;">
+            <div class="field"><label for="gr-url">URL de ficha en Google Maps</label><input type="url" id="gr-url" value="${escapeHtml(gRev.placeUrl || '')}" placeholder="https://maps.google.com/?q=..."></div>
+            <div class="field" style="grid-column: span 2;">
+              <span class="field-label" style="display:block; font-weight:700; font-size:0.88rem; margin-bottom:4px;">Calificación en Google</span>
+              ${
+                gRev.pendienteVerificacion
+                  ? '<span class="badge badge-warn">Pendiente de verificación por BioTour</span>'
+                  : gRev.promedio != null
+                    ? `<strong>★ ${Number(gRev.promedio).toFixed(1).replace('.', ',')} / 5,0</strong> <span class="field-hint">· ${Number(gRev.totalResenas || 0)} reseñas · verificada por BioTour</span>`
+                    : '<span class="field-hint">Aún sin calificación verificada.</span>'
+              }
+              <p class="field-hint" style="margin:4px 0 0;">BioTour verifica la nota desde tu ficha de Google; no se puede editar a mano. Si cambias el enlace, la nota se oculta hasta volver a verificarse.</p>
+            </div>
+            <div style="grid-column: 1 / -1; display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+              <label style="display:inline-flex; align-items:center; gap:8px; font-weight:600; font-size:0.9rem;">
+                <input type="checkbox" id="gr-conectado" ${gRev.conectado ? 'checked' : ''}> Mostrar calificación de Google al final de mi ficha pública
+              </label>
+              <button type="submit" class="btn btn-forest btn-sm">Guardar vinculación Google</button>
+            </div>
+          </form>
+        </section>
+      </div>
+    `;
+
+    await renderEmpSuscripcionTab(document.getElementById('emp-perm-section'), emp, caps, 'permanencia');
+
+    container.querySelectorAll('[data-rev-filter]').forEach((b) => b.addEventListener('click', () => {
+      appState.empRevFilter = b.getAttribute('data-rev-filter');
+      renderEmprendedorPanel();
+    }));
 
     const grForm = document.getElementById('form-emp-google-reviews');
     if (grForm) {
@@ -5801,9 +5985,7 @@
         try {
           await Store.updateGoogleReviews(ficha.id, {
             conectado: document.getElementById('gr-conectado').checked,
-            placeUrl: document.getElementById('gr-url').value,
-            promedio: document.getElementById('gr-avg').value,
-            totalResenas: document.getElementById('gr-total').value
+            placeUrl: document.getElementById('gr-url').value
           });
           showToast('Vinculación con Google Reviews guardada.');
           renderEmprendedorPanel();
@@ -5918,7 +6100,8 @@
     });
   }
 
-  async function renderEmpSuscripcionTab(container, emp, caps) {
+  // section: 'plan' (Mi Plan), 'marketing' (estadísticas + video) o 'permanencia' (estado por calidad, en Reseñas)
+  async function renderEmpSuscripcionTab(container, emp, caps, section = 'plan') {
     const [subs, plans, bioConfig, ctrList, deliverables, reservasEmp, fichasAll, mediaAll] = await Promise.all([
       Store.getSubscriptions(),
       Store.getPlans(),
@@ -5967,9 +6150,11 @@
     });
     const maxUnitCount = Math.max(1, ...unitPerf.map((u) => u.count));
 
+    const necesitaRenovar = ['Por vencer', 'En gracia', 'Vencida', 'Suspendida por pago', 'Finalizada', 'Rechazada'].includes(subStatus);
+
     container.innerHTML = `
       ${
-        permStatus
+        section === 'permanencia' && permStatus
           ? `<div class="panel-card" style="margin-bottom:16px; ${permStatus.suspendido || permStatus.requiereSuspension ? 'border-color:var(--peligro); background:#fff8f8;' : ''}">
               <div class="item-card-head" style="margin-bottom:6px;">
                 <div>
@@ -6007,8 +6192,9 @@
           : ''
       }
 
+      ${section === 'marketing' ? `
       <!-- Analítica y Rendimiento Anual -->
-      <div class="panel-card">
+      <div class="panel-card" data-tour="emp-marketing">
         <h3>Rendimiento y estadísticas</h3>
         ${
           caps.permiteAnaliticaCtr
@@ -6081,7 +6267,9 @@
             </div>`
           : ''
       }
+      ` : ''}
 
+      ${section === 'plan' ? `
       <div class="panel-card" data-tour="emp-cupones-sub">
         <div class="item-card-head">
           <div>
@@ -6090,7 +6278,10 @@
           </div>
           <span class="badge ${subBadgeClass}">${escapeHtml(subStatus)}</span>
         </div>
-        <p style="margin:10px 0 6px;"><strong>Vence:</strong> ${formatDateLabel(sub.fechaVencimiento)} · <strong>0% comisión por reserva</strong> (recibes el 100% de tus reservas).</p>
+        <div class="sub-due-row">
+          <p style="margin:0;"><strong>Vence:</strong> ${formatDateLabel(sub.fechaVencimiento)} · <strong>0% comisión por reserva</strong> (recibes el 100% de tus reservas).</p>
+          <button type="button" class="btn ${necesitaRenovar ? 'btn-primary' : 'btn-outline'} btn-sm" id="btn-sub-goto-pay">${necesitaRenovar ? (subStatus === 'Finalizada' ? 'Volver a suscribirme' : 'Renovar ahora') : 'Renovar o cambiar plan'}</button>
+        </div>
         ${
           subStatus === 'En gracia'
             ? `<div class="notice notice-warn" style="margin-bottom:14px;"><strong>⏳ Período de gracia:</strong> tu suscripción venció. Te quedan <strong>${subLc ? subLc.graciaRestante : Store.REFUND_SLAS.graciaSuscripcionDias} día(s)</strong> para regularizar el pago antes de que tu publicación se suspenda. Envía tu comprobante abajo.</div>`
@@ -6109,6 +6300,30 @@
                 <button type="button" class="btn btn-outline btn-sm" id="btn-sub-baja">Dar de baja mi suscripción</button>
               </div>`
         }
+      </div>
+
+      <div class="panel-card" id="sub-pay-card">
+        <h3 style="margin:0 0 4px;">Pagar, renovar o cambiar de plan</h3>
+        <p class="field-hint" style="margin:0 0 12px;">Transfiere a la cuenta de BioTour y sube el comprobante. Se valida en el día hábil siguiente.</p>
+        <div class="bank-card">
+          <h4 style="margin-bottom:6px;">Cuenta bancaria BioTour</h4>
+          <p style="margin:3px 0;">${escapeHtml(banco.institucion)} · ${escapeHtml(banco.tipoCuenta)} N° <strong>${escapeHtml(banco.numero)}</strong> · RUT ${escapeHtml(banco.rut)}</p>
+        </div>
+
+        <form id="form-sub-voucher" class="form-grid-3" style="align-items:end;">
+          <div class="field" style="margin-bottom:0;">
+            <label for="sub-plan-select">Plan a pagar</label>
+            <select id="sub-plan-select">
+              ${plans.map((p) => `<option value="${escapeHtml(p.id)}" ${p.id === currentPlan.id ? 'selected' : ''}>${escapeHtml(p.nombre)} — ${p.esCotizable ? (p.precioTexto || 'Conversemos') : formatCLP(p.precioMensual) + '/mes'}</option>`).join('')}
+            </select>
+          </div>
+          <div class="field" style="margin-bottom:0;"><label for="sub-voucher-file">Comprobante</label><input type="file" id="sub-voucher-file" accept="image/*,application/pdf" required></div>
+          <button type="submit" class="btn btn-primary">Enviar comprobante</button>
+        </form>
+      </div>
+
+      <div class="panel-card">
+        <h3 style="margin:0 0 12px;">Planes disponibles</h3>
         <div class="notice notice-info" style="margin-bottom:14px; font-size:0.84rem;">
           <strong>Condiciones de suscripción (T&amp;C Prestadores v1.0):</strong> Valores referenciales sujetos a costos fijos de la plataforma. Vigencia mensual con período de gracia de <strong>${Store.REFUND_SLAS.graciaSuscripcionDias} días corridos</strong> tras vencimiento; sin cobros bancarios automáticos no autorizados. Devolución 100% solo de períodos futuros pagados y no iniciados en máx. <strong>${Store.REFUND_SLAS.devolucionSuscripcionDiasHabiles} días hábiles</strong>.
         </div>
@@ -6134,23 +6349,8 @@
             )
             .join('')}
         </div>
-
-        <div class="bank-card">
-          <h4 style="margin-bottom:6px;">Cuenta bancaria BioTour para renovar o mejorar plan</h4>
-          <p style="margin:3px 0;">${escapeHtml(banco.institucion)} · ${escapeHtml(banco.tipoCuenta)} N° <strong>${escapeHtml(banco.numero)}</strong> · RUT ${escapeHtml(banco.rut)}</p>
-        </div>
-
-        <form id="form-sub-voucher" class="form-grid-3" style="align-items:end;">
-          <div class="field" style="margin-bottom:0;">
-            <label for="sub-plan-select">Cambiar o renovar plan</label>
-            <select id="sub-plan-select">
-              ${plans.map((p) => `<option value="${escapeHtml(p.id)}" ${p.id === currentPlan.id ? 'selected' : ''}>${escapeHtml(p.nombre)} — ${p.esCotizable ? (p.precioTexto || 'Conversemos') : formatCLP(p.precioMensual) + '/mes'}</option>`).join('')}
-            </select>
-          </div>
-          <div class="field" style="margin-bottom:0;"><label for="sub-voucher-file">Comprobante</label><input type="file" id="sub-voucher-file" accept="image/*,application/pdf" required></div>
-          <button type="submit" class="btn btn-primary">Enviar comprobante</button>
-        </form>
       </div>
+      ` : ''}
     `;
 
     const reinstForm = document.getElementById('form-emp-reinstatement');
@@ -6176,14 +6376,31 @@
       });
     }
 
-    document.getElementById('form-sub-voucher').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      try {
-        await Store.submitSubscriptionVoucher(sub.id, document.getElementById('sub-plan-select').value, document.getElementById('sub-voucher-file').files[0]);
-        showToast('Comprobante enviado a Catalina Carrasco.');
-        renderEmprendedorPanel();
-      } catch (err) { showToast(err.message, true); }
-    });
+    const subVoucherForm = document.getElementById('form-sub-voucher');
+    if (subVoucherForm) {
+      subVoucherForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        try {
+          await Store.submitSubscriptionVoucher(sub.id, document.getElementById('sub-plan-select').value, document.getElementById('sub-voucher-file').files[0]);
+          showToast('Comprobante enviado a Catalina Carrasco.');
+          renderEmprendedorPanel();
+        } catch (err) { showToast(err.message, true); }
+      });
+    }
+
+    // "Renovar ahora": lleva directo al formulario de pago, junto al aviso de vencimiento
+    const gotoPayBtn = document.getElementById('btn-sub-goto-pay');
+    if (gotoPayBtn) {
+      gotoPayBtn.addEventListener('click', () => {
+        const payCard = document.getElementById('sub-pay-card');
+        if (!payCard) return;
+        payCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        payCard.classList.add('highlight-pulse');
+        setTimeout(() => payCard.classList.remove('highlight-pulse'), 1600);
+        const sel = document.getElementById('sub-plan-select');
+        if (sel) setTimeout(() => sel.focus({ preventScroll: true }), 450);
+      });
+    }
 
     const autoRenewChk = document.getElementById('sub-autorenew');
     if (autoRenewChk) {
@@ -7663,6 +7880,7 @@
     stopActivePreviewVideo();
     stopCheckoutTimer();
     appState.activeRole = role;
+    document.body.setAttribute('data-active-view', role);
     document.querySelectorAll('.role-view').forEach((v) => {
       v.classList.toggle('active', v.id === 'view-' + role);
     });
