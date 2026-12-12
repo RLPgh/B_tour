@@ -310,6 +310,57 @@
     return POLITICAS_CANCELACION.find((p) => p.key === key) || POLITICAS_CANCELACION[0];
   }
 
+  // Calcula el reembolso aplicable a una reserva según su política y la anticipación
+  // con que se solicita la cancelación (T&C Viajeros §9 / Prestadores §11).
+  // El porcentaje se aplica sobre el monto efectivamente pagado (anticipo Voucher 1);
+  // el saldo 50% se paga al llegar, por lo que no se ha pagado si se cancela antes.
+  function computeRefundDetail(reserva, nowDate) {
+    const now = nowDate ? new Date(nowDate) : new Date();
+    const policyKey = (reserva && reserva.politicaCancelacion) || 'flexible';
+    const policy = getCancellationPolicyInfo(policyKey);
+    // Hora de inicio del servicio (check-in por defecto 14:00; si hay bloque horario, su hora)
+    let startHour = 14;
+    const m = String(reserva && reserva.bloqueHorario || '').match(/(\d{2}):(\d{2})/);
+    if (m) startHour = Number(m[1]);
+    const start = new Date(((reserva && reserva.fechaInicio) || '') + 'T00:00:00');
+    if (!isNaN(start.getTime())) start.setHours(startHour, 0, 0, 0);
+    const horas = isNaN(start.getTime()) ? 0 : (start - now) / 3600000;
+
+    const base = Number(
+      reserva && reserva.montoRealRecibido != null ? reserva.montoRealRecibido
+      : reserva && reserva.montoAnticipo50 != null ? reserva.montoAnticipo50
+      : Math.round(((reserva && reserva.totalTransferir) || 0) * 0.5)
+    );
+
+    let pct = 0;
+    let tramoLabel = 'Menos del plazo mínimo';
+    if (policyKey === 'flexible') {
+      if (horas >= 24) { pct = 100; tramoLabel = '1 día o más de anticipación'; }
+      else { pct = 0; tramoLabel = 'Menos de 24 horas'; }
+    } else if (policyKey === 'moderada') {
+      if (horas >= 120) { pct = 100; tramoLabel = '5 días o más de anticipación'; }
+      else if (horas >= 24) { pct = 50; tramoLabel = 'Entre 1 y menos de 5 días'; }
+      else { pct = 0; tramoLabel = 'Menos de 24 horas'; }
+    } else { // estricta
+      if (horas >= 336) { pct = 100; tramoLabel = '14 días o más de anticipación'; }
+      else if (horas >= 168) { pct = 50; tramoLabel = 'Entre 7 y menos de 14 días'; }
+      else { pct = 0; tramoLabel = 'Menos de 7 días'; }
+    }
+    const noShow = horas < 0;
+    if (noShow) { pct = 0; tramoLabel = 'Servicio ya iniciado / no presentación (sin devolución)'; }
+
+    return {
+      policyKey,
+      policyNombre: policy.nombre,
+      horasAnticipacion: Math.round(horas),
+      pct,
+      base,
+      montoDevolucion: Math.round(base * pct / 100),
+      tramoLabel,
+      noShow
+    };
+  }
+
   function getMediaSlaInfo(mediaItem) {
     const createdMs = mediaItem && mediaItem.createdAt ? new Date(mediaItem.createdAt).getTime() : Date.now();
     const venceMs =
@@ -3671,6 +3722,12 @@
       if (!/[0-9]/.test(password)) {
         throw new Error('La contraseña debe incluir al menos un número.');
       }
+      if (!data.mayorEdad) {
+        throw new Error('Debes confirmar que eres mayor de 18 años para registrarte (T&C §3).');
+      }
+      if (!data.aceptoTerminos) {
+        throw new Error('Debes leer y aceptar los Términos y Condiciones para crear tu cuenta (T&C §35).');
+      }
       if (isEmailBlacklisted(state, email)) {
         throw new Error('Este correo está restringido en Lista Negra por BioTour.');
       }
@@ -3684,7 +3741,11 @@
         rol: 'viajero',
         nombre,
         telefono,
-        emprendedorId: null
+        emprendedorId: null,
+        mayorEdad: true,
+        aceptoTerminos: true,
+        aceptoTerminosEn: new Date().toISOString(),
+        aceptoTerminosVersion: (global.BioTourTerminos && global.BioTourTerminos.version) || '1.0'
       };
       state.usuarios.push(user);
       pushAudit(state, `Viajero (${nombre})`, 'Nuevo registro de viajero', email);
@@ -4600,20 +4661,28 @@
         }
       }
       const conectado = Boolean(googleData.conectado && safePlaceUrl);
+      // El promedio, el total y las reseñas destacadas de Google NO los escribe el emprendedor
+      // (T&C Prestadores §15.6: prohibida la manipulación de calificaciones). Se conservan los
+      // valores ya verificados mientras el enlace no cambie; si cambia, quedan pendientes de verificación.
+      const prev = ficha.googleReviews || {};
+      const mismoEnlace = Boolean(prev.placeUrl) && prev.placeUrl === safePlaceUrl;
       ficha.googleReviews = {
         conectado,
         placeUrl: safePlaceUrl,
-        promedio: conectado ? Math.min(5, Math.max(1, Number(googleData.promedio) || 4.6)) : null,
-        totalResenas: conectado ? Math.max(0, Number(googleData.totalResenas) || 0) : 0,
-        resenasDestacadas: Array.isArray(googleData.resenasDestacadas)
-          ? googleData.resenasDestacadas
-          : (ficha.googleReviews && ficha.googleReviews.resenasDestacadas) || []
+        promedio: mismoEnlace ? prev.promedio ?? null : null,
+        totalResenas: mismoEnlace ? Number(prev.totalResenas) || 0 : 0,
+        resenasDestacadas: mismoEnlace && Array.isArray(prev.resenasDestacadas) ? prev.resenasDestacadas : [],
+        pendienteVerificacion: Boolean(safePlaceUrl) && !mismoEnlace
       };
       pushAudit(
         state,
         `Emprendedor (${ficha.titulo})`,
         conectado ? 'Ficha de Google vinculada' : 'Ficha de Google desvinculada',
-        conectado ? `${ficha.googleReviews.promedio} ★ (${ficha.googleReviews.totalResenas} reseñas en Google)` : 'Indicador externo desactivado.'
+        conectado
+          ? (ficha.googleReviews.pendienteVerificacion
+            ? 'Nuevo enlace de Google Maps: calificación oculta hasta verificación de BioTour.'
+            : `${ficha.googleReviews.promedio} ★ (${ficha.googleReviews.totalResenas} reseñas en Google)`)
+          : 'Indicador externo desactivado.'
       );
       saveState(state);
       return ficha.googleReviews;
@@ -5422,7 +5491,157 @@
         if (cup && cup.usosActuales > 0) cup.usosActuales -= 1;
       }
       state.metricas.reservasAnuladas += 1;
-      pushAudit(state, 'Emprendedor (PYME)', 'Reserva rechazada y fecha liberada', `Reserva ${res.codigo}.`);
+      res.motivoRechazo = String(motivo || 'Comprobante no validado').trim();
+      res.fechaRechazo = new Date().toISOString();
+      pushNotification(
+        state,
+        'reserva_rechazada',
+        'cliente',
+        `Tu solicitud de reserva fue rechazada (${res.codigo})`,
+        `Motivo informado por el prestador: ${res.motivoRechazo}. Si ya transferiste, contacta a BioTour para resolverlo.`
+      );
+      pushAudit(state, 'Emprendedor (PYME)', 'Reserva rechazada y fecha liberada', `Reserva ${res.codigo} · Motivo: ${res.motivoRechazo}.`);
+      saveState(state);
+      return res;
+    },
+
+    // Previsualiza el reembolso sin modificar nada (para mostrar al viajero antes de cancelar).
+    computeRefund(reserva, nowDate) {
+      return computeRefundDetail(reserva, nowDate);
+    },
+
+    // Cancelación solicitada por el VIAJERO: calcula devolución según política y libera la fecha.
+    async cancelReservaByTraveler(reservaId, motivo = '') {
+      const state = loadState();
+      const res = state.reservas.find((r) => r.id === reservaId);
+      if (!res) throw new Error('Reserva no encontrada.');
+      if (res.estado !== 'Pendiente' && res.estado !== 'Reservado') {
+        throw new Error('Esta reserva no se puede cancelar en su estado actual.');
+      }
+      const refundDetail = computeRefundDetail(res, new Date());
+      res.estado = 'Cancelada';
+      res.porVencer24h = false;
+      res.canceladaPor = 'viajero';
+      res.fechaCancelacion = new Date().toISOString();
+      res.motivoCancelacion = String(motivo || '').trim();
+      res.refund = {
+        pct: refundDetail.pct,
+        base: refundDetail.base,
+        monto: refundDetail.montoDevolucion,
+        politica: refundDetail.policyKey,
+        tramo: refundDetail.tramoLabel,
+        estado: refundDetail.montoDevolucion > 0 ? 'pendiente' : 'sin_devolucion',
+        canceladaPor: 'viajero',
+        solicitadaEn: res.fechaCancelacion,
+        procesadoEn: null,
+        comprobante: null
+      };
+
+      // Liberar disponibilidad asociada a la reserva
+      const disp = state.disponibilidad[res.fichaId] || {};
+      Object.keys(disp).forEach((k) => { if (disp[k] && disp[k].reservaId === res.id) delete disp[k]; });
+
+      // Liberar uso de cupón si aplicaba
+      if (res.cuponCodigo) {
+        const cup = state.cupones.find((c) => c.codigo === res.cuponCodigo);
+        if (cup && cup.usosActuales > 0) cup.usosActuales -= 1;
+      }
+      state.metricas.reservasAnuladas += 1;
+
+      pushNotification(
+        state,
+        'cancelacion_viajero',
+        'emprendedor',
+        `Reserva cancelada por el viajero (${res.codigo})`,
+        refundDetail.montoDevolucion > 0
+          ? `Corresponde devolver ${Math.round(refundDetail.pct)}% ($${refundDetail.montoDevolucion.toLocaleString('es-CL')}). Responde en 24h y transfiere en máx. 3 días hábiles con comprobante.`
+          : `Según política ${refundDetail.policyNombre} (${refundDetail.tramoLabel}) no corresponde devolución.`
+      );
+      pushAudit(
+        state,
+        `Viajero (${res.clienteNombre})`,
+        'Reserva cancelada por el viajero',
+        `${res.codigo} · ${refundDetail.policyNombre} · ${refundDetail.tramoLabel} · Devolución ${refundDetail.pct}% ($${refundDetail.montoDevolucion.toLocaleString('es-CL')}).`
+      );
+      saveState(state);
+      return { reserva: res, refund: refundDetail };
+    },
+
+    // Cancelación por el PRESTADOR de una reserva CONFIRMADA → 100% de devolución (T&C §11.7/§12).
+    async cancelReservaByProvider(reservaId, motivo = '') {
+      const state = loadState();
+      const res = state.reservas.find((r) => r.id === reservaId);
+      if (!res) throw new Error('Reserva no encontrada.');
+      if (res.estado !== 'Reservado') {
+        throw new Error('Solo se puede cancelar con devolución total una reserva confirmada.');
+      }
+      const base = Number(res.montoRealRecibido != null ? res.montoRealRecibido : res.montoAnticipo50 || 0);
+      res.estado = 'Cancelada';
+      res.canceladaPor = 'prestador';
+      res.fechaCancelacion = new Date().toISOString();
+      res.motivoCancelacion = String(motivo || '').trim();
+      res.refund = {
+        pct: 100,
+        base,
+        monto: base,
+        politica: res.politicaCancelacion || 'flexible',
+        tramo: 'Cancelación por el prestador (devolución íntegra)',
+        estado: base > 0 ? 'pendiente' : 'sin_devolucion',
+        canceladaPor: 'prestador',
+        solicitadaEn: res.fechaCancelacion,
+        procesadoEn: null,
+        comprobante: null
+      };
+
+      const disp = state.disponibilidad[res.fichaId] || {};
+      Object.keys(disp).forEach((k) => { if (disp[k] && disp[k].reservaId === res.id) delete disp[k]; });
+      if (res.cuponCodigo) {
+        const cup = state.cupones.find((c) => c.codigo === res.cuponCodigo);
+        if (cup && cup.usosActuales > 0) cup.usosActuales -= 1;
+      }
+      state.metricas.reservasAnuladas += 1;
+
+      pushNotification(
+        state,
+        'cancelacion_prestador',
+        'cliente',
+        `El prestador canceló tu reserva (${res.codigo})`,
+        `Tienes derecho a la devolución del 100% ($${base.toLocaleString('es-CL')}). El prestador debe transferir en máx. 3 días hábiles con comprobante.`
+      );
+      pushAudit(
+        state,
+        'Emprendedor (PYME)',
+        'Reserva confirmada cancelada por el prestador (devolución 100%)',
+        `${res.codigo} · Devolución íntegra $${base.toLocaleString('es-CL')}.`
+      );
+      saveState(state);
+      return { reserva: res, refund: res.refund };
+    },
+
+    // El prestador registra que ejecutó el reembolso (adjunta comprobante/nota).
+    async markRefundProcessed(reservaId, nota = '') {
+      const state = loadState();
+      const res = state.reservas.find((r) => r.id === reservaId);
+      if (!res) throw new Error('Reserva no encontrada.');
+      if (!res.refund || res.refund.estado !== 'pendiente') {
+        throw new Error('Esta reserva no tiene un reembolso pendiente.');
+      }
+      res.refund.estado = 'procesado';
+      res.refund.procesadoEn = new Date().toISOString();
+      res.refund.comprobante = String(nota || 'Transferencia de reembolso realizada').trim();
+      pushNotification(
+        state,
+        'reembolso_procesado',
+        'cliente',
+        `Reembolso realizado (${res.codigo})`,
+        `El prestador transfirió tu devolución de $${Number(res.refund.monto).toLocaleString('es-CL')}.`
+      );
+      pushAudit(
+        state,
+        'Emprendedor (PYME)',
+        'Reembolso ejecutado',
+        `${res.codigo} · $${Number(res.refund.monto).toLocaleString('es-CL')} · ${res.refund.comprobante}.`
+      );
       saveState(state);
       return res;
     },
@@ -5708,16 +5927,23 @@
       }
       const comentario = String(payload.comentario || '').trim();
 
-      // Solo viajeros con reserva efectivamente completada (o confirmada en flujo demo) dentro de 30 días corridos
+      // Solo viajeros con reserva efectivamente FINALIZADA (Completada), dentro de la
+      // ventana de 30 días corridos tras la finalización del servicio (T&C §23.1 / §15.4).
+      const ventanaDias = (REFUND_SLAS && REFUND_SLAS.ventanaEvaluacionDias) || 30;
       const verifiedRes = state.reservas.find(
         (r) =>
           r.fichaId === ficha.id &&
-          (r.estado === 'Completada' || r.estado === 'Reservado') &&
+          r.estado === 'Completada' &&
           ((payload.reservaCodigo && r.codigo === payload.reservaCodigo) ||
             (email && (r.clienteEmail || '').toLowerCase() === email))
       );
       if (!verifiedRes) {
-        throw new Error('Solo viajeros con una reserva completada en BioTour pueden emitir una evaluación verificada.');
+        throw new Error('Solo puedes evaluar una reserva ya finalizada (Completada) en BioTour.');
+      }
+      const finIso = verifiedRes.fechaFin || verifiedRes.fechaInicio;
+      const diasDesdeFin = daysBetween(finIso, isoDateOffset(0));
+      if (diasDesdeFin > ventanaDias) {
+        throw new Error(`El plazo de ${ventanaDias} días corridos para evaluar esta reserva ya venció.`);
       }
       const alreadyRated = (state.resenas || []).some((r) => r.reservaId === verifiedRes.id);
       if (alreadyRated) {

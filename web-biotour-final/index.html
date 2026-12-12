@@ -26,12 +26,17 @@
         <button type="button" class="header-nav-link" data-header-nav="emprende">Emprende con nosotros</button>
       </nav>
       <div class="header-right-cluster">
-        <div class="lang-switcher" id="lang-switcher" role="group" aria-label="Idioma">
-          <button type="button" class="lang-btn active" data-lang="es">ES</button>
-          <span class="lang-sep" aria-hidden="true">·</span>
-          <button type="button" class="lang-btn" data-lang="en">EN</button>
-          <span class="lang-sep" aria-hidden="true">·</span>
-          <button type="button" class="lang-btn" data-lang="pt">PT</button>
+        <div class="lang-switcher" id="lang-switcher">
+          <button type="button" class="lang-toggle" id="lang-toggle" aria-haspopup="true" aria-expanded="false" aria-controls="lang-menu" aria-label="Idioma: Español">
+            <img class="lang-flag" id="lang-toggle-flag" src="./assets/flags/cl.svg" alt="" width="22" height="15">
+            <span class="lang-code" id="lang-toggle-code">ES</span>
+            <svg class="lang-caret" viewBox="0 0 10 6" width="10" height="6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <ul class="lang-menu" id="lang-menu" role="menu" aria-label="Idioma" hidden>
+            <li role="none"><button type="button" role="menuitemradio" aria-checked="true" class="lang-btn active" data-lang="es"><img class="lang-flag" src="./assets/flags/cl.svg" alt="" width="22" height="15"><span>Español</span></button></li>
+            <li role="none"><button type="button" role="menuitemradio" aria-checked="false" class="lang-btn" data-lang="en"><img class="lang-flag" src="./assets/flags/gb.svg" alt="" width="22" height="15"><span>English</span></button></li>
+            <li role="none"><button type="button" role="menuitemradio" aria-checked="false" class="lang-btn" data-lang="pt"><img class="lang-flag" src="./assets/flags/br.svg" alt="" width="22" height="15"><span>Português</span></button></li>
+          </ul>
         </div>
         <div class="header-auth-cluster" id="header-auth-cluster"></div>
       </div>
@@ -570,6 +575,7 @@
   <script src="./services/paymentGatewayAdapter.js"></script>
   <script src="./services/supabaseConfig.js"></script>
   <script src="./services/supabaseLiveClient.js"></script>
+  <script src="./services/googleCalendarClient.js"></script>
   <script src="./services/biotourStore.js"></script>
   <script src="./app.js"></script>
 </body>

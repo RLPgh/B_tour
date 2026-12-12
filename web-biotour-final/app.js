@@ -193,7 +193,8 @@
     calMonth: new Date().getMonth(),
     calUnitId: 'all',
     calSlot: 'Día completo',
-    calViewMode: 'mes',
+    // En celular la grilla mensual no se lee ("Ca…"): se abre la Agenda por defecto.
+    calViewMode: global.matchMedia && global.matchMedia('(max-width: 640px)').matches ? 'agenda' : 'mes',
     calShowHorariosEditor: false,
     calSelectedDate: isoOffset(0),
     calAgendaFilter: 'todos',
@@ -389,6 +390,106 @@
     setTimeout(() => {
       el.remove();
     }, 4400);
+  }
+
+  // Confirmación propia (no usa window.confirm, que algunos entornos bloquean).
+  // Devuelve Promise<boolean>. opts: { okLabel, cancelLabel, danger }
+  function showConfirmDialog(message, opts = {}) {
+    return new Promise((resolve) => {
+      const okLabel = opts.okLabel || 'Confirmar';
+      const cancelLabel = opts.cancelLabel || 'Cancelar';
+      const backdrop = document.createElement('div');
+      backdrop.className = 'modal-backdrop open';
+      backdrop.style.cssText = 'position:fixed; inset:0; display:flex; align-items:center; justify-content:center; background:rgba(0,0,0,.45); z-index:9999;';
+      backdrop.innerHTML = `
+        <div class="modal-box" style="max-width:440px; background:#fff; border-radius:14px; padding:20px;">
+          <p style="margin:0 0 16px; font-size:0.96rem; line-height:1.5;">${escapeHtml(message)}</p>
+          <div style="display:flex; gap:8px; justify-content:flex-end;">
+            <button type="button" class="btn btn-outline btn-sm" data-confirm-cancel>${escapeHtml(cancelLabel)}</button>
+            <button type="button" class="btn ${opts.danger ? 'btn-danger' : 'btn-forest'} btn-sm" data-confirm-ok>${escapeHtml(okLabel)}</button>
+          </div>
+        </div>`;
+      const done = (val) => { backdrop.remove(); resolve(val); };
+      backdrop.querySelector('[data-confirm-ok]').addEventListener('click', () => done(true));
+      backdrop.querySelector('[data-confirm-cancel]').addEventListener('click', () => done(false));
+      backdrop.addEventListener('click', (e) => { if (e.target === backdrop) done(false); });
+      document.body.appendChild(backdrop);
+    });
+  }
+
+  // Prompt propio. Devuelve Promise<string|null> (null si cancela).
+  function showPromptDialog(message, defaultValue = '') {
+    return new Promise((resolve) => {
+      const backdrop = document.createElement('div');
+      backdrop.className = 'modal-backdrop open';
+      backdrop.style.cssText = 'position:fixed; inset:0; display:flex; align-items:center; justify-content:center; background:rgba(0,0,0,.45); z-index:9999;';
+      backdrop.innerHTML = `
+        <div class="modal-box" style="max-width:440px; background:#fff; border-radius:14px; padding:20px;">
+          <p style="margin:0 0 10px; font-size:0.96rem; line-height:1.5;">${escapeHtml(message)}</p>
+          <input type="text" class="confirm-prompt-input" value="${escapeHtml(defaultValue)}" style="width:100%; margin-bottom:14px;">
+          <div style="display:flex; gap:8px; justify-content:flex-end;">
+            <button type="button" class="btn btn-outline btn-sm" data-prompt-cancel>Cancelar</button>
+            <button type="button" class="btn btn-forest btn-sm" data-prompt-ok>Guardar</button>
+          </div>
+        </div>`;
+      const input = backdrop.querySelector('.confirm-prompt-input');
+      const done = (val) => { backdrop.remove(); resolve(val); };
+      backdrop.querySelector('[data-prompt-ok]').addEventListener('click', () => done(input.value));
+      backdrop.querySelector('[data-prompt-cancel]').addEventListener('click', () => done(null));
+      backdrop.addEventListener('click', (e) => { if (e.target === backdrop) done(null); });
+      document.body.appendChild(backdrop);
+      setTimeout(() => input.focus(), 50);
+    });
+  }
+
+  // Rechazo de una reserva pendiente: exige confirmar y elegir un motivo, que se informa al viajero.
+  // Devuelve Promise<string|null> con el motivo (null si se cancela).
+  const MOTIVOS_RECHAZO = [
+    'No recibí la transferencia del anticipo',
+    'El comprobante no corresponde o es ilegible',
+    'El monto transferido no coincide con el anticipo',
+    'Sin disponibilidad real para esas fechas'
+  ];
+  function showRejectReservaDialog(reserva) {
+    return new Promise((resolve) => {
+      const backdrop = document.createElement('div');
+      backdrop.className = 'modal-backdrop open';
+      backdrop.style.cssText = 'position:fixed; inset:0; display:flex; align-items:center; justify-content:center; background:rgba(0,0,0,.45); z-index:9999; padding:16px;';
+      const quien = reserva ? `${reserva.clienteNombre || 'el viajero'} (${reserva.codigo || ''})` : 'el viajero';
+      backdrop.innerHTML = `
+        <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="reject-dlg-title" style="max-width:460px; width:100%; background:#fff; border-radius:14px; padding:20px;">
+          <h3 id="reject-dlg-title" style="margin:0 0 6px; font-size:1.1rem;">¿Rechazar esta reserva?</h3>
+          <p class="field-hint" style="margin:0 0 14px; line-height:1.5;">Se liberará la fecha y se avisará a ${escapeHtml(quien)} con el motivo que elijas. Esta acción no se puede deshacer.</p>
+          <fieldset style="border:none; margin:0 0 10px; padding:0; display:grid; gap:8px;">
+            <legend style="font-weight:700; font-size:0.9rem; margin-bottom:6px;">Motivo *</legend>
+            ${MOTIVOS_RECHAZO.map((m) => `<label style="display:flex; gap:8px; align-items:flex-start; font-size:0.9rem;"><input type="radio" name="reject-motivo" value="${escapeHtml(m)}"> ${escapeHtml(m)}</label>`).join('')}
+            <label style="display:flex; gap:8px; align-items:flex-start; font-size:0.9rem;"><input type="radio" name="reject-motivo" value="__otro"> Otro motivo</label>
+          </fieldset>
+          <textarea class="reject-detalle" rows="2" placeholder="Detalle para el viajero (obligatorio si eliges «Otro motivo»)" style="width:100%; margin-bottom:6px;"></textarea>
+          <div class="reject-error" role="alert" style="display:none; color:#b42318; font-size:0.85rem; margin-bottom:8px;"></div>
+          <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:8px;">
+            <button type="button" class="btn btn-outline btn-sm" data-reject-cancel>Volver</button>
+            <button type="button" class="btn btn-danger btn-sm" data-reject-ok>Rechazar reserva</button>
+          </div>
+        </div>`;
+      const errEl = backdrop.querySelector('.reject-error');
+      const detalleEl = backdrop.querySelector('.reject-detalle');
+      const onKey = (e) => { if (e.key === 'Escape') done(null); };
+      const done = (val) => { document.removeEventListener('keydown', onKey); backdrop.remove(); resolve(val); };
+      backdrop.querySelector('[data-reject-ok]').addEventListener('click', () => {
+        const sel = backdrop.querySelector('input[name="reject-motivo"]:checked');
+        const detalle = detalleEl.value.trim();
+        if (!sel) { errEl.textContent = 'Elige un motivo.'; errEl.style.display = 'block'; return; }
+        if (sel.value === '__otro' && !detalle) { errEl.textContent = 'Describe el motivo para el viajero.'; errEl.style.display = 'block'; detalleEl.focus(); return; }
+        const base = sel.value === '__otro' ? detalle : sel.value;
+        done(sel.value !== '__otro' && detalle ? `${base}. ${detalle}` : base);
+      });
+      backdrop.querySelector('[data-reject-cancel]').addEventListener('click', () => done(null));
+      backdrop.addEventListener('click', (e) => { if (e.target === backdrop) done(null); });
+      document.addEventListener('keydown', onKey);
+      document.body.appendChild(backdrop);
+      setTimeout(() => backdrop.querySelector('[data-reject-cancel]').focus(), 50);
+    });
   }
 
   function openModal(id) {
@@ -772,13 +873,60 @@
       document.getElementById('btn-header-login').addEventListener('click', () => openAuthModal('login', ''));
     } else {
       const roleLabel = u.rol === 'admin' ? 'Admin' : u.rol === 'emprendedor' ? 'PYME' : 'Viajero';
+      // Menú desplegable de usuario: evita que "Cerrar sesión" quede fuera de pantalla en celular.
       el.innerHTML = `
-        <span class="header-user-pill">${escapeHtml(u.nombre)} · ${roleLabel}</span>
-        ${u.rol === 'viajero' ? `<button type="button" class="btn-header-ghost" id="btn-header-my-bookings">Mis reservas</button>` : ''}
-        ${u.rol === 'emprendedor' ? `<button type="button" class="btn-header-ghost" id="btn-header-go-panel">Mi Panel</button>` : ''}
-        ${u.rol === 'admin' ? `<button type="button" class="btn-header-ghost" id="btn-header-go-admin">Panel Admin</button>` : ''}
-        <button type="button" class="btn-header-ghost" id="btn-header-logout">Cerrar sesión</button>
+        <div class="user-menu-wrap" id="user-menu-wrap">
+          <button type="button" class="user-menu-toggle" id="user-menu-toggle" aria-haspopup="true" aria-expanded="false" aria-controls="user-menu">
+            <span class="user-menu-name">${escapeHtml(u.nombre)}</span>
+            <span class="user-menu-role">${roleLabel}</span>
+            <svg class="lang-caret" viewBox="0 0 10 6" width="10" height="6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <ul class="user-menu" id="user-menu" role="menu" aria-label="Mi cuenta" hidden>
+            ${u.rol === 'viajero' ? `<li role="none"><button type="button" role="menuitem" class="user-menu-item" id="btn-header-my-bookings">Mis reservas</button></li>` : ''}
+            ${u.rol === 'emprendedor' ? `<li role="none"><button type="button" role="menuitem" class="user-menu-item" id="btn-header-go-panel">Mi Panel</button></li>` : ''}
+            ${u.rol === 'admin' ? `<li role="none"><button type="button" role="menuitem" class="user-menu-item" id="btn-header-go-admin">Panel Admin</button></li>` : ''}
+            ${u.rol !== 'viajero' ? `<li role="none"><button type="button" role="menuitem" class="user-menu-item" id="btn-header-go-public">Ver sitio público</button></li>` : ''}
+            <li role="none"><button type="button" role="menuitem" class="user-menu-item user-menu-item-danger" id="btn-header-logout">Cerrar sesión</button></li>
+          </ul>
+        </div>
       `;
+      const umWrap = document.getElementById('user-menu-wrap');
+      const umToggle = document.getElementById('user-menu-toggle');
+      const umMenu = document.getElementById('user-menu');
+      const umItems = () => Array.from(umMenu.querySelectorAll('.user-menu-item'));
+      const setUserMenuOpen = (open, focusFirst) => {
+        umMenu.hidden = !open;
+        umToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+        umWrap.classList.toggle('open', open);
+        if (open && focusFirst) umItems()[0].focus();
+      };
+      umToggle.addEventListener('click', () => setUserMenuOpen(umMenu.hidden, false));
+      umToggle.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowDown') { e.preventDefault(); setUserMenuOpen(true, true); }
+      });
+      umMenu.addEventListener('keydown', (e) => {
+        const items = umItems();
+        const idx = items.indexOf(document.activeElement);
+        if (e.key === 'ArrowDown') { e.preventDefault(); items[(idx + 1) % items.length].focus(); }
+        else if (e.key === 'ArrowUp') { e.preventDefault(); items[(idx - 1 + items.length) % items.length].focus(); }
+        else if (e.key === 'Escape') { setUserMenuOpen(false); umToggle.focus(); }
+        else if (e.key === 'Tab') { setUserMenuOpen(false); }
+      });
+      umMenu.addEventListener('click', (e) => { if (e.target.closest('.user-menu-item')) setUserMenuOpen(false); });
+      if (!global.__biotourUserMenuOutside) {
+        global.__biotourUserMenuOutside = true;
+        document.addEventListener('click', (e) => {
+          const wrap = document.getElementById('user-menu-wrap');
+          const menu = document.getElementById('user-menu');
+          if (wrap && menu && !menu.hidden && !wrap.contains(e.target)) {
+            menu.hidden = true;
+            wrap.classList.remove('open');
+            document.getElementById('user-menu-toggle').setAttribute('aria-expanded', 'false');
+          }
+        });
+      }
+      const goPublicBtn = document.getElementById('btn-header-go-public');
+      if (goPublicBtn) goPublicBtn.addEventListener('click', () => switchRole('cliente'));
       const myBtn = document.getElementById('btn-header-my-bookings');
       if (myBtn) myBtn.addEventListener('click', openMisReservasModal);
       const goPanelBtn = document.getElementById('btn-header-go-panel');
@@ -803,7 +951,18 @@
   function applyLanguageTranslations() {
     document.documentElement.lang = appState.lang === 'en' ? 'en' : appState.lang === 'pt' ? 'pt-BR' : 'es-CL';
     document.querySelectorAll('.lang-btn').forEach((b) => {
-      b.classList.toggle('active', b.getAttribute('data-lang') === appState.lang);
+      const isActive = b.getAttribute('data-lang') === appState.lang;
+      b.classList.toggle('active', isActive);
+      b.setAttribute('aria-checked', isActive ? 'true' : 'false');
+      if (isActive) {
+        const toggle = document.getElementById('lang-toggle');
+        const flag = document.getElementById('lang-toggle-flag');
+        const code = document.getElementById('lang-toggle-code');
+        const img = b.querySelector('img');
+        if (flag && img) flag.src = img.getAttribute('src');
+        if (code) code.textContent = appState.lang.toUpperCase();
+        if (toggle) toggle.setAttribute('aria-label', 'Idioma: ' + b.textContent.trim());
+      }
     });
 
     const setTxt = (id, key) => {
@@ -1101,6 +1260,14 @@
             </div>
             <div class="field-error-inline" id="reg-t-pass-error" role="alert" style="display:none; color:#b42318; font-size:0.82rem; margin-top:4px;"></div>
           </div>
+          <label class="checkbox-row" style="display:flex; gap:8px; align-items:flex-start; margin-bottom:8px; font-size:0.86rem;">
+            <input type="checkbox" id="reg-t-edad" required style="margin-top:3px;">
+            <span>Confirmo que soy <strong>mayor de 18 años</strong> y tengo capacidad legal para contratar.</span>
+          </label>
+          <label class="checkbox-row" style="display:flex; gap:8px; align-items:flex-start; margin-bottom:12px; font-size:0.86rem;">
+            <input type="checkbox" id="reg-t-terms" required style="margin-top:3px;">
+            <span>He leído y acepto los <button type="button" class="link-btn" id="reg-t-terms-link" style="padding:0; font-size:0.86rem;">Términos y Condiciones</button> de BioTour.</span>
+          </label>
           <button type="submit" class="btn btn-primary btn-block">Crear cuenta y continuar</button>
         </form>
       `;
@@ -1143,18 +1310,26 @@
           if (passInput) passInput.focus();
           return;
         }
+        const edadOk = document.getElementById('reg-t-edad').checked;
+        const termsOk = document.getElementById('reg-t-terms').checked;
+        if (!edadOk) { showToast('Debes confirmar que eres mayor de 18 años.', true); return; }
+        if (!termsOk) { showToast('Debes aceptar los Términos y Condiciones.', true); return; }
         try {
           const user = await Store.registerTraveler({
             nombre: document.getElementById('reg-t-nombre').value,
             email: document.getElementById('reg-t-email').value,
             telefono: document.getElementById('reg-t-fono').value,
-            password: passVal
+            password: passVal,
+            mayorEdad: edadOk,
+            aceptoTerminos: termsOk
           });
           await completeLoginSuccess(user);
         } catch (err) {
           showToast(err.message, true);
         }
       });
+      const termsLink = document.getElementById('reg-t-terms-link');
+      if (termsLink) termsLink.addEventListener('click', () => openTermsModal(null, 'viajeros'));
     } else {
       body.innerHTML = `
         ${tabsHtml}
@@ -1259,7 +1434,7 @@
             </details>
             <label class="quality-accept-label">
               <input type="checkbox" id="afi-accept-quality" required>
-              <span>Declaro haber leído y comprendido los estándares de calidad y las condiciones de permanencia en BioTour.</span>
+              <span>Declaro ser <strong>mayor de 18 años</strong> (o representante facultado), y haber leído y aceptado los <strong>Términos y Condiciones para Prestadores</strong>, incluidos los estándares de calidad y las condiciones de permanencia en BioTour.</span>
             </label>
             <div style="margin-top:6px;">
               <button type="button" class="link-btn" id="btn-afi-open-terms" style="font-size:0.84rem;">Ver Términos y Condiciones para Prestadores Turísticos (v1.0 · 29 cláusulas) &rarr;</button>
@@ -1443,12 +1618,50 @@
                 .map((r) => {
                   const existingRev = reviews.find((rv) => rv.reservaId === r.id);
                   const yaCalificada = Boolean(existingRev);
-                  const canRate = (r.estado === 'Reservado' || r.estado === 'Completada') && !yaCalificada;
+                  const ventanaResenaDias = (Store.REFUND_SLAS && Store.REFUND_SLAS.ventanaEvaluacionDias) || 30;
+                  const finReservaIso = r.fechaFin || r.fechaInicio;
+                  const diasDesdeFin = finReservaIso
+                    ? Math.round((Date.now() - new Date(finReservaIso + 'T23:59:59').getTime()) / 86400000)
+                    : -999;
+                  // Solo se evalúa una reserva finalizada (Completada) dentro de 30 días (T&C §23.1).
+                  const canRate = r.estado === 'Completada' && diasDesdeFin >= 0 && diasDesdeFin <= ventanaResenaDias && !yaCalificada;
+                  let rateNote = '';
+                  if (!canRate && !yaCalificada) {
+                    if (r.estado === 'Reservado' || r.estado === 'Pendiente') {
+                      rateNote = 'Podrás evaluar tu experiencia cuando finalice el servicio.';
+                    } else if (r.estado === 'Completada' && diasDesdeFin > ventanaResenaDias) {
+                      rateNote = `El plazo de ${ventanaResenaDias} días corridos para evaluar esta reserva ya venció.`;
+                    }
+                  }
                   const anticipo = r.montoAnticipo50 != null ? r.montoAnticipo50 : Math.round(r.totalTransferir * 0.5);
                   const saldo = r.saldoPendiente50 != null ? r.saldoPendiente50 : r.totalTransferir - anticipo;
                   const addonsTxt = Array.isArray(r.serviciosAdicionales) && r.serviciosAdicionales.length > 0
                     ? ` · Adicionales: ${r.serviciosAdicionales.map((a) => a.nombre).join(', ')}`
                     : '';
+                  const esCancelable = r.estado === 'Pendiente' || r.estado === 'Reservado';
+                  const refundPrev = esCancelable ? Store.computeRefund(r) : null;
+                  const polInfo = (Store.POLITICAS_CANCELACION || []).find((p) => p.key === r.politicaCancelacion);
+                  const polLabel = polInfo ? polInfo.nombreCorto : (r.politicaCancelacion || 'Flexible');
+                  const cancelBlock = esCancelable
+                    ? `<div class="cancel-res-box" style="margin-top:8px; border-top:1px dashed #e0e0e0; padding-top:8px;">
+                        <div class="field-hint" style="margin:0 0 6px;">
+                          Política <strong>${escapeHtml(polLabel)}</strong>. Si cancelas ahora: <strong>${refundPrev.pct}% de devolución</strong> (${formatCLP(refundPrev.montoDevolucion)} sobre el anticipo pagado) · <em>${escapeHtml(refundPrev.tramoLabel)}</em>.
+                        </div>
+                        <button type="button" class="btn btn-outline btn-sm" data-cancel-res="${escapeHtml(r.id)}" data-cancel-pct="${refundPrev.pct}" data-cancel-monto="${refundPrev.montoDevolucion}">Cancelar reserva</button>
+                      </div>`
+                    : (r.estado === 'Cancelada'
+                      ? `<div class="cancel-res-box" style="margin-top:8px; border-top:1px dashed #e0e0e0; padding-top:8px;">
+                          <span class="badge badge-danger">Cancelada${r.canceladaPor === 'prestador' ? ' por el prestador' : ''}</span>
+                          ${r.refund
+                            ? `<div class="field-hint" style="margin:6px 0 0;">Devolución ${r.refund.pct}% (${formatCLP(r.refund.monto)}) — ${r.refund.estado === 'procesado' ? '✓ Reembolsado por el prestador' : r.refund.estado === 'pendiente' ? '⏳ Pendiente de transferencia (máx. 3 días hábiles)' : 'Sin devolución según política'}</div>`
+                            : ''}
+                        </div>`
+                      : r.estado === 'Rechazada'
+                        ? `<div class="cancel-res-box" style="margin-top:8px; border-top:1px dashed #e0e0e0; padding-top:8px;">
+                            <span class="badge badge-danger">Rechazada por el prestador</span>
+                            ${r.motivoRechazo ? `<div class="field-hint" style="margin:6px 0 0;">Motivo: ${escapeHtml(r.motivoRechazo)}</div>` : ''}
+                          </div>`
+                        : '');
                   return `
                     <div class="item-card">
                       <div class="item-card-head">
@@ -1466,6 +1679,7 @@
                         <strong>Voucher 1 (50%):</strong> ${formatCLP(anticipo)} ·
                         <strong>Voucher 2 al llegar (50%):</strong> ${formatCLP(saldo)} (${r.voucher2Recibido ? 'Pagado' : 'Pendiente al llegar'})
                       </div>
+                      ${cancelBlock}
                       ${
                         canRate
                           ? `
@@ -1530,6 +1744,8 @@
                                 ${existingRev.estadoModeracion === 'aprobada' ? '✓ Evaluación publicada' : '⏳ Evaluación enviada — pendiente de revisión por BioTour'}
                               </span>
                             </div>`
+                          : rateNote
+                          ? `<div class="field-hint" style="margin-top:6px;">${escapeHtml(rateNote)}</div>`
                           : ''
                       }
                     </div>
@@ -1572,6 +1788,26 @@
             b.classList.toggle('active', Number(b.getAttribute('data-mini-val')) <= next);
           });
         });
+      });
+    });
+
+    body.querySelectorAll('[data-cancel-res]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const resId = btn.getAttribute('data-cancel-res');
+        const pct = btn.getAttribute('data-cancel-pct');
+        const monto = Number(btn.getAttribute('data-cancel-monto') || 0);
+        const msg = monto > 0
+          ? `¿Cancelar esta reserva? Según la política corresponde una devolución del ${pct}% (${formatCLP(monto)}). El prestador deberá transferirla en máximo 3 días hábiles.`
+          : `¿Cancelar esta reserva? Según la política y la anticipación, no corresponde devolución.`;
+        if (!(await showConfirmDialog(msg, { okLabel: 'Sí, cancelar', danger: true }))) return;
+        try {
+          await Store.cancelReservaByTraveler(resId, 'Cancelación solicitada por el viajero');
+          await refreshNotificationBadge();
+          showToast(monto > 0 ? `Reserva cancelada. Devolución de ${pct}% en gestión.` : 'Reserva cancelada.');
+          await openMisReservasModal();
+        } catch (err) {
+          showToast(err.message, true);
+        }
       });
     });
 
@@ -2897,7 +3133,7 @@
             </div>
 
             ${
-              ficha.googleReviews && ficha.googleReviews.conectado
+              ficha.googleReviews && ficha.googleReviews.conectado && ficha.googleReviews.promedio != null && !ficha.googleReviews.pendienteVerificacion
                 ? `<div class="panel-card google-reviews-card" style="margin-bottom:0;">
                     <div class="item-card-head" style="margin-bottom:8px;">
                       <div>
@@ -3878,6 +4114,8 @@
         else historial.push(r);
       } else if (r.estado === 'Completada') {
         historial.push(r);
+      } else if (r.estado === 'Cancelada') {
+        historial.push(r);
       } else if (r.estado === 'Rechazada') {
         rechazadas.push(r);
       }
@@ -4043,6 +4281,49 @@
     }
     document.getElementById('btn-emp-quick-manual').addEventListener('click', () => openEmpQuickManualModal(emp, ficha));
     document.getElementById('btn-emp-quick-block-day').addEventListener('click', () => openEmpQuickBlockDayModal(emp, ficha));
+  }
+
+  // --- Integración Google Calendar (backend opcional) ---
+  let _gcalReadyPromise = null;
+  function gcalReady() {
+    if (!global.BioTourGoogleCalendar) return Promise.resolve(false);
+    if (!_gcalReadyPromise) _gcalReadyPromise = global.BioTourGoogleCalendar.isAvailable();
+    return _gcalReadyPromise;
+  }
+
+  // Empuja una reserva confirmada a Google Calendar (best-effort, no bloquea el flujo).
+  async function pushReservaToGoogle(empId, reserva) {
+    try {
+      if (!global.BioTourGoogleCalendar || !(await gcalReady())) return;
+      const st = await global.BioTourGoogleCalendar.getStatus(empId);
+      if (!st || !st.connected) return;
+      const ev = global.BioTourGoogleCalendar.reservaToEvent(reserva);
+      await global.BioTourGoogleCalendar.pushEvent(empId, ev, reserva.id);
+      showToast('Evento sincronizado con Google Calendar.');
+    } catch (err) {
+      showToast('Reserva aprobada. No se pudo sincronizar con Google: ' + err.message, true);
+    }
+  }
+
+  // Muestra el resultado del consentimiento OAuth al volver desde Google.
+  function handleGcalReturn() {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const status = params.get('gcal');
+      if (!status) return;
+      const messages = {
+        connected: ['Google Calendar conectado correctamente.', false],
+        denied: ['Conexión cancelada: no se otorgaron permisos.', true],
+        error: ['No se pudo completar la conexión con Google.', true],
+        token_error: ['Google rechazó el intercambio de credenciales.', true]
+      };
+      const [msg, isErr] = messages[status] || ['', false];
+      if (msg) showToast(msg, isErr);
+      // Limpia la query para que no se repita al recargar.
+      params.delete('gcal');
+      const clean = window.location.pathname + (params.toString() ? `?${params}` : '') + '#panel';
+      window.history.replaceState({}, '', clean);
+    } catch (_) { /* no bloquea el arranque */ }
   }
 
   async function renderEmprendedorPanel() {
@@ -4259,7 +4540,7 @@
           ${
             isPend
               ? `<button type="button" class="btn btn-primary btn-xs" data-cal-approve="${escapeHtml(r.id)}" data-cal-amount="${anticipo}">✓ Aprobar</button>
-                 <button type="button" class="btn btn-danger btn-xs" data-cal-reject="${escapeHtml(r.id)}">Liberar</button>`
+                 <button type="button" class="btn btn-danger btn-xs" data-cal-reject="${escapeHtml(r.id)}" data-cal-name="${escapeHtml(r.clienteNombre || '')}" data-cal-code="${escapeHtml(r.codigo || '')}">Rechazar</button>`
               : ''
           }
         </div>
@@ -4381,6 +4662,11 @@
   async function renderEmpCalendarTab(container, emp, ficha, reservasEmpArg, caps) {
     const disp = await Store.getDisponibilidad(ficha.id);
     const reservasEmp = reservasEmpArg || (await Store.getReservas({ emprendedorId: emp.id }));
+    const gcalBackendReady = await gcalReady();
+    let gcalRealStatus = null;
+    if (gcalBackendReady) {
+      try { gcalRealStatus = await global.BioTourGoogleCalendar.getStatus(emp.id); } catch (_) { gcalRealStatus = null; }
+    }
     const units = Array.isArray(ficha.unidades) ? ficha.unidades : [];
     if (appState.calUnitId !== 'all' && !units.some((u) => u.id === appState.calUnitId)) {
       appState.calUnitId = 'all';
@@ -4395,7 +4681,7 @@
     const startWeekday = (firstDay.getDay() + 6) % 7;
     const monthLabel = firstDay.toLocaleDateString('es-CL', { month: 'long', year: 'numeric' });
     const todayIso = isoOffset(0);
-    const icalUrl = `https://biotour.cl/ical/${emp.id}.ics`;
+    const icalUrl = (gcalRealStatus && gcalRealStatus.icalUrl) || `https://biotour.cl/ical/${emp.id}.ics`;
 
     const rawSlots = activeUnit
       ? (Array.isArray(activeUnit.bloquesHorarios) && activeUnit.bloquesHorarios.length > 0 ? activeUnit.bloquesHorarios : ['Día completo'])
@@ -4600,14 +4886,23 @@
       mainBodyHtml = `<div class="agenda-days-stack">${sortedDates.map((dIso) => renderDayAgendaPanelHtml(dIso, ficha, disp, reservasEmp, activeUnit)).join('')}</div>`;
     }
 
-    const gcal = emp.googleCalendar || { conectado: false, cuentaEmail: emp.correo || '', calendarId: 'primary', syncBidireccional: true, ultimaSincronizacion: null };
+    const gcal = (gcalBackendReady && gcalRealStatus)
+      ? {
+          conectado: Boolean(gcalRealStatus.connected),
+          cuentaEmail: gcalRealStatus.email || emp.correo || '',
+          calendarId: gcalRealStatus.calendarId || 'primary',
+          syncBidireccional: false,
+          ultimaSincronizacion: gcalRealStatus.lastSync || null,
+          _real: true
+        }
+      : (emp.googleCalendar || { conectado: false, cuentaEmail: emp.correo || '', calendarId: 'primary', syncBidireccional: true, ultimaSincronizacion: null });
     container.innerHTML = `
       <div class="panel-card gcal-connect-card" style="margin-bottom:14px;">
         <div class="item-card-head" style="margin-bottom:8px;">
           <div>
             <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
               <h3 style="margin:0;">Sincronización con Google Calendar</h3>
-              <span class="badge ${gcal.conectado ? 'badge-ok' : 'badge-warn'}">${gcal.conectado ? '✓ Conectado (Bidireccional)' : 'Sin conectar'}</span>
+              <span class="badge ${gcal.conectado ? 'badge-ok' : 'badge-warn'}">${gcal.conectado ? (gcal._real ? '✓ Conectado (Push + iCal)' : '✓ Conectado (Bidireccional)') : 'Sin conectar'}</span>
               <span class="badge badge-bosque">Incluido en ${escapeHtml(caps.plan.nombre)}</span>
             </div>
             <p class="field-hint" style="margin:4px 0 0;">
@@ -4644,10 +4939,10 @@
         }
         <details class="cal-sync-compact" style="margin:6px 0 0;">
           <summary>
-            <span class="cal-sync-summary-left"><span>Exportación secundaria iCal (.ics) para Booking / Airbnb</span></span>
-            <button type="button" class="cal-sync-copy-inline" id="btn-copy-ical-feed" data-ical-url="${escapeHtml(icalUrl)}">Copiar enlace .ics</button>
+            <span class="cal-sync-summary-left"><span>Exportación iCal (.ics) para Booking / Airbnb</span></span>
+            <button type="button" class="cal-sync-copy-inline" id="btn-copy-ical-feed" data-ical-url="${escapeHtml(icalUrl)}">${gcalBackendReady && gcal.conectado ? 'Copiar enlace .ics' : 'Descargar .ics'}</button>
           </summary>
-          <div class="cal-sync-details-body"><span class="ical-url-pill">${escapeHtml(icalUrl)}</span></div>
+          <div class="cal-sync-details-body">${gcalBackendReady && gcal.conectado ? `<span class="ical-url-pill">${escapeHtml(icalUrl)}</span>` : '<span class="field-hint" style="margin:0;">Sin backend conectado: usa “Descargar .ics” para un archivo con tu disponibilidad. El enlace suscribible se activa al conectar Google Calendar en el servidor.</span>'}</div>
         </details>
       </div>
 
@@ -4686,13 +4981,19 @@
       gcalConnectForm.addEventListener('submit', async (e) => {
         e.preventDefault();
         try {
+          const calId = document.getElementById('gcal-calid').value || 'primary';
+          if (gcalBackendReady) {
+            // Integración real: el usuario autoriza en Google (consentimiento OAuth).
+            window.location.href = global.BioTourGoogleCalendar.getConnectUrl(emp.id, calId);
+            return;
+          }
           await Store.updateGoogleCalendarConfig(emp.id, {
             conectado: true,
             cuentaEmail: document.getElementById('gcal-email').value,
-            calendarId: document.getElementById('gcal-calid').value,
+            calendarId: calId,
             syncBidireccional: true
           });
-          showToast('Google Calendar conectado con sincronización bidireccional.');
+          showToast('Google Calendar conectado (modo simulado).');
           renderEmprendedorPanel();
         } catch (err) { showToast(err.message, true); }
       });
@@ -4701,8 +5002,20 @@
     if (gcalSyncBtn) {
       gcalSyncBtn.addEventListener('click', async () => {
         try {
-          await Store.syncGoogleCalendarNow(emp.id);
-          showToast('Google Calendar sincronizado correctamente.');
+          if (gcalBackendReady && gcal.conectado) {
+            // 1) Publica la disponibilidad (solo fechas) para el feed iCal.
+            const icalEvents = global.BioTourGoogleCalendar.buildIcalEvents(reservasEmp, disp);
+            await global.BioTourGoogleCalendar.publishIcal(emp.id, icalEvents);
+            // 2) Empuja a Google los eventos de reservas confirmadas futuras.
+            const futuras = reservasEmp.filter((r) => (r.estado === 'Reservado' || r.estado === 'Completada') && (r.fechaFin || r.fechaInicio) >= todayIso);
+            for (const r of futuras) {
+              try { await global.BioTourGoogleCalendar.pushEvent(emp.id, global.BioTourGoogleCalendar.reservaToEvent(r), r.id); } catch (_) { /* best-effort */ }
+            }
+            showToast(`Sincronizado: ${futuras.length} evento(s) en Google y feed iCal actualizado.`);
+          } else {
+            await Store.syncGoogleCalendarNow(emp.id);
+            showToast('Google Calendar sincronizado (modo simulado).');
+          }
           renderEmprendedorPanel();
         } catch (err) { showToast(err.message, true); }
       });
@@ -4710,15 +5023,33 @@
     const gcalDiscBtn = document.getElementById('btn-gcal-disconnect');
     if (gcalDiscBtn) {
       gcalDiscBtn.addEventListener('click', async () => {
-        await Store.updateGoogleCalendarConfig(emp.id, { conectado: false, cuentaEmail: gcal.cuentaEmail, calendarId: gcal.calendarId });
-        showToast('Google Calendar desconectado.');
-        renderEmprendedorPanel();
+        try {
+          if (gcalBackendReady) {
+            await global.BioTourGoogleCalendar.disconnect(emp.id);
+          } else {
+            await Store.updateGoogleCalendarConfig(emp.id, { conectado: false, cuentaEmail: gcal.cuentaEmail, calendarId: gcal.calendarId });
+          }
+          showToast('Google Calendar desconectado.');
+          renderEmprendedorPanel();
+        } catch (err) { showToast(err.message, true); }
       });
     }
     const goSubBtn = document.getElementById('btn-cal-go-sub');
     if (goSubBtn) goSubBtn.addEventListener('click', () => { appState.empTab = 'suscripcion'; renderEmprendedorPanel(); });
     const copyIcalBtn = document.getElementById('btn-copy-ical-feed');
-    if (copyIcalBtn) copyIcalBtn.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); copyToClipboard(copyIcalBtn.getAttribute('data-ical-url'), 'Enlace iCal copiado.'); });
+    if (copyIcalBtn) copyIcalBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (gcalBackendReady && gcal.conectado) {
+        // Feed real suscribible (Booking/Airbnb leen esta URL).
+        copyToClipboard(copyIcalBtn.getAttribute('data-ical-url'), 'Enlace iCal copiado.');
+      } else {
+        // Sin backend: descarga un .ics real generado en el navegador.
+        const icalEvents = global.BioTourGoogleCalendar.buildIcalEvents(reservasEmp, disp);
+        global.BioTourGoogleCalendar.downloadIcs(icalEvents, emp.id);
+        showToast('Archivo .ics descargado con tu disponibilidad.');
+      }
+    });
     const todayBtn = document.getElementById('cal-today');
     if (todayBtn) todayBtn.addEventListener('click', () => { const now = new Date(); appState.calYear = now.getFullYear(); appState.calMonth = now.getMonth(); appState.calSelectedDate = todayIso; renderEmprendedorPanel(); });
     container.querySelectorAll('[data-cal-view]').forEach((b) => b.addEventListener('click', () => { appState.calViewMode = b.getAttribute('data-cal-view'); renderEmprendedorPanel(); }));
@@ -4825,8 +5156,16 @@
     container.querySelectorAll('[data-day-close]').forEach((b) => b.addEventListener('click', async () => { try { await Store.blockFullDay(ficha.id, b.getAttribute('data-day-close'), 'Día cerrado completo', b.getAttribute('data-slot-unit-id') || null); showToast('Día cerrado.'); await renderEmprendedorPanel(); } catch (err) { showToast(err.message, true); } }));
     container.querySelectorAll('[data-day-reopen]').forEach((b) => b.addEventListener('click', async () => { try { await Store.reopenFullDay(ficha.id, b.getAttribute('data-day-reopen'), b.getAttribute('data-slot-unit-id') || null); showToast('Día reabierto.'); await renderEmprendedorPanel(); } catch (err) { showToast(err.message, true); } }));
     container.querySelectorAll('[data-cal-view-v1]').forEach((b) => b.addEventListener('click', () => { const r = reservasEmp.find((x) => x.id === b.getAttribute('data-cal-view-v1')); if (r && r.voucher1) openFilePreview(`Voucher 1 — ${r.codigo}`, r.voucher1); }));
-    container.querySelectorAll('[data-cal-approve]').forEach((b) => b.addEventListener('click', async () => { try { await Store.approveVoucher1(b.getAttribute('data-cal-approve'), b.getAttribute('data-cal-amount')); showToast('Voucher 1 aprobado -> Reservado.'); await renderEmprendedorPanel(); } catch (err) { showToast(err.message, true); } }));
-    container.querySelectorAll('[data-cal-reject]').forEach((b) => b.addEventListener('click', async () => { try { await Store.rejectReserva(b.getAttribute('data-cal-reject'), 'Liberada desde agenda'); showToast('Fecha liberada.'); await renderEmprendedorPanel(); } catch (err) { showToast(err.message, true); } }));
+    container.querySelectorAll('[data-cal-approve]').forEach((b) => b.addEventListener('click', async () => { try { const updated = await Store.approveVoucher1(b.getAttribute('data-cal-approve'), b.getAttribute('data-cal-amount')); showToast('Voucher 1 aprobado -> Reservado.'); pushReservaToGoogle(emp.id, updated); await renderEmprendedorPanel(); } catch (err) { showToast(err.message, true); } }));
+    container.querySelectorAll('[data-cal-reject]').forEach((b) => b.addEventListener('click', async () => {
+      const motivo = await showRejectReservaDialog({ clienteNombre: b.getAttribute('data-cal-name'), codigo: b.getAttribute('data-cal-code') });
+      if (motivo === null) return;
+      try {
+        await Store.rejectReserva(b.getAttribute('data-cal-reject'), motivo);
+        showToast('Reserva rechazada. Se avisó al viajero con el motivo.');
+        await renderEmprendedorPanel();
+      } catch (err) { showToast(err.message, true); }
+    }));
   }
 
   async function renderEmpReservasTab(container, emp) {
@@ -4904,13 +5243,16 @@
                           <input type="number" id="monto-${escapeHtml(r.id)}" value="${anticipo}" min="0" step="100">
                         </div>
                         <button type="button" class="btn btn-forest btn-sm" data-approve-res="${escapeHtml(r.id)}">✓ Aprobar Voucher 1</button>
-                        <button type="button" class="btn btn-danger btn-sm" data-reject-res="${escapeHtml(r.id)}">${r.porVencer24h ? 'Liberar fecha' : 'Rechazar'}</button>`
+                        <button type="button" class="btn btn-danger btn-sm" data-reject-res="${escapeHtml(r.id)}">Rechazar</button>`
                       : (r.estado === 'Reservado' || r.estado === 'Completada') && !r.voucher2Recibido && saldo > 0
                       ? `<button type="button" class="btn btn-primary btn-sm" data-confirm-v2="${escapeHtml(r.id)}">Confirmar Voucher 2 (50% al llegar)</button>`
                       : (r.estado === 'Reservado' && saldo === 0 && !r.voucher2Recibido)
                       ? `<button type="button" class="btn btn-primary btn-sm" data-confirm-v2="${escapeHtml(r.id)}">Marcar experiencia realizada</button>`
                       : ''
                   }
+                  ${r.estado === 'Reservado' ? `<button type="button" class="btn btn-danger btn-sm" data-provider-cancel="${escapeHtml(r.id)}">Cancelar (devolver 100%)</button>` : ''}
+                  ${r.estado === 'Cancelada' && r.refund && r.refund.estado === 'pendiente' ? `<button type="button" class="btn btn-primary btn-sm" data-refund-done="${escapeHtml(r.id)}">Registrar reembolso (${formatCLP(r.refund.monto)})</button>` : ''}
+                  ${r.estado === 'Cancelada' && r.refund ? `<span class="badge ${r.refund.estado === 'procesado' ? 'badge-ok' : r.refund.estado === 'pendiente' ? 'badge-warn' : 'badge-danger'}">${r.refund.estado === 'procesado' ? '✓ Reembolsado' : r.refund.estado === 'pendiente' ? `Reembolso ${r.refund.pct}% pendiente` : 'Sin devolución'}${r.canceladaPor === 'viajero' ? ' · canceló el viajero' : r.canceladaPor === 'prestador' ? ' · cancelaste tú' : ''}</span>` : ''}
                 </div>
               </article>
             `;
@@ -4926,8 +5268,9 @@
         const id = btn.getAttribute('data-approve-res');
         const mEl = document.getElementById('monto-' + id);
         try {
-          await Store.approveVoucher1(id, mEl ? mEl.value : 0);
+          const updated = await Store.approveVoucher1(id, mEl ? mEl.value : 0);
           showToast('Voucher 1 aprobado -> Reservado.');
+          pushReservaToGoogle(emp.id, updated);
           renderEmprendedorPanel();
         } catch (err) { showToast(err.message, true); }
       }));
@@ -4939,9 +5282,33 @@
         } catch (err) { showToast(err.message, true); }
       }));
       wrap.querySelectorAll('[data-reject-res]').forEach((btn) => btn.addEventListener('click', async () => {
+        const id = btn.getAttribute('data-reject-res');
+        const motivo = await showRejectReservaDialog(reservas.find((r) => r.id === id));
+        if (motivo === null) return;
         try {
-          await Store.rejectReserva(btn.getAttribute('data-reject-res'), 'Rechazada por emprendedor');
-          showToast('Reserva rechazada y fecha liberada.');
+          await Store.rejectReserva(id, motivo);
+          showToast('Reserva rechazada. Se avisó al viajero con el motivo.');
+          renderEmprendedorPanel();
+        } catch (err) { showToast(err.message, true); }
+      }));
+      wrap.querySelectorAll('[data-provider-cancel]').forEach((btn) => btn.addEventListener('click', async () => {
+        const id = btn.getAttribute('data-provider-cancel');
+        const res = reservas.find((r) => r.id === id);
+        const base = res ? Number(res.montoRealRecibido != null ? res.montoRealRecibido : res.montoAnticipo50 || 0) : 0;
+        if (!(await showConfirmDialog(`¿Cancelar esta reserva confirmada? El viajero tiene derecho a la devolución del 100% (${formatCLP(base)}), que deberás transferir en máximo 3 días hábiles.`, { okLabel: 'Sí, cancelar', danger: true }))) return;
+        try {
+          await Store.cancelReservaByProvider(id, 'Cancelación por el prestador');
+          showToast('Reserva cancelada. Devolución del 100% pendiente de transferir.');
+          renderEmprendedorPanel();
+        } catch (err) { showToast(err.message, true); }
+      }));
+      wrap.querySelectorAll('[data-refund-done]').forEach((btn) => btn.addEventListener('click', async () => {
+        const id = btn.getAttribute('data-refund-done');
+        const nota = await showPromptDialog('Registra el reembolso (referencia de la transferencia o comprobante):', 'Transferencia de reembolso realizada');
+        if (nota === null) return;
+        try {
+          await Store.markRefundProcessed(id, nota);
+          showToast('Reembolso registrado. Se notificó al viajero.');
           renderEmprendedorPanel();
         } catch (err) { showToast(err.message, true); }
       }));
@@ -5416,7 +5783,7 @@
 
   async function renderEmpConfiguracionTab(container, emp, ficha, _caps) {
     const fichaReviews = await Store.getReviews({ fichaId: ficha.id, onlyPublic: true });
-    const gRev = ficha.googleReviews || { conectado: false, placeUrl: '', promedio: 4.7, totalResenas: 0 };
+    const gRev = ficha.googleReviews || { conectado: false, placeUrl: '', promedio: null, totalResenas: 0 };
     const opMode = global.BioTourFormalizacion ? global.BioTourFormalizacion.getOperatingMode(emp) : { canUseBookings: true };
 
     container.innerHTML = `
@@ -5468,8 +5835,17 @@
           <p class="field-hint" style="margin-top:0;">La ubicación exacta de Google Maps solo se comparte con el viajero una vez confirmada su reserva.</p>
           <form id="form-emp-google-reviews" class="form-grid-3" style="align-items:end;">
             <div class="field"><label for="gr-url">URL de ficha en Google Maps</label><input type="url" id="gr-url" value="${escapeHtml(gRev.placeUrl || '')}" placeholder="https://maps.google.com/?q=..."></div>
-            <div class="field"><label for="gr-avg">Promedio Google (1,0 – 5,0)</label><input type="number" id="gr-avg" step="0.1" min="1" max="5" value="${gRev.promedio || 4.7}"></div>
-            <div class="field"><label for="gr-total">Total reseñas en Google</label><input type="number" id="gr-total" min="0" value="${gRev.totalResenas || 0}"></div>
+            <div class="field" style="grid-column: span 2;">
+              <span class="field-label" style="display:block; font-weight:700; font-size:0.88rem; margin-bottom:4px;">Calificación en Google</span>
+              ${
+                gRev.pendienteVerificacion
+                  ? '<span class="badge badge-warn">Pendiente de verificación por BioTour</span>'
+                  : gRev.promedio != null
+                    ? `<strong>★ ${Number(gRev.promedio).toFixed(1).replace('.', ',')} / 5,0</strong> <span class="field-hint">· ${Number(gRev.totalResenas || 0)} reseñas · verificada por BioTour</span>`
+                    : '<span class="field-hint">Aún sin calificación verificada.</span>'
+              }
+              <p class="field-hint" style="margin:4px 0 0;">BioTour verifica la nota desde tu ficha de Google; no se puede editar a mano. Si cambias el enlace, la nota se oculta hasta volver a verificarse.</p>
+            </div>
             <div style="grid-column: 1 / -1; display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
               <label style="display:inline-flex; align-items:center; gap:8px; font-weight:600; font-size:0.9rem;">
                 <input type="checkbox" id="gr-conectado" ${gRev.conectado ? 'checked' : ''}> Mostrar calificación de Google al final de mi ficha pública
@@ -5548,9 +5924,7 @@
         try {
           await Store.updateGoogleReviews(ficha.id, {
             conectado: document.getElementById('gr-conectado').checked,
-            placeUrl: document.getElementById('gr-url').value,
-            promedio: document.getElementById('gr-avg').value,
-            totalResenas: document.getElementById('gr-total').value
+            placeUrl: document.getElementById('gr-url').value
           });
           showToast('Vinculación con Google Reviews guardada.');
           renderEmprendedorPanel();
@@ -7358,6 +7732,7 @@
     stopActivePreviewVideo();
     stopCheckoutTimer();
     appState.activeRole = role;
+    document.body.setAttribute('data-active-view', role);
     document.querySelectorAll('.role-view').forEach((v) => {
       v.classList.toggle('active', v.id === 'view-' + role);
     });
@@ -7558,9 +7933,43 @@
       switchRole('cliente');
     });
 
-    document.querySelectorAll('.lang-btn').forEach((btn) => {
+    const langSwitcher = document.getElementById('lang-switcher');
+    const langToggle = document.getElementById('lang-toggle');
+    const langMenu = document.getElementById('lang-menu');
+    const langItems = () => Array.from(langMenu.querySelectorAll('.lang-btn'));
+    const setLangMenuOpen = (open, focusActive) => {
+      langMenu.hidden = !open;
+      langToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+      langSwitcher.classList.toggle('open', open);
+      if (open && focusActive) {
+        (langMenu.querySelector('.lang-btn.active') || langItems()[0]).focus();
+      }
+    };
+
+    langToggle.addEventListener('click', () => setLangMenuOpen(langMenu.hidden, false));
+    langToggle.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        setLangMenuOpen(true, true);
+      }
+    });
+    langMenu.addEventListener('keydown', (e) => {
+      const items = langItems();
+      const idx = items.indexOf(document.activeElement);
+      if (e.key === 'ArrowDown') { e.preventDefault(); items[(idx + 1) % items.length].focus(); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); items[(idx - 1 + items.length) % items.length].focus(); }
+      else if (e.key === 'Escape') { setLangMenuOpen(false); langToggle.focus(); }
+      else if (e.key === 'Tab') { setLangMenuOpen(false); }
+    });
+    document.addEventListener('click', (e) => {
+      if (!langMenu.hidden && !langSwitcher.contains(e.target)) setLangMenuOpen(false);
+    });
+
+    langItems().forEach((btn) => {
       btn.addEventListener('click', () => {
         appState.lang = btn.getAttribute('data-lang');
+        setLangMenuOpen(false);
+        langToggle.focus();
         applyLanguageTranslations();
         renderClientCatalog();
       });
@@ -7989,6 +8398,7 @@
     bindGlobalEvents();
     initSupabaseLiveBridge();
     await refreshNotificationBadge();
+    handleGcalReturn();
     if (appState.currentUser && appState.currentUser.rol === 'emprendedor') {
       if (appState.currentUser.emprendedorId) appState.empId = appState.currentUser.emprendedorId;
       await switchRole('emprendedor');

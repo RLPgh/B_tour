@@ -3725,34 +3725,6 @@ button.today-rail-row:hover {
   flex-wrap: wrap;
 }
 
-.lang-switcher {
-  display: inline-flex;
-  align-items: center;
-  background: rgba(252, 253, 222, 0.14);
-  border: 1px solid rgba(252, 253, 222, 0.28);
-  border-radius: 999px;
-  padding: 3px;
-  gap: 2px;
-}
-
-.lang-btn {
-  min-height: 34px;
-  min-width: 38px;
-  padding: 4px 10px;
-  border-radius: 999px;
-  border: none;
-  background: transparent;
-  color: var(--crema);
-  font-weight: 700;
-  font-size: 0.8rem;
-  cursor: pointer;
-}
-
-.lang-btn.active {
-  background: var(--naranjo);
-  color: #1c1300;
-}
-
 .header-auth-cluster {
   display: flex;
   align-items: center;
@@ -5148,45 +5120,220 @@ button.today-rail-row:hover {
   border-bottom-color: var(--naranjo);
 }
 
+/* Selector de idioma: menú desplegable con banderas */
 .lang-switcher {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  background: transparent !important;
-  border: none !important;
-  padding: 0 !important;
-  border-radius: 0 !important;
+  position: relative;
 }
 
-.lang-sep {
-  color: rgba(252, 253, 222, 0.35);
-  font-size: 0.85rem;
+.lang-flag {
+  display: block;
+  width: 22px;
+  height: 15px;
+  object-fit: cover;
+  border-radius: 2px;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.18);
+  flex-shrink: 0;
+}
+
+.lang-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 4px 10px;
+  background: transparent;
+  border: 1px solid rgba(252, 253, 222, 0.22);
+  border-radius: 6px;
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 0.84rem;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.lang-toggle:hover,
+.lang-switcher.open .lang-toggle {
+  border-color: var(--naranjo);
+  background: rgba(252, 253, 222, 0.08);
+}
+
+.lang-caret {
+  color: rgba(252, 253, 222, 0.75);
+  transition: transform 0.15s ease;
+}
+
+.lang-switcher.open .lang-caret {
+  transform: rotate(180deg);
+}
+
+.lang-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 1000;
+  min-width: 160px;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  background: #ffffff;
+  border-radius: 8px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.22);
+}
+
+.lang-menu[hidden] {
+  display: none;
 }
 
 .lang-btn {
-  background: transparent !important;
-  border: none !important;
-  border-radius: 4px !important;
-  min-width: 32px;
-  min-height: 36px;
-  padding: 4px 6px !important;
-  color: rgba(252, 253, 222, 0.72) !important;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 38px;
+  padding: 6px 10px;
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  color: #1f2a1a;
   font-weight: 600;
-  font-size: 0.84rem;
+  font-size: 0.88rem;
+  text-align: left;
   cursor: pointer;
 }
 
-.lang-btn:hover {
-  color: #ffffff !important;
+.lang-btn:hover,
+.lang-btn:focus-visible {
+  background: rgba(237, 131, 43, 0.12);
+  outline: none;
 }
 
 .lang-btn.active {
-  color: #ffffff !important;
   font-weight: 700;
-  text-decoration: underline;
-  text-underline-offset: 4px;
-  text-decoration-color: var(--naranjo);
-  text-decoration-thickness: 2px;
+  color: #1c1300;
+  box-shadow: inset 3px 0 0 var(--naranjo);
+}
+
+/* Menú de usuario (sesión iniciada): agrupa Mi Panel / Mis reservas / Cerrar sesión */
+.user-menu-wrap {
+  position: relative;
+}
+
+.user-menu-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  max-width: 260px;
+  padding: 5px 12px;
+  background: rgba(252, 253, 222, 0.16);
+  border: 1px solid rgba(252, 253, 222, 0.32);
+  border-radius: 999px;
+  color: var(--crema);
+  font-size: 0.86rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.user-menu-toggle:hover,
+.user-menu-wrap.open .user-menu-toggle {
+  border-color: var(--naranjo);
+  background: rgba(252, 253, 222, 0.22);
+}
+
+.user-menu-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.user-menu-role {
+  flex-shrink: 0;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--naranjo);
+  color: #1c1300;
+  font-size: 0.72rem;
+}
+
+.user-menu-wrap.open .lang-caret {
+  transform: rotate(180deg);
+}
+
+.user-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 1000;
+  min-width: 190px;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  background: #ffffff;
+  border-radius: 8px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.22);
+}
+
+.user-menu[hidden] {
+  display: none;
+}
+
+.user-menu-item {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 42px;
+  padding: 8px 12px;
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  color: #1f2a1a;
+  font-weight: 600;
+  font-size: 0.9rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.user-menu-item:hover,
+.user-menu-item:focus-visible {
+  background: rgba(237, 131, 43, 0.12);
+  outline: none;
+}
+
+.user-menu-item-danger {
+  color: #b42318;
+  border-top: 1px solid #eee;
+  border-radius: 0 0 6px 6px;
+  margin-top: 4px;
+}
+
+@media (max-width: 960px) {
+  /* En los paneles (PYME / Admin) los enlaces para viajeros ocupan espacio sin aportar */
+  body[data-active-view="emprendedor"] .header-nav,
+  body[data-active-view="admin"] .header-nav {
+    display: none;
+  }
+  body[data-active-view="emprendedor"] .header-inner,
+  body[data-active-view="admin"] .header-inner {
+    flex-wrap: nowrap;
+  }
+  .site-header {
+    padding: 8px 0;
+  }
+}
+
+@media (max-width: 480px) {
+  .user-menu-toggle {
+    max-width: 150px;
+    padding: 5px 10px;
+  }
+  .lang-toggle .lang-code {
+    display: none;
+  }
+  .lang-toggle {
+    padding: 4px 8px;
+    gap: 5px;
+  }
 }
 
 .btn-header-ghost {
