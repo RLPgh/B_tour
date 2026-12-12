@@ -882,13 +882,105 @@
 
   function computeSubscriptionStatus(sub) {
     if (!sub) return 'Activa';
-    if (sub.estado === 'Pendiente de pago' || sub.estado === 'Rechazada') return sub.estado;
+    if (sub.estado === 'Finalizada' || sub.estado === 'Suspendida por pago' || sub.estado === 'Pendiente de pago' || sub.estado === 'Rechazada') return sub.estado;
     const today = isoDateOffset(0);
     if (!sub.fechaVencimiento) return sub.estado || 'Activa';
     const diff = daysBetween(today, sub.fechaVencimiento);
-    if (diff < 0) return 'Vencida';
+    if (diff < 0) {
+      const graciaDias = (REFUND_SLAS && REFUND_SLAS.graciaSuscripcionDias) || 5;
+      // Dentro del período de gracia tras el vencimiento (T&C §5.5)
+      if (-diff <= graciaDias) return 'En gracia';
+      return 'Vencida';
+    }
     if (diff <= 7) return 'Por vencer';
     return 'Activa';
+  }
+
+  // Detalle del ciclo de vida de la suscripción respecto al pago (T&C §5.5/§5.6).
+  function getSubscriptionLifecycle(sub) {
+    const graciaDias = (REFUND_SLAS && REFUND_SLAS.graciaSuscripcionDias) || 5;
+    const status = computeSubscriptionStatus(sub);
+    const today = isoDateOffset(0);
+    let diasVencido = 0;
+    if (sub && sub.fechaVencimiento) {
+      const diff = daysBetween(today, sub.fechaVencimiento);
+      diasVencido = diff < 0 ? -diff : 0;
+    }
+    return {
+      status,
+      graciaDias,
+      diasVencido,
+      graciaRestante: status === 'En gracia' ? Math.max(0, graciaDias - diasVencido) : 0,
+      // Requiere suspensión cuando se venció la gracia y aún no está suspendida/pendiente
+      requiereSuspension: status === 'Vencida'
+    };
+  }
+
+  function unpublishFichasForEmp(state, empId, markRestore) {
+    (state.fichas || []).forEach((f) => {
+      if (f.emprendedorId === empId) {
+        if (markRestore && f.publicada !== false) f.publicadaAntesSuspPago = true;
+        f.publicada = false;
+      }
+    });
+  }
+
+  // Procesa el fin de período de las suscripciones cuya gracia venció (T&C §5.6 / §26):
+  // - Con renovación automática activa: suspende por falta de pago (reactivable al pagar).
+  // - Con renovación desactivada (baja voluntaria): finaliza la suscripción al término del período.
+  // Desactiva las publicaciones sin afectar reservas confirmadas. Idempotente.
+  function applyNonPaymentSuspensions(state) {
+    let changed = false;
+    (state.suscripciones || []).forEach((sub) => {
+      const lc = getSubscriptionLifecycle(sub);
+      if (!lc.requiereSuspension) return;
+      if (sub.estado === 'Suspendida por pago' || sub.estado === 'Finalizada') return;
+
+      if (sub.autoRenovacion === false) {
+        // Baja voluntaria / sin renovación → el período terminó, la suscripción finaliza.
+        sub.estado = 'Finalizada';
+        sub.fechaFinalizacion = new Date().toISOString();
+        unpublishFichasForEmp(state, sub.emprendedorId, false);
+        pushNotification(
+          state,
+          'suscripcion_finalizada',
+          'emprendedor',
+          'Suscripción finalizada',
+          `Tu suscripción terminó al cierre del período contratado (renovación automática desactivada). Tu publicación quedó inactiva; puedes volver a suscribirte cuando quieras. Las reservas confirmadas siguen vigentes.`
+        );
+        pushAudit(state, 'Sistema BioTour', 'Suscripción finalizada (sin renovación)', `Suscripción ${sub.id} finalizada al término del período.`);
+      } else {
+        // Renovación activa pero sin pago → suspensión por falta de pago (reactivable).
+        sub.estado = 'Suspendida por pago';
+        sub.fechaSuspensionPago = new Date().toISOString();
+        unpublishFichasForEmp(state, sub.emprendedorId, true);
+        pushNotification(
+          state,
+          'suspension_pago',
+          'emprendedor',
+          'Suscripción suspendida por falta de pago',
+          `Venció tu período y pasó el plazo de gracia de ${lc.graciaDias} días. Tu publicación quedó desactivada; regulariza el pago para reactivarla. Las reservas confirmadas siguen vigentes.`
+        );
+        pushAudit(state, 'Sistema BioTour', 'Suspensión por falta de pago', `Suscripción ${sub.id} suspendida tras ${lc.diasVencido} días de impago; publicaciones desactivadas.`);
+      }
+      changed = true;
+    });
+    return changed;
+  }
+
+  // Reembolso de suscripción (T&C §6 / §26): solo períodos futuros pagados y NO iniciados.
+  // El período en curso y los anteriores no se reembolsan. Modelo: periodosPrepagados (default 1 = en curso).
+  function computeSubscriptionRefund(state, sub) {
+    const plan = (state.planes || []).find((p) => p.id === (sub && sub.planId));
+    const precio = Number(plan && plan.precioMensual) || 0;
+    const prepagados = Math.max(1, Number(sub && sub.periodosPrepagados) || 1);
+    const periodosFuturos = Math.max(0, prepagados - 1); // el período en curso no se reembolsa
+    return {
+      periodosFuturos,
+      montoPorPeriodo: precio,
+      monto: periodosFuturos * precio,
+      diasHabiles: (REFUND_SLAS && REFUND_SLAS.devolucionSuscripcionDiasHabiles) || 5
+    };
   }
 
   function getEntrepreneurCapabilities(state, empId) {
@@ -5737,10 +5829,17 @@
 
     async getSubscriptions() {
       const state = loadState();
+      // Procesa suspensiones automáticas por impago (gracia vencida) antes de leer.
+      if (applyNonPaymentSuspensions(state)) saveState(state);
       return state.suscripciones.map((s) => ({
         ...s,
-        estadoCalculado: computeSubscriptionStatus(s)
+        estadoCalculado: computeSubscriptionStatus(s),
+        lifecycle: getSubscriptionLifecycle(s)
       }));
+    },
+
+    getSubscriptionLifecycle(sub) {
+      return getSubscriptionLifecycle(sub);
     },
 
     async submitSubscriptionVoucher(subId, planId, file) {
@@ -5778,10 +5877,29 @@
       const diasExtension = isAnual ? 365 : 30;
       const today = isoDateOffset(0);
       const baseDate = sub.fechaVencimiento && sub.fechaVencimiento > today ? sub.fechaVencimiento : today;
+      const veniaSuspendidaPorPago = sub.estado === 'Suspendida por pago';
+      const veniaFinalizada = sub.estado === 'Finalizada';
       sub.estado = 'Activa';
       sub.fechaInicio = today;
       sub.fechaVencimiento = isoDateOffset(diasExtension, baseDate);
       sub.motivoRechazo = '';
+      // Pagar reactiva la renovación automática y limpia la baja voluntaria previa.
+      sub.autoRenovacion = true;
+      delete sub.terminacionVoluntaria;
+      delete sub.fechaFinalizacion;
+      // Reactiva las publicaciones que la suspensión/finalización desactivó
+      // (salvo que el prestador esté suspendido por calidad).
+      if (veniaSuspendidaPorPago || veniaFinalizada) {
+        delete sub.fechaSuspensionPago;
+        const emp = (state.emprendedores || []).find((e) => e.id === sub.emprendedorId);
+        const bloqueadoPorCalidad = emp && emp.estadoPermanencia === 'suspendido';
+        (state.fichas || []).forEach((f) => {
+          if (f.emprendedorId === sub.emprendedorId && (f.publicadaAntesSuspPago || veniaFinalizada)) {
+            if (!bloqueadoPorCalidad) f.publicada = true;
+            delete f.publicadaAntesSuspPago;
+          }
+        });
+      }
       pushAudit(
         state,
         'Admin BioTour (Catalina Carrasco)',
@@ -5800,6 +5918,66 @@
       sub.motivoRechazo = (motivo || '').trim() || 'Comprobante ilegible o monto no coincide.';
       saveState(state);
       return sub;
+    },
+
+    // Reembolso aplicable al dar de baja (solo períodos futuros no iniciados; T&C §6/§26).
+    computeSubscriptionRefund(subId) {
+      const state = loadState();
+      const sub = state.suscripciones.find((s) => s.id === subId) || state.suscripciones.find((s) => s.emprendedorId === subId);
+      if (!sub) return { periodosFuturos: 0, montoPorPeriodo: 0, monto: 0, diasHabiles: (REFUND_SLAS && REFUND_SLAS.devolucionSuscripcionDiasHabiles) || 5 };
+      return computeSubscriptionRefund(state, sub);
+    },
+
+    // Activa/desactiva la renovación automática (T&C §5.4).
+    async setAutoRenewal(subId, enabled) {
+      const state = loadState();
+      const sub = state.suscripciones.find((s) => s.id === subId);
+      if (!sub) throw new Error('Suscripción no encontrada.');
+      sub.autoRenovacion = Boolean(enabled);
+      if (enabled) { delete sub.terminacionVoluntaria; }
+      pushAudit(
+        state,
+        'Emprendedor (Suscripción)',
+        enabled ? 'Renovación automática activada' : 'Renovación automática desactivada',
+        `Suscripción ${sub.id}.`
+      );
+      saveState(state);
+      return sub;
+    },
+
+    // Baja voluntaria (T&C §26): mantiene los beneficios hasta el fin del período,
+    // desactiva la renovación y reembolsa solo los períodos futuros pagados y no iniciados.
+    async cancelSubscriptionRenewal(subId, motivo = '') {
+      const state = loadState();
+      const sub = state.suscripciones.find((s) => s.id === subId);
+      if (!sub) throw new Error('Suscripción no encontrada.');
+      if (sub.estado === 'Finalizada') throw new Error('La suscripción ya está finalizada.');
+      sub.autoRenovacion = false;
+      sub.terminacionVoluntaria = {
+        fecha: new Date().toISOString(),
+        motivo: String(motivo || '').trim()
+      };
+      const refund = computeSubscriptionRefund(state, sub);
+      sub.reembolsoBaja = {
+        periodosFuturos: refund.periodosFuturos,
+        monto: refund.monto,
+        estado: refund.monto > 0 ? 'pendiente' : 'sin_devolucion'
+      };
+      pushNotification(
+        state,
+        'baja_suscripcion',
+        'admin',
+        `Baja voluntaria de suscripción`,
+        `Un prestador desactivó su renovación. Mantiene beneficios hasta ${sub.fechaVencimiento}.${refund.monto > 0 ? ` Reembolso de ${refund.periodosFuturos} período(s) futuro(s): $${refund.monto.toLocaleString('es-CL')} en máx. ${refund.diasHabiles} días hábiles.` : ' Sin períodos futuros por reembolsar.'}`
+      );
+      pushAudit(
+        state,
+        'Emprendedor (Suscripción)',
+        'Baja voluntaria (renovación desactivada)',
+        `Suscripción ${sub.id} · Beneficios hasta ${sub.fechaVencimiento} · Reembolso futuros: $${refund.monto.toLocaleString('es-CL')}.`
+      );
+      saveState(state);
+      return { sub, refund };
     },
 
     async getContentDeliverables(empId = null) {

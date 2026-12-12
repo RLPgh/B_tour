@@ -6052,6 +6052,13 @@
     ]);
     const banco = bioConfig.banco;
     const sub = subs.find((s) => s.emprendedorId === emp.id);
+    const subStatus = sub ? sub.estadoCalculado : caps.estadoSub;
+    const subLc = sub ? sub.lifecycle : null;
+    const subBadgeClass = subStatus === 'Activa'
+      ? 'badge-ok'
+      : (subStatus === 'Suspendida por pago' || subStatus === 'Vencida' || subStatus === 'Rechazada')
+      ? 'badge-danger'
+      : 'badge-warn';
     const currentPlan = caps.plan;
     const ctr = ctrList[0] || { vistasFicha: 0, clicsUnidad: 0, reservasConfirmadas: 0, ctrClicReserva: 0 };
     const fichaEmp = fichasAll.find((f) => f.emprendedorId === emp.id) || fichasAll[0];
@@ -6202,9 +6209,27 @@
             <h3 style="margin-bottom:4px;">Mi Plan Actual: ${escapeHtml(currentPlan.nombre)} (${currentPlan.esCotizable ? (currentPlan.precioTexto || 'Conversemos') : formatCLP(currentPlan.precioMensual) + ' MENSUAL'})</h3>
             <p class="field-hint" style="margin:0;">${escapeHtml(currentPlan.tagline || currentPlan.beneficios)}</p>
           </div>
-          <span class="badge ${caps.estadoSub === 'Activa' ? 'badge-ok' : 'badge-warn'}">${escapeHtml(caps.estadoSub)}</span>
+          <span class="badge ${subBadgeClass}">${escapeHtml(subStatus)}</span>
         </div>
         <p style="margin:10px 0 6px;"><strong>Vence:</strong> ${formatDateLabel(sub.fechaVencimiento)} · <strong>0% comisión por reserva</strong> (recibes el 100% de tus reservas).</p>
+        ${
+          subStatus === 'En gracia'
+            ? `<div class="notice notice-warn" style="margin-bottom:14px;"><strong>⏳ Período de gracia:</strong> tu suscripción venció. Te quedan <strong>${subLc ? subLc.graciaRestante : Store.REFUND_SLAS.graciaSuscripcionDias} día(s)</strong> para regularizar el pago antes de que tu publicación se suspenda. Envía tu comprobante abajo.</div>`
+            : subStatus === 'Suspendida por pago'
+            ? `<div class="notice" style="margin-bottom:14px; border-color:var(--peligro); background:#fff8f8;"><strong>⛔ Suspendida por falta de pago:</strong> tu publicación está desactivada y no recibe nuevas reservas. Regulariza el pago (envía tu comprobante abajo) para reactivarla. Tus reservas confirmadas siguen vigentes.</div>`
+            : ''
+        }
+        ${
+          subStatus === 'Finalizada'
+            ? `<div class="notice" style="margin-bottom:12px; border-color:var(--peligro); background:#fff8f8;"><strong>Suscripción finalizada:</strong> diste de baja tu plan y el período terminó, así que tu publicación está inactiva. Envía un comprobante abajo para volver a suscribirte.</div>`
+            : `<div class="sub-renew-box" style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:12px; padding:10px 12px; border:1px solid #e0e0e0; border-radius:10px;">
+                <label style="display:flex; gap:8px; align-items:center; margin:0; font-size:0.9rem;">
+                  <input type="checkbox" id="sub-autorenew" ${sub.autoRenovacion === false ? '' : 'checked'}>
+                  <span><strong>Renovación automática</strong> ${sub.autoRenovacion === false ? '· desactivada: mantienes tus beneficios hasta <strong>' + formatDateLabel(sub.fechaVencimiento) + '</strong>' : '· tu plan continúa mes a mes (sin cobros bancarios automáticos)'}</span>
+                </label>
+                <button type="button" class="btn btn-outline btn-sm" id="btn-sub-baja">Dar de baja mi suscripción</button>
+              </div>`
+        }
         <div class="notice notice-info" style="margin-bottom:14px; font-size:0.84rem;">
           <strong>Condiciones de suscripción (T&amp;C Prestadores v1.0):</strong> Valores referenciales sujetos a costos fijos de la plataforma. Vigencia mensual con período de gracia de <strong>${Store.REFUND_SLAS.graciaSuscripcionDias} días corridos</strong> tras vencimiento; sin cobros bancarios automáticos no autorizados. Devolución 100% solo de períodos futuros pagados y no iniciados en máx. <strong>${Store.REFUND_SLAS.devolucionSuscripcionDiasHabiles} días hábiles</strong>.
         </div>
@@ -6280,6 +6305,33 @@
         renderEmprendedorPanel();
       } catch (err) { showToast(err.message, true); }
     });
+
+    const autoRenewChk = document.getElementById('sub-autorenew');
+    if (autoRenewChk) {
+      autoRenewChk.addEventListener('change', async () => {
+        try {
+          await Store.setAutoRenewal(sub.id, autoRenewChk.checked);
+          showToast(autoRenewChk.checked ? 'Renovación automática activada.' : 'Renovación automática desactivada.');
+          renderEmprendedorPanel();
+        } catch (err) { showToast(err.message, true); }
+      });
+    }
+    const bajaBtn = document.getElementById('btn-sub-baja');
+    if (bajaBtn) {
+      bajaBtn.addEventListener('click', async () => {
+        const refund = Store.computeSubscriptionRefund(sub.id);
+        const msg = refund.monto > 0
+          ? `¿Dar de baja tu suscripción? Mantienes los beneficios hasta ${formatDateLabel(sub.fechaVencimiento)}. Se te reembolsarán ${refund.periodosFuturos} período(s) futuro(s) pagado(s): ${formatCLP(refund.monto)} (máx. ${refund.diasHabiles} días hábiles). El período en curso no se reembolsa.`
+          : `¿Dar de baja tu suscripción? Mantienes los beneficios hasta ${formatDateLabel(sub.fechaVencimiento)}; al terminar ese período tu publicación quedará inactiva. No hay períodos futuros por reembolsar.`;
+        if (!(await showConfirmDialog(msg, { okLabel: 'Dar de baja', danger: true }))) return;
+        try {
+          await Store.cancelSubscriptionRenewal(sub.id, 'Baja voluntaria del prestador');
+          await refreshNotificationBadge();
+          showToast('Renovación desactivada. Mantienes los beneficios hasta el fin del período.');
+          renderEmprendedorPanel();
+        } catch (err) { showToast(err.message, true); }
+      });
+    }
   }
 
   /* ========================================================================
@@ -6360,7 +6412,7 @@
     );
     const comunasActivas = activeComunasSet.size;
     const pendingSubVouchers = subs.filter((s) => s.estadoCalculado === 'Pendiente de pago').length;
-    const expiringOrExpiredSubs = subs.filter((s) => s.estadoCalculado === 'Por vencer' || s.estadoCalculado === 'Vencida').length;
+    const expiringOrExpiredSubs = subs.filter((s) => ['Por vencer', 'Vencida', 'En gracia', 'Suspendida por pago'].includes(s.estadoCalculado)).length;
     const directLeads = state.contactosDirectos || [];
     const newDirectLeads = directLeads.filter((d) => d.estado === 'Registrado').length;
     const planesPendingCount = pendingSubVouchers + expiringOrExpiredSubs;
@@ -7134,7 +7186,7 @@
                       <strong>${escapeHtml(emp ? emp.nombreComercial : s.emprendedorId)}</strong>
                       <div class="field-hint">Plan: <strong>${escapeHtml(plan ? plan.nombre : s.planId)}</strong> · Vence: ${formatDateLabel(s.fechaVencimiento)}</div>
                     </div>
-                    <span class="badge ${est === 'Activa' ? 'badge-ok' : 'badge-warn'}">${escapeHtml(est)}</span>
+                    <span class="badge ${est === 'Activa' ? 'badge-ok' : (est === 'Suspendida por pago' || est === 'Vencida' || est === 'Rechazada') ? 'badge-danger' : 'badge-warn'}">${escapeHtml(est)}</span>
                   </div>
                   <div class="item-actions">
                     ${s.voucher ? `<button type="button" class="btn btn-outline btn-xs" data-view-sub-v="${escapeHtml(s.id)}">Ver comprobante</button>` : ''}
