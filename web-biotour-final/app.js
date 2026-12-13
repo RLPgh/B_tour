@@ -7885,7 +7885,11 @@
         if (!ok) return;
         try {
           await Store.deleteCategoriaExperiencia(cat);
-          showToast('Categoría eliminada.');
+          showUndoToast(`Categoría "${cat}" eliminada.`, async () => {
+            await Store.addCategoriaExperiencia(cat);
+            showToast(`Categoría "${cat}" restaurada.`);
+            renderAdminPanel();
+          });
           renderAdminPanel();
         } catch (err) { showToast(err.message, true); }
       });
