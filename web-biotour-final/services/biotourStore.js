@@ -5738,6 +5738,140 @@
       return res;
     },
 
+    // El VIAJERO solicita reprogramar (alternativa a cancelar; T&C): propone una nueva fecha
+    // de inicio y el prestador la acepta o rechaza. No hay reembolso: solo se mueve la fecha.
+    async requestReschedule(reservaId, nuevaFechaInicio, motivo = '') {
+      const state = loadState();
+      const res = state.reservas.find((r) => r.id === reservaId);
+      if (!res) throw new Error('Reserva no encontrada.');
+      if (res.estado !== 'Pendiente' && res.estado !== 'Reservado') {
+        throw new Error('Solo puedes reprogramar una reserva pendiente o confirmada.');
+      }
+      if (!nuevaFechaInicio || !/^\d{4}-\d{2}-\d{2}$/.test(nuevaFechaInicio)) {
+        throw new Error('Indica una fecha válida (AAAA-MM-DD).');
+      }
+      const hoy = isoDateOffset(0);
+      if (nuevaFechaInicio < hoy) throw new Error('La nueva fecha no puede ser anterior a hoy.');
+      if (nuevaFechaInicio === res.fechaInicio) throw new Error('La nueva fecha es la misma que la actual.');
+      res.reprogramacion = {
+        estado: 'solicitada',
+        fechaActualInicio: res.fechaInicio,
+        fechaActualFin: res.fechaFin,
+        fechaPropuesta: nuevaFechaInicio,
+        motivo: String(motivo || '').trim(),
+        solicitadaEn: new Date().toISOString(),
+        resueltaEn: null,
+        motivoRechazo: ''
+      };
+      pushNotification(
+        state,
+        'reprogramacion_solicitada',
+        'emprendedor',
+        `Solicitud de reprogramación (${res.codigo})`,
+        `${res.clienteNombre} propone mover su reserva al ${nuevaFechaInicio}. Revísala y acéptala o recházala desde tus reservas.`
+      );
+      pushAudit(
+        state,
+        `Viajero (${res.clienteNombre})`,
+        'Reprogramación solicitada',
+        `${res.codigo} · ${res.fechaInicio} → ${nuevaFechaInicio}.`
+      );
+      saveState(state);
+      return res;
+    },
+
+    // El PRESTADOR acepta (mueve fechas + disponibilidad) o rechaza la reprogramación.
+    async resolveReschedule(reservaId, accept, motivoRechazo = '') {
+      const state = loadState();
+      const res = state.reservas.find((r) => r.id === reservaId);
+      if (!res) throw new Error('Reserva no encontrada.');
+      if (!res.reprogramacion || res.reprogramacion.estado !== 'solicitada') {
+        throw new Error('Esta reserva no tiene una reprogramación pendiente.');
+      }
+
+      if (!accept) {
+        res.reprogramacion.estado = 'rechazada';
+        res.reprogramacion.resueltaEn = new Date().toISOString();
+        res.reprogramacion.motivoRechazo = String(motivoRechazo || '').trim();
+        pushNotification(
+          state,
+          'reprogramacion_rechazada',
+          'cliente',
+          `Reprogramación no aceptada (${res.codigo})`,
+          `El prestador no pudo mover tu reserva al ${res.reprogramacion.fechaPropuesta}. Mantienes la fecha original (${res.fechaInicio}).${res.reprogramacion.motivoRechazo ? ' Motivo: ' + res.reprogramacion.motivoRechazo : ''}`
+        );
+        pushAudit(state, 'Emprendedor (PYME)', 'Reprogramación rechazada', `${res.codigo} · ${res.reprogramacion.motivoRechazo || 'Sin detalle'}.`);
+        saveState(state);
+        return res;
+      }
+
+      // Aceptar: recalcular fechas y disponibilidad respetando la estructura de la reserva.
+      const nuevaInicio = res.reprogramacion.fechaPropuesta;
+      const hasAloj = (res.items || []).some((i) => i.tipo === 'alojamiento') || res.modalidad === 'alojamiento';
+      const noches = Math.max(1, Number(res.noches) || 1);
+      const nuevaFin = hasAloj ? isoDateOffset(noches, nuevaInicio) : nuevaInicio;
+
+      const ficha = (state.fichas || []).find((f) => f.id === res.fichaId) || {};
+      const disp = state.disponibilidad[res.fichaId] || {};
+
+      // Liberamos primero la ocupación actual de ESTA reserva para no chocar consigo misma,
+      // guardando una copia por si hay que revertir ante un conflicto.
+      const ownKeys = Object.keys(disp).filter((k) => disp[k] && disp[k].reservaId === res.id);
+      const ownBackup = {};
+      ownKeys.forEach((k) => { ownBackup[k] = disp[k]; delete disp[k]; });
+
+      const nuevasEntradas = [];
+      let conflicto = null;
+      for (const it of (res.items || [])) {
+        const itSlot = it.tipo === 'experiencia' && it.bloqueHorario && it.bloqueHorario !== 'Día completo' ? it.bloqueHorario : null;
+        const itDias = it.tipo === 'alojamiento' ? datesBetween(nuevaInicio, nuevaFin) : [nuevaInicio];
+        const unitDef = (ficha.unidades || []).find((u) => u.id === it.unidadId);
+        const stockTotal = unitDef ? Math.max(1, Number(unitDef.stock) || 1) : 1;
+        for (const d of itDias) {
+          if (stockTotal <= 1 && isDateOrSlotBlocked(disp, d, itSlot, it.unidadId || null)) {
+            conflicto = d;
+            break;
+          }
+          const unitWhole = disp[makeAvailabilityKey(d, itSlot, it.unidadId || null)];
+          if (stockTotal > 1 && unitWhole && unitWhole.estado === 'manual') {
+            conflicto = d;
+            break;
+          }
+          nuevasEntradas.push({ key: makeAvailabilityKey(d, itSlot, it.unidadId || null), unitId: it.unidadId || null });
+        }
+        if (conflicto) break;
+      }
+
+      if (conflicto) {
+        // Revertir la liberación y abortar sin cambios.
+        Object.keys(ownBackup).forEach((k) => { disp[k] = ownBackup[k]; });
+        throw new Error(`La nueva fecha (${conflicto}) no está disponible: hay un bloqueo u otra reserva. Pide al viajero otra fecha o recházala.`);
+      }
+
+      const estadoDisp = res.estado === 'Reservado' ? 'ocupado' : 'pendiente';
+      nuevasEntradas.forEach((ne) => {
+        disp[ne.key] = { estado: estadoDisp, reservaId: res.id, unitId: ne.unitId };
+      });
+      state.disponibilidad[res.fichaId] = disp;
+
+      const anteriorInicio = res.fechaInicio;
+      res.fechaInicio = nuevaInicio;
+      res.fechaFin = nuevaFin;
+      res.reprogramacion.estado = 'aceptada';
+      res.reprogramacion.resueltaEn = new Date().toISOString();
+
+      pushNotification(
+        state,
+        'reprogramacion_aceptada',
+        'cliente',
+        `Reprogramación confirmada (${res.codigo})`,
+        `Tu reserva se movió al ${nuevaInicio}${hasAloj && nuevaFin !== nuevaInicio ? ' – ' + nuevaFin : ''}. ¡Te esperamos!`
+      );
+      pushAudit(state, 'Emprendedor (PYME)', 'Reprogramación aceptada', `${res.codigo} · ${anteriorInicio} → ${nuevaInicio}.`);
+      saveState(state);
+      return res;
+    },
+
     async completeTodaysCheckouts(empId) {
       const state = loadState();
       const todayIso = isoDateOffset(0);
@@ -5978,6 +6112,34 @@
       );
       saveState(state);
       return { sub, refund };
+    },
+
+    // Admin/BioTour registra que ejecutó el reembolso de la baja de suscripción (T&C §6/§26).
+    async markSubscriptionRefundProcessed(subId, nota = '') {
+      const state = loadState();
+      const sub = state.suscripciones.find((s) => s.id === subId);
+      if (!sub) throw new Error('Suscripción no encontrada.');
+      if (!sub.reembolsoBaja || sub.reembolsoBaja.estado !== 'pendiente') {
+        throw new Error('Esta suscripción no tiene un reembolso de baja pendiente.');
+      }
+      sub.reembolsoBaja.estado = 'procesado';
+      sub.reembolsoBaja.procesadoEn = new Date().toISOString();
+      sub.reembolsoBaja.comprobante = String(nota || 'Transferencia de reembolso realizada').trim();
+      pushNotification(
+        state,
+        'reembolso_suscripcion',
+        'emprendedor',
+        'Reembolso de suscripción realizado',
+        `BioTour transfirió la devolución de los períodos futuros no iniciados ($${Number(sub.reembolsoBaja.monto).toLocaleString('es-CL')}).`
+      );
+      pushAudit(
+        state,
+        'Admin BioTour (Catalina Carrasco)',
+        'Reembolso de suscripción ejecutado',
+        `Suscripción ${sub.id} · $${Number(sub.reembolsoBaja.monto).toLocaleString('es-CL')} · ${sub.reembolsoBaja.comprobante}.`
+      );
+      saveState(state);
+      return sub;
     },
 
     async getContentDeliverables(empId = null) {

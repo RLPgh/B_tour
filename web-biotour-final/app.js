@@ -442,6 +442,45 @@
     });
   }
 
+  // Solicitud de reprogramación por el viajero: elige nueva fecha (y motivo opcional).
+  // Devuelve Promise<{fecha, motivo}|null> (null si cancela).
+  function showRescheduleDialog(reserva) {
+    return new Promise((resolve) => {
+      const hoy = new Date().toISOString().slice(0, 10);
+      const actual = (reserva && reserva.fechaInicio) || hoy;
+      const backdrop = document.createElement('div');
+      backdrop.className = 'modal-backdrop open';
+      backdrop.style.cssText = 'position:fixed; inset:0; display:flex; align-items:center; justify-content:center; background:rgba(0,0,0,.45); z-index:9999; padding:16px;';
+      backdrop.innerHTML = `
+        <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="resch-dlg-title" style="max-width:460px; width:100%; background:#fff; border-radius:14px; padding:20px;">
+          <h3 id="resch-dlg-title" style="margin:0 0 6px; font-size:1.1rem;">Solicitar reprogramación</h3>
+          <p class="field-hint" style="margin:0 0 14px; line-height:1.5;">Propón una nueva fecha de inicio. El prestador debe aceptarla; mientras tanto, tu reserva mantiene la fecha actual (${formatDateLabel(actual)}). No implica cancelación ni reembolso.</p>
+          <div class="field"><label for="resch-fecha">Nueva fecha de inicio *</label><input type="date" id="resch-fecha" min="${hoy}" value="${actual > hoy ? actual : hoy}" style="width:100%;"></div>
+          <div class="field"><label for="resch-motivo">Motivo (opcional)</label><textarea id="resch-motivo" rows="2" placeholder="Cuéntale al prestador por qué necesitas mover la fecha" style="width:100%;"></textarea></div>
+          <div class="resch-error" role="alert" style="display:none; color:#b42318; font-size:0.85rem; margin-bottom:8px;"></div>
+          <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:8px;">
+            <button type="button" class="btn btn-outline btn-sm" data-resch-cancel>Volver</button>
+            <button type="button" class="btn btn-forest btn-sm" data-resch-ok>Enviar solicitud</button>
+          </div>
+        </div>`;
+      const fechaEl = backdrop.querySelector('#resch-fecha');
+      const motivoEl = backdrop.querySelector('#resch-motivo');
+      const errEl = backdrop.querySelector('.resch-error');
+      const done = (val) => { backdrop.remove(); resolve(val); };
+      backdrop.querySelector('[data-resch-ok]').addEventListener('click', () => {
+        const fecha = fechaEl.value;
+        if (!fecha) { errEl.textContent = 'Elige una nueva fecha.'; errEl.style.display = 'block'; return; }
+        if (fecha < hoy) { errEl.textContent = 'La fecha no puede ser anterior a hoy.'; errEl.style.display = 'block'; return; }
+        if (fecha === (reserva && reserva.fechaInicio)) { errEl.textContent = 'Esa es la misma fecha actual; elige otra.'; errEl.style.display = 'block'; return; }
+        done({ fecha, motivo: motivoEl.value });
+      });
+      backdrop.querySelector('[data-resch-cancel]').addEventListener('click', () => done(null));
+      backdrop.addEventListener('click', (e) => { if (e.target === backdrop) done(null); });
+      document.body.appendChild(backdrop);
+      setTimeout(() => fechaEl.focus(), 50);
+    });
+  }
+
   // Rechazo de una reserva pendiente: exige confirmar y elegir un motivo, que se informa al viajero.
   // Devuelve Promise<string|null> con el motivo (null si se cancela).
   const MOTIVOS_RECHAZO = [
@@ -1654,12 +1693,23 @@
                   const refundPrev = esCancelable ? Store.computeRefund(r) : null;
                   const polInfo = (Store.POLITICAS_CANCELACION || []).find((p) => p.key === r.politicaCancelacion);
                   const polLabel = polInfo ? polInfo.nombreCorto : (r.politicaCancelacion || 'Flexible');
+                  const reprogSolicitada = r.reprogramacion && r.reprogramacion.estado === 'solicitada';
                   const cancelBlock = esCancelable
                     ? `<div class="cancel-res-box" style="margin-top:8px; border-top:1px dashed #e0e0e0; padding-top:8px;">
                         <div class="field-hint" style="margin:0 0 6px;">
                           Política <strong>${escapeHtml(polLabel)}</strong>. Si cancelas ahora: <strong>${refundPrev.pct}% de devolución</strong> (${formatCLP(refundPrev.montoDevolucion)} sobre el anticipo pagado) · <em>${escapeHtml(refundPrev.tramoLabel)}</em>.
                         </div>
-                        <button type="button" class="btn btn-outline btn-sm" data-cancel-res="${escapeHtml(r.id)}" data-cancel-pct="${refundPrev.pct}" data-cancel-monto="${refundPrev.montoDevolucion}">Cancelar reserva</button>
+                        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                          <button type="button" class="btn btn-outline btn-sm" data-cancel-res="${escapeHtml(r.id)}" data-cancel-pct="${refundPrev.pct}" data-cancel-monto="${refundPrev.montoDevolucion}">Cancelar reserva</button>
+                          ${reprogSolicitada
+                            ? ''
+                            : `<button type="button" class="btn btn-outline btn-sm" data-reschedule-res="${escapeHtml(r.id)}" data-res-fecha="${escapeHtml(r.fechaInicio)}">Solicitar reprogramación</button>`}
+                        </div>
+                        ${reprogSolicitada
+                          ? `<div class="field-hint" style="margin:8px 0 0;">⏳ Reprogramación solicitada para el <strong>${formatDateLabel(r.reprogramacion.fechaPropuesta)}</strong> — esperando respuesta del prestador. Tu reserva mantiene la fecha actual hasta que la acepte.</div>`
+                          : r.reprogramacion && r.reprogramacion.estado === 'rechazada'
+                          ? `<div class="field-hint" style="margin:8px 0 0;">La última solicitud de reprogramación no fue aceptada${r.reprogramacion.motivoRechazo ? ` (motivo: ${escapeHtml(r.reprogramacion.motivoRechazo)})` : ''}. Puedes proponer otra fecha.</div>`
+                          : ''}
                       </div>`
                     : (r.estado === 'Cancelada'
                       ? `<div class="cancel-res-box" style="margin-top:8px; border-top:1px dashed #e0e0e0; padding-top:8px;">
@@ -1816,6 +1866,23 @@
           await Store.cancelReservaByTraveler(resId, 'Cancelación solicitada por el viajero');
           await refreshNotificationBadge();
           showToast(monto > 0 ? `Reserva cancelada. Devolución de ${pct}% en gestión.` : 'Reserva cancelada.');
+          await openMisReservasModal();
+        } catch (err) {
+          showToast(err.message, true);
+        }
+      });
+    });
+
+    body.querySelectorAll('[data-reschedule-res]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const resId = btn.getAttribute('data-reschedule-res');
+        const res = reservasAll.find((r) => r.id === resId);
+        const result = await showRescheduleDialog(res);
+        if (result === null) return;
+        try {
+          await Store.requestReschedule(resId, result.fecha, result.motivo);
+          await refreshNotificationBadge();
+          showToast('Solicitud de reprogramación enviada al prestador.');
           await openMisReservasModal();
         } catch (err) {
           showToast(err.message, true);
@@ -5231,14 +5298,29 @@
       const filtered = tabObj.list.filter((r) => !q || (r.clienteNombre || '').toLowerCase().includes(q) || (r.codigo || '').toLowerCase().includes(q));
 
       if (filtered.length === 0) {
-        wrap.innerHTML = `<div class="emp-empty-state">No hay reservas en esta bandeja.</div>`;
+        const emptyMsgs = {
+          pendientes: 'Sin vouchers por revisar. Cuando un viajero solicite una reserva y adjunte su comprobante, aparecerá aquí para que lo apruebes.',
+          proximas: 'No tienes reservas confirmadas próximas. Las reservas aprobadas con fecha futura se mostrarán aquí.',
+          en_curso: 'Nadie tiene llegada o salida hoy. Las estadías y experiencias de la jornada aparecen en esta bandeja.',
+          historial: 'Aún no hay reservas completadas o canceladas en tu historial.',
+          rechazadas: 'No has rechazado reservas. Las solicitudes que rechaces quedarán registradas aquí con su motivo.'
+        };
+        const base = emptyMsgs[tabObj.key] || 'No hay reservas en esta bandeja.';
+        wrap.innerHTML = q
+          ? `<div class="emp-empty-state">Sin coincidencias para «${escapeHtml(q)}» en esta bandeja.</div>`
+          : `<div class="emp-empty-state">${escapeHtml(base)}</div>`;
         return;
       }
 
-      wrap.innerHTML = `<div class="item-list">
+      const resultCountHtml = q
+        ? `<p class="field-hint" style="margin:0 0 10px;">${filtered.length} resultado(s) para «${escapeHtml(q)}».</p>`
+        : '';
+
+      wrap.innerHTML = `${resultCountHtml}<div class="item-list">
         ${filtered
           .map((r) => {
             const anticipo = r.montoAnticipo50 != null ? r.montoAnticipo50 : Math.round(r.totalTransferir * 0.5);
+            const waDigits = String(r.clienteTelefono || '').replace(/\D/g, '');
             const saldo = r.saldoPendiente50 != null ? r.saldoPendiente50 : Math.max(0, r.totalTransferir - anticipo);
             return `
               <article class="res-card ${r.porVencer24h ? 'item-card-alert' : ''}">
@@ -5266,8 +5348,15 @@
                   }</span>
                 </div>
 
+                ${r.reprogramacion && r.reprogramacion.estado === 'solicitada'
+                  ? `<div class="notice" style="margin:8px 0; background:var(--crema-suave); border:1px solid var(--borde); border-radius:10px; padding:10px 12px;">
+                      <strong>Solicitud de reprogramación</strong> — ${escapeHtml(r.clienteNombre)} propone mover del <strong>${formatDateLabel(r.reprogramacion.fechaActualInicio || r.fechaInicio)}</strong> al <strong>${formatDateLabel(r.reprogramacion.fechaPropuesta)}</strong>.${r.reprogramacion.motivo ? ` Motivo: ${escapeHtml(r.reprogramacion.motivo)}` : ''}
+                    </div>`
+                  : ''}
+
                 <div class="res-actions">
                   <button type="button" class="btn btn-outline btn-sm" data-view-v1="${escapeHtml(r.id)}">Ver Voucher 1</button>
+                  ${waDigits ? `<a href="https://wa.me/${waDigits}?text=${encodeURIComponent('Hola ' + (r.clienteNombre || '') + ', te escribo por tu reserva ' + (r.codigo || '') + ' en BioTour.')}" target="_blank" rel="noopener noreferrer" class="btn btn-whatsapp btn-sm">Escribir al viajero</a>` : ''}
                   ${
                     r.estado === 'Pendiente'
                       ? `<div class="res-monto-field">
@@ -5282,6 +5371,10 @@
                       ? `<button type="button" class="btn btn-primary btn-sm" data-confirm-v2="${escapeHtml(r.id)}">Marcar experiencia realizada</button>`
                       : ''
                   }
+                  ${r.reprogramacion && r.reprogramacion.estado === 'solicitada'
+                    ? `<button type="button" class="btn btn-forest btn-sm" data-resch-accept="${escapeHtml(r.id)}">Aceptar cambio al ${formatDateLabel(r.reprogramacion.fechaPropuesta)}</button>
+                       <button type="button" class="btn btn-danger btn-sm" data-resch-reject="${escapeHtml(r.id)}">Rechazar cambio</button>`
+                    : ''}
                   ${r.estado === 'Reservado' ? `<button type="button" class="btn btn-danger btn-sm" data-provider-cancel="${escapeHtml(r.id)}">Cancelar (devolver 100%)</button>` : ''}
                   ${r.estado === 'Cancelada' && r.refund && r.refund.estado === 'pendiente' ? `<button type="button" class="btn btn-primary btn-sm" data-refund-done="${escapeHtml(r.id)}">Registrar reembolso (${formatCLP(r.refund.monto)})</button>` : ''}
                   ${r.estado === 'Cancelada' && r.refund ? `<span class="badge ${r.refund.estado === 'procesado' ? 'badge-ok' : r.refund.estado === 'pendiente' ? 'badge-warn' : 'badge-danger'}">${r.refund.estado === 'procesado' ? '✓ Reembolsado' : r.refund.estado === 'pendiente' ? `Reembolso ${r.refund.pct}% pendiente` : 'Sin devolución'}${r.canceladaPor === 'viajero' ? ' · canceló el viajero' : r.canceladaPor === 'prestador' ? ' · cancelaste tú' : ''}</span>` : ''}
@@ -5341,6 +5434,28 @@
         try {
           await Store.markRefundProcessed(id, nota);
           showToast('Reembolso registrado. Se notificó al viajero.');
+          renderEmprendedorPanel();
+        } catch (err) { showToast(err.message, true); }
+      }));
+      wrap.querySelectorAll('[data-resch-accept]').forEach((btn) => btn.addEventListener('click', async () => {
+        const id = btn.getAttribute('data-resch-accept');
+        const res = reservas.find((r) => r.id === id);
+        const prop = res && res.reprogramacion ? res.reprogramacion.fechaPropuesta : '';
+        if (!(await showConfirmDialog(`¿Aceptar la reprogramación? La reserva se moverá al ${prop} y se liberará la fecha anterior. Se avisará al viajero.`, { okLabel: 'Sí, aceptar' }))) return;
+        try {
+          const updated = await Store.resolveReschedule(id, true);
+          showToast('Reprogramación aceptada. Fechas actualizadas.');
+          pushReservaToGoogle(emp.id, updated);
+          renderEmprendedorPanel();
+        } catch (err) { showToast(err.message, true); }
+      }));
+      wrap.querySelectorAll('[data-resch-reject]').forEach((btn) => btn.addEventListener('click', async () => {
+        const id = btn.getAttribute('data-resch-reject');
+        const motivo = await showPromptDialog('Motivo para el viajero (opcional):', 'No tengo disponibilidad en esa fecha');
+        if (motivo === null) return;
+        try {
+          await Store.resolveReschedule(id, false, motivo);
+          showToast('Reprogramación rechazada. Se avisó al viajero.');
           renderEmprendedorPanel();
         } catch (err) { showToast(err.message, true); }
       }));
@@ -5853,8 +5968,9 @@
                   ).join('')}
                 </select>
               </div>
-              <div class="field"><label for="f-baja">Tarifa base referencial (CLP)</label><input type="number" id="f-baja" value="${(ficha.modalidades || []).includes('alojamiento') ? ficha.tarifaBaja : (ficha.tarifaDiaPersona || ficha.tarifaBaja)}" min="1000" required></div>
+              <div class="field"><label for="f-baja">Tarifa base referencial (CLP) <span class="field-hint" style="font-weight:400;">(solo aplica a nuevas reservas)</span></label><input type="number" id="f-baja" value="${(ficha.modalidades || []).includes('alojamiento') ? ficha.tarifaBaja : (ficha.tarifaDiaPersona || ficha.tarifaBaja)}" min="1000" required></div>
             </div>
+            <p class="field-hint" style="margin:-6px 0 10px;">Cambiar la tarifa no altera las reservas ya realizadas: cada reserva conserva el precio con el que se confirmó (T&amp;C §5.7).</p>
             <div class="field"><label for="f-desc">Descripción pública del recinto</label><textarea id="f-desc">${escapeHtml(ficha.descripcion)}</textarea></div>
             <button type="submit" class="btn btn-forest btn-sm">Guardar configuración</button>
           </form>
@@ -7284,12 +7400,28 @@
                     </div>
                     <span class="badge ${est === 'Activa' ? 'badge-ok' : (est === 'Suspendida por pago' || est === 'Vencida' || est === 'Rechazada') ? 'badge-danger' : 'badge-warn'}">${escapeHtml(est)}</span>
                   </div>
+                  ${
+                    s.reembolsoBaja
+                      ? `<div class="field-hint" style="margin:6px 0 0;">Baja voluntaria · ${s.reembolsoBaja.periodosFuturos || 0} período(s) futuro(s) por reembolsar: <strong>${formatCLP(s.reembolsoBaja.monto || 0)}</strong> — ${
+                          s.reembolsoBaja.estado === 'procesado'
+                            ? '✓ Reembolsado' + (s.reembolsoBaja.comprobante ? ` (${escapeHtml(s.reembolsoBaja.comprobante)})` : '')
+                            : s.reembolsoBaja.estado === 'pendiente'
+                            ? '⏳ Pendiente de transferir'
+                            : 'Sin períodos futuros por reembolsar'
+                        }</div>`
+                      : ''
+                  }
                   <div class="item-actions">
                     ${s.voucher ? `<button type="button" class="btn btn-outline btn-xs" data-view-sub-v="${escapeHtml(s.id)}">Ver comprobante</button>` : ''}
                     ${
                       est === 'Pendiente de pago'
                         ? `<button type="button" class="btn btn-forest btn-xs" data-approve-sub="${escapeHtml(s.id)}">Aprobar</button>
                            <button type="button" class="btn btn-danger btn-xs" data-reject-sub="${escapeHtml(s.id)}">Rechazar</button>`
+                        : ''
+                    }
+                    ${
+                      s.reembolsoBaja && s.reembolsoBaja.estado === 'pendiente'
+                        ? `<button type="button" class="btn btn-primary btn-xs" data-sub-refund-done="${escapeHtml(s.id)}">Registrar reembolso (${formatCLP(s.reembolsoBaja.monto || 0)})</button>`
                         : ''
                     }
                   </div>
@@ -7357,6 +7489,16 @@
       await Store.rejectSubscription(btn.getAttribute('data-reject-sub'), 'Rechazada en revisión');
       showToast('Suscripción rechazada.');
       renderAdminPanel();
+    }));
+    container.querySelectorAll('[data-sub-refund-done]').forEach((btn) => btn.addEventListener('click', async () => {
+      const id = btn.getAttribute('data-sub-refund-done');
+      const nota = await showPromptDialog('Registra el reembolso de la baja (referencia de la transferencia):', 'Transferencia de reembolso realizada');
+      if (nota === null) return;
+      try {
+        await Store.markSubscriptionRefundProcessed(id, nota);
+        showToast('Reembolso de suscripción registrado. Se notificó al prestador.');
+        renderAdminPanel();
+      } catch (err) { showToast(err.message, true); }
     }));
   }
 
