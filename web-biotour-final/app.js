@@ -392,6 +392,138 @@
     }, 4400);
   }
 
+  function showUndoToast(message, undoFn) {
+    const container = document.getElementById('toast-container');
+    if (!container) return;
+    const el = document.createElement('div');
+    el.className = 'toast toast-undo';
+    const txt = document.createElement('span');
+    txt.textContent = message;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'toast-undo-btn';
+    btn.textContent = 'Deshacer';
+    let done = false;
+    btn.addEventListener('click', async () => {
+      if (done) return;
+      done = true;
+      el.remove();
+      try {
+        await undoFn();
+      } catch (err) {
+        showToast(err && err.message ? err.message : 'No se pudo deshacer.', true);
+      }
+    });
+    el.appendChild(txt);
+    el.appendChild(btn);
+    container.appendChild(el);
+    setTimeout(() => {
+      if (!done) el.remove();
+    }, 7000);
+  }
+
+  // Sanitización OWASP anti-CSV Formula Injection + formato Excel Chile (UTF-8 BOM + ';')
+  function sanitizeCsvCell(raw) {
+    let str = String(raw == null ? '' : raw).replace(/\r?\n|\t/g, ' ').trim();
+    if (/^[=+\-@]/.test(str)) str = "'" + str;
+    if (str.includes(';') || str.includes('"')) {
+      str = '"' + str.replace(/"/g, '""') + '"';
+    }
+    return str;
+  }
+
+  function exportSheetToCsv(filename, headers, rows) {
+    if (!Array.isArray(rows) || rows.length === 0) {
+      showToast('No hay registros para exportar con los filtros actuales.', true);
+      return;
+    }
+    const lines = [
+      headers.map(sanitizeCsvCell).join(';'),
+      ...rows.map((r) => r.map(sanitizeCsvCell).join(';'))
+    ];
+    const bom = '\uFEFF';
+    const blob = new Blob([bom + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+    showToast(`Archivo ${filename} exportado (${rows.length} filas).`);
+  }
+
+  function matchesPeriodFilter(dateIso, periodKey) {
+    if (!periodKey || periodKey === 'all') return true;
+    if (!dateIso) return true;
+    const tMs = Date.parse(dateIso);
+    if (Number.isNaN(tMs)) return true;
+    const days = periodKey === '30d' ? 30 : periodKey === '90d' ? 90 : 36500;
+    return Date.now() - tMs <= days * 86400000;
+  }
+
+  function renderSvgDonutChart(segments, centerValue, centerLabel) {
+    const total = segments.reduce((acc, s) => acc + (Number(s.value) || 0), 0);
+    const r = 42;
+    const c = 2 * Math.PI * r;
+    let offset = 0;
+    const arcs =
+      total === 0
+        ? `<circle cx="60" cy="60" r="${r}" fill="none" stroke="#e4e2d5" stroke-width="16"></circle>`
+        : segments
+            .filter((s) => s.value > 0)
+            .map((s) => {
+              const frac = s.value / total;
+              const dash = frac * c;
+              const arc = `<circle cx="60" cy="60" r="${r}" fill="none" stroke="${escapeHtml(s.color)}" stroke-width="16" stroke-dasharray="${dash.toFixed(2)} ${(c - dash).toFixed(2)}" stroke-dashoffset="${(-offset).toFixed(2)}" transform="rotate(-90 60 60)"></circle>`;
+              offset += dash;
+              return arc;
+            })
+            .join('');
+    return `
+      <div class="svg-donut-wrap">
+        <svg viewBox="0 0 120 120" width="112" height="112" role="img" aria-label="${escapeHtml(centerLabel)}">
+          ${arcs}
+          <text x="60" y="57" text-anchor="middle" font-size="18" font-weight="800" fill="#212c02">${escapeHtml(String(centerValue))}</text>
+          <text x="60" y="73" text-anchor="middle" font-size="9.5" font-weight="700" fill="#5b6346">${escapeHtml(centerLabel)}</text>
+        </svg>
+        <div class="svg-donut-legend">
+          ${segments
+            .map(
+              (s) => `<div class="svg-legend-item"><span class="svg-legend-dot" style="background:${escapeHtml(s.color)};"></span><span>${escapeHtml(s.label)}</span><strong>${s.value}</strong></div>`
+            )
+            .join('')}
+        </div>
+      </div>
+    `;
+  }
+
+  function renderSvgRevenueBars(items) {
+    const maxVal = Math.max(1, ...items.map((x) => Number(x.value) || 0));
+    const barW = 54;
+    const gap = 36;
+    const padX = 24;
+    const chartH = 110;
+    const width = padX * 2 + items.length * barW + Math.max(0, items.length - 1) * gap;
+    const bars = items
+      .map((item, idx) => {
+        const val = Number(item.value) || 0;
+        const h = Math.max(6, Math.round((val / maxVal) * (chartH - 22)));
+        const x = padX + idx * (barW + gap);
+        const y = chartH - h;
+        return `
+          <g>
+            <rect x="${x}" y="${y}" width="${barW}" height="${h}" rx="6" fill="${escapeHtml(item.color)}"></rect>
+            <text x="${x + barW / 2}" y="${y - 6}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#212c02">${escapeHtml(item.shortVal || formatCLP(val))}</text>
+            <text x="${x + barW / 2}" y="${chartH + 16}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#4f583c">${escapeHtml(item.label)}</text>
+          </g>
+        `;
+      })
+      .join('');
+    return `<svg viewBox="0 0 ${width} ${chartH + 26}" class="svg-bar-chart" role="img" aria-label="Ingresos propios BioTour">${bars}</svg>`;
+  }
+
   // Confirmación propia (no usa window.confirm, que algunos entornos bloquean).
   // Devuelve Promise<boolean>. opts: { okLabel, cancelLabel, danger }
   function showConfirmDialog(message, opts = {}) {
@@ -6396,19 +6528,23 @@
 
   function normalizeAdminRoute(tabName) {
     const aliasMap = {
-      moderacion: ['catalogo', 'moderacion'],
-      cobertura: ['catalogo', 'cobertura'],
-      movimientos: ['ventas', 'movimientos'],
-      derivaciones: ['ventas', 'derivaciones'],
-      afiliaciones: ['red', 'afiliaciones'],
-      resenas: ['red', 'resenas'],
-      cupones: ['red', 'cupones']
+      catalogo: ['calidad', 'moderacion'],
+      moderacion: ['calidad', 'moderacion'],
+      resenas: ['calidad', 'resenas'],
+      ventas: ['pymes', 'directorio'],
+      movimientos: ['pymes', 'directorio'],
+      afiliaciones: ['pymes', 'afiliaciones'],
+      planes: ['comercial', 'suscripciones'],
+      derivaciones: ['comercial', 'derivaciones'],
+      cupones: ['comercial', 'cupones'],
+      cobertura: ['reportes', 'cobertura'],
+      red: ['calidad', 'resenas']
     };
     if (aliasMap[tabName]) {
       const [mainTab, subTab] = aliasMap[tabName];
       appState.adminTab = mainTab;
       appState.adminSubTab[mainTab] = subTab;
-    } else if (['hoy', 'catalogo', 'ventas', 'planes', 'red'].includes(tabName)) {
+    } else if (['hoy', 'pymes', 'calidad', 'comercial', 'reportes', 'config'].includes(tabName)) {
       appState.adminTab = tabName;
     } else {
       appState.adminTab = 'hoy';
@@ -6446,10 +6582,9 @@
     normalizeAdminRoute(appState.adminTab);
     const counts = await computeAdminMetricsAndCounts();
     setBadgeCount('badge-admin-hoy', counts.totalHoy);
-    setBadgeCount('badge-admin-cat', counts.pendingMedia);
-    setBadgeCount('badge-admin-ven', counts.newDirectLeads);
-    setBadgeCount('badge-admin-pla', counts.planesPendingCount);
-    setBadgeCount('badge-admin-red', counts.redBadgeCount);
+    setBadgeCount('badge-admin-pymes', counts.pendingAfi);
+    setBadgeCount('badge-admin-calidad', counts.pendingMedia + counts.reviewAlertCount);
+    setBadgeCount('badge-admin-comercial', counts.planesPendingCount + counts.newDirectLeads);
 
     document.querySelectorAll('[data-admin-tab]').forEach((btn) => {
       btn.classList.toggle('active', btn.getAttribute('data-admin-tab') === appState.adminTab);
@@ -6458,64 +6593,72 @@
     const container = document.getElementById('admin-tab-content');
     if (appState.adminTab === 'hoy') {
       await renderAdminHoyTab(container, counts);
-    } else if (appState.adminTab === 'catalogo') {
+    } else if (appState.adminTab === 'pymes') {
       await renderAdminSubShell(
         container,
-        'catalogo',
+        'pymes',
         [
-          { key: 'moderacion', label: 'Moderación 24 h y Fichas', badge: counts.pendingMedia },
-          { key: 'cobertura', label: `Categorías (8), Cobertura (${counts.comunasActivas}/14) y Bitácora`, badge: 0 }
+          { key: 'directorio', label: 'Directorio e Impacto (Hoja de cálculo)', badge: 0 },
+          { key: 'afiliaciones', label: 'Solicitudes de Afiliación', badge: counts.pendingAfi }
+        ],
+        async (subWrap, sub) => {
+          if (sub === 'directorio') await renderAdminMovimientosTab(subWrap);
+          else await renderAdminAfiliacionesTab(subWrap);
+        }
+      );
+    } else if (appState.adminTab === 'calidad') {
+      await renderAdminSubShell(
+        container,
+        'calidad',
+        [
+          { key: 'moderacion', label: 'Moderación 24 h (Fotos/Videos)', badge: counts.pendingMedia },
+          { key: 'resenas', label: 'Reseñas, Permanencia y Lista Negra', badge: counts.reviewAlertCount }
         ],
         async (subWrap, sub) => {
           if (sub === 'moderacion') await renderAdminModeracionTab(subWrap);
-          else await renderAdminCoberturaBitacoraTab(subWrap);
+          else await renderAdminResenasTab(subWrap);
         }
       );
-    } else if (appState.adminTab === 'ventas') {
+    } else if (appState.adminTab === 'comercial') {
       await renderAdminSubShell(
         container,
-        'ventas',
+        'comercial',
         [
-          { key: 'movimientos', label: 'Ventas y Conversión por PYME', badge: 0 },
-          { key: 'derivaciones', label: 'Consultas WhatsApp BioTour', badge: counts.newDirectLeads }
+          { key: 'suscripciones', label: 'Suscripciones, Portada 15d y Videos', badge: counts.planesPendingCount },
+          { key: 'cupones', label: 'Cupones Globales', badge: 0 },
+          { key: 'derivaciones', label: 'Consultas WhatsApp', badge: counts.newDirectLeads }
         ],
         async (subWrap, sub) => {
-          if (sub === 'movimientos') await renderAdminMovimientosTab(subWrap);
+          if (sub === 'suscripciones') await renderAdminPlanesTab(subWrap);
+          else if (sub === 'cupones') await renderAdminCuponesCoberturaTab(subWrap);
           else await renderAdminDerivacionesTab(subWrap);
         }
       );
-    } else if (appState.adminTab === 'planes') {
-      await renderAdminPlanesTab(container);
-    } else if (appState.adminTab === 'red') {
-      await renderAdminSubShell(
-        container,
-        'red',
-        [
-          { key: 'afiliaciones', label: 'Afiliaciones', badge: counts.pendingAfi },
-          { key: 'resenas', label: 'Reseñas y Lista Negra', badge: counts.reviewAlertCount },
-          { key: 'cupones', label: 'Cupones de Campaña', badge: 0 }
-        ],
-        async (subWrap, sub) => {
-          if (sub === 'afiliaciones') await renderAdminAfiliacionesTab(subWrap);
-          else if (sub === 'resenas') await renderAdminResenasTab(subWrap);
-          else await renderAdminCuponesCoberturaTab(subWrap);
-        }
-      );
+    } else if (appState.adminTab === 'reportes') {
+      await renderAdminCoberturaBitacoraTab(container);
+    } else if (appState.adminTab === 'config') {
+      await renderAdminConfigTab(container);
     }
   }
 
   async function renderAdminHoyTab(container, counts) {
     const actions = [
-      { title: 'Fotos pendientes de moderación (máx. 24 h)', count: counts.pendingMedia, desc: 'Valida nuevas fotos dentro del plazo de 24 horas.', btnLabel: 'Ir a Catálogo y Moderación →', targetTab: 'moderacion', urgent: false },
-      { title: 'Alertas 1★ sostenida / Reseñas', count: counts.reviewAlertCount, desc: 'Revisa calificaciones verificadas y gestiona Lista Negra.', btnLabel: 'Ir a Reseñas y Lista Negra →', targetTab: 'resenas', urgent: counts.alertsCount > 0 },
-      { title: 'Solicitudes de afiliación En revisión', count: counts.pendingAfi, desc: 'Confirma vía teléfono o panel nuevos emprendimientos o crea fichas asistidas.', btnLabel: 'Ir a Afiliaciones →', targetTab: 'afiliaciones', urgent: false },
-      { title: 'Suscripciones por validar o vencer', count: counts.planesPendingCount, desc: 'Aprueba comprobantes, edita los 3 planes oficiales y activa Portada 15d.', btnLabel: 'Ir a Planes y Portada 15d →', targetTab: 'planes', urgent: false }
+      { title: 'Fotos pendientes de moderación (plazo 24 h)', count: counts.pendingMedia, btnLabel: 'Revisar fotos →', targetTab: 'moderacion', urgent: counts.pendingMedia > 0 },
+      { title: 'Alertas de calidad (1★ / < 3,0★)', count: counts.reviewAlertCount, btnLabel: 'Ir a Calidad →', targetTab: 'resenas', urgent: counts.alertsCount > 0 },
+      { title: 'Solicitudes de afiliación En revisión', count: counts.pendingAfi, btnLabel: 'Revisar altas →', targetTab: 'afiliaciones', urgent: false },
+      { title: 'Suscripciones por validar o por vencer', count: counts.planesPendingCount, btnLabel: 'Ir a Comercial →', targetTab: 'planes', urgent: false }
     ];
+    const activeActions = actions.filter((a) => a.count > 0);
+    const revSvg = renderSvgRevenueBars([
+      { label: 'Suscripciones', value: counts.mrr, color: '#4d6d48' },
+      { label: 'Portada 15d', value: counts.portadaRevenue, color: '#ed832b' },
+      { label: 'Total BioTour', value: counts.ingresosBioTour, color: '#212c02' }
+    ]);
 
     container.innerHTML = `
       <div class="kpi-grid" data-tour="admin-hoy">
         <div class="kpi-card accent">
-          <div class="kpi-label">Ingresos BioTour (Mes)</div>
+          <div class="kpi-label">Ingresos propios BioTour (Mes)</div>
           <div class="kpi-value">${formatCLP(counts.ingresosBioTour)}</div>
           <div class="field-hint" style="margin-top:2px;">Planes ${formatCLP(counts.mrr)} + Portada ${formatCLP(counts.portadaRevenue)}</div>
         </div>
@@ -6525,36 +6668,47 @@
           <div class="field-hint" style="margin-top:2px;">Clics → Reserva · Comunas activas</div>
         </div>
         <div class="kpi-card terracota">
-          <div class="kpi-label">Alertas 24 h y Calidad</div>
+          <div class="kpi-label">Pendientes 24 h y Calidad</div>
           <div class="kpi-value">${counts.pendingMedia} fotos · ${counts.alertsCount} 1★</div>
           <div class="field-hint" style="margin-top:2px;">Afiliaciones en revisión: ${counts.pendingAfi}</div>
         </div>
         <div class="kpi-card cielo">
-          <div class="kpi-label">Actividad PYMES y WhatsApp</div>
+          <div class="kpi-label">Actividad operativa PYMES</div>
           <div class="kpi-value">${counts.confirmedReservasCount} res. · ${counts.directLeadsCount} WA</div>
-          <div class="field-hint" style="margin-top:2px;">Volumen operativo (sin montos privados)</div>
+          <div class="field-hint" style="margin-top:2px;">Volumen agregado (sin montos privados)</div>
         </div>
       </div>
 
-      <div class="panel-card">
-        <h3>Resumen operativo por área</h3>
-        <div class="action-inbox-grid">
-          ${actions
-            .map(
-              (a) => `
-              <div class="action-inbox-card ${a.urgent ? 'urgent' : ''}">
-                <div>
-                  <div class="item-card-head" style="margin-bottom:6px;">
-                    <strong>${escapeHtml(a.title)}</strong>
-                    <span class="badge ${a.count > 0 ? (a.urgent ? 'badge-cupon' : 'badge-cielo') : 'badge-ok'}">${a.count}</span>
-                  </div>
-                  <p style="margin:0; font-size:0.9rem; color:var(--texto-suave);">${escapeHtml(a.desc)}</p>
-                </div>
-                <button type="button" class="btn ${a.urgent ? 'btn-primary' : 'btn-outline'} btn-sm" data-jump-admin="${a.targetTab}">${escapeHtml(a.btnLabel)}</button>
-              </div>
-            `
-            )
-            .join('')}
+      <div class="panel-card admin-exec-grid">
+        <div class="admin-exec-col">
+          <h3 style="margin:0 0 6px;">Ingresos propios BioTour</h3>
+          <p class="field-hint" style="margin:0 0 12px;">Suscripciones activas y espacios de Portada 15d.</p>
+          ${revSvg}
+        </div>
+        <div class="admin-exec-col">
+          <div class="item-card-head" style="margin-bottom:10px;">
+            <h3 style="margin:0;">Cola de urgencias activas</h3>
+            <span class="badge ${activeActions.length > 0 ? 'badge-warn' : 'badge-ok'}">${activeActions.length > 0 ? `${activeActions.length} área(s)` : 'Al día'}</span>
+          </div>
+          ${
+            activeActions.length === 0
+              ? '<div class="notice notice-ok" style="margin:0;">Todo al día — no hay tareas urgentes pendientes en este momento.</div>'
+              : `<div class="flat-alert-list">
+                  ${activeActions
+                    .map(
+                      (a) => `
+                      <div class="flat-alert-row ${a.urgent ? 'is-urgent' : ''}">
+                        <div>
+                          <strong>${escapeHtml(a.title)}</strong>
+                          <span class="badge ${a.urgent ? 'badge-cupon' : 'badge-cielo'}" style="margin-left:8px;">${a.count}</span>
+                        </div>
+                        <button type="button" class="btn ${a.urgent ? 'btn-primary' : 'btn-outline'} btn-xs" data-jump-admin="${a.targetTab}">${escapeHtml(a.btnLabel)}</button>
+                      </div>
+                    `
+                    )
+                    .join('')}
+                </div>`
+          }
         </div>
       </div>
     `;
@@ -6569,161 +6723,210 @@
 
   async function renderAdminModeracionTab(container) {
     const [allMedia, fichas] = await Promise.all([Store.getAllMedia(), Store.getFichas({ includePaused: true })]);
-    const pending = allMedia.filter((m) => m.estado === 'pendiente');
-    const histFilter = appState.adminFilters.modHistoryFilter;
-    const reviewed = allMedia.filter((m) => m.estado !== 'pendiente' && (histFilter === 'todos' || m.estado === histFilter));
     const getFichaName = (fid) => { const f = fichas.find((x) => x.id === fid); return f ? f.titulo : fid; };
+    const viewMode = appState.adminFilters.modViewMode || 'preview';
+    const searchQ = (appState.adminFilters.modSearch || '').trim().toLowerCase();
+    const matchesSearch = (m) => {
+      if (!searchQ) return true;
+      return `${m.titulo || ''} ${getFichaName(m.fichaId)} ${m.seccionGaleria || ''}`.toLowerCase().includes(searchQ);
+    };
+
+    const pending = allMedia.filter((m) => m.estado === 'pendiente' && matchesSearch(m));
+    const histFilter = appState.adminFilters.modHistoryFilter;
+    const reviewed = allMedia.filter((m) => m.estado !== 'pendiente' && (histFilter === 'todos' || m.estado === histFilter) && matchesSearch(m));
 
     container.innerHTML = `
       <div class="panel-card" data-tour="admin-moderacion">
-        <h3>Cola de moderación multimedia (${pending.length} pendiente(s) · plazo 24 h)</h3>
-        ${
-          pending.length === 0
-            ? '<div class="notice">No hay archivos pendientes de moderación.</div>'
-            : `<div class="media-grid">
-                ${pending
-                  .map((m) => {
-                    const sla = Store.getMediaSlaInfo(m);
-                    const isIdb = m.src && m.src.startsWith('idb:');
-                    const attr = isIdb ? `data-idb-key="${escapeHtml(m.blobKey)}"` : `src="${escapeHtml(m.src)}"`;
-                    return `
-                      <div class="media-tile">
-                        <div class="media-tile-preview">${m.tipo === 'video' ? `<video preload="metadata" ${attr}></video>` : `<img ${attr} alt="${escapeHtml(m.titulo)}">`}</div>
-                        <div class="media-tile-body">
-                          <strong>${escapeHtml(m.titulo)}</strong>
-                          <span class="field-hint">${escapeHtml(getFichaName(m.fichaId))}</span>
-                          <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                            <span class="badge ${sla.expired ? 'badge-danger' : 'badge-warn'}">${escapeHtml(sla.label)}</span>
-                            <span class="badge badge-bosque">${escapeHtml(Store.getSeccionGaleriaLabel(m.seccionGaleria))}</span>
-                          </div>
-                          <button type="button" class="btn btn-outline btn-xs" data-mod-preview="${escapeHtml(m.id)}">Ampliar</button>
-                          <input type="text" id="rej-reason-${escapeHtml(m.id)}" placeholder="Motivo rechazo (opcional)" style="min-height:38px; padding:6px 8px; border-radius:8px; border:1px solid var(--borde); font-size:0.86rem;">
-                          <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:auto;">
-                            <button type="button" class="btn btn-forest btn-xs" style="flex:1;" data-mod-approve="${escapeHtml(m.id)}">Aprobar</button>
-                            <button type="button" class="btn btn-outline btn-xs" style="flex:1;" data-mod-reject="${escapeHtml(m.id)}">Rechazar</button>
-                            <button type="button" class="btn btn-danger btn-xs" data-mod-delete="${escapeHtml(m.id)}">Eliminar foto</button>
-                          </div>
-                        </div>
-                      </div>
-                    `;
-                  })
-                  .join('')}
-              </div>`
-        }
-      </div>
+        <div class="sheet-toolbar">
+          <input type="search" id="mod-search-input" class="sheet-search" value="${escapeHtml(appState.adminFilters.modSearch || '')}" placeholder="Buscar por título, emprendimiento o etiqueta...">
+          <div class="sheet-view-toggle" role="group" aria-label="Modo de visualización">
+            <button type="button" class="btn btn-xs ${viewMode === 'preview' ? 'btn-forest' : 'btn-outline'}" data-mod-view="preview">Con vista previa</button>
+            <button type="button" class="btn btn-xs ${viewMode === 'table' ? 'btn-forest' : 'btn-outline'}" data-mod-view="table">Solo tabla</button>
+          </div>
+        </div>
 
-      <div class="panel-card">
-        <div class="item-card-head" style="margin-bottom:12px;">
-          <h3 style="margin:0;">Historial revisado (${reviewed.length})</h3>
-          <select id="mod-hist-filter" style="min-height:44px; padding:6px 12px; border-radius:10px; border:1.5px solid #b8c29c;">
-            <option value="todos" ${histFilter === 'todos' ? 'selected' : ''}>Todos</option>
-            <option value="aprobado" ${histFilter === 'aprobado' ? 'selected' : ''}>Aprobados</option>
-            <option value="rechazado" ${histFilter === 'rechazado' ? 'selected' : ''}>Rechazados</option>
-          </select>
-        </div>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>Título</th><th>Emprendimiento</th><th>Etiqueta</th><th>Estado</th><th>Acciones</th></tr></thead>
-            <tbody>
-              ${reviewed
-                .slice(0, 18)
-                .map(
-                  (m) => `
-                  <tr>
-                    <td><strong>${escapeHtml(m.titulo)}</strong></td>
-                    <td>${escapeHtml(getFichaName(m.fichaId))}</td>
-                    <td><span class="badge badge-bosque">${escapeHtml(Store.getSeccionGaleriaLabel(m.seccionGaleria))}</span></td>
-                    <td><span class="badge ${m.estado === 'aprobado' ? 'badge-ok' : 'badge-danger'}">${escapeHtml(m.estado)}</span></td>
-                    <td>
-                      <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                        <button type="button" class="btn btn-outline btn-xs" data-mod-preview="${escapeHtml(m.id)}">Ver</button>
-                        <button type="button" class="btn btn-dark btn-xs" data-mod-revert="${escapeHtml(m.id)}">Revertir</button>
-                        <button type="button" class="btn btn-danger btn-xs" data-mod-delete="${escapeHtml(m.id)}">Eliminar foto</button>
-                      </div>
-                    </td>
-                  </tr>
-                `
-                )
-                .join('')}
-            </tbody>
-          </table>
-        </div>
-      </div>
+        <section class="panel-section-flat" style="padding-top:10px;">
+          <div class="item-card-head" style="margin-bottom:10px;">
+            <h3 style="margin:0;">Pendientes de moderación (${pending.length} · plazo 24 h)</h3>
+          </div>
+          ${
+            pending.length === 0
+              ? '<div class="notice" style="margin:0;">No hay archivos pendientes para este filtro.</div>'
+              : `<div class="table-wrap">
+                  <table class="sheet-table">
+                    <thead>
+                      <tr>
+                        ${viewMode === 'preview' ? '<th>Vista</th>' : ''}
+                        <th>Título</th>
+                        <th>Emprendimiento</th>
+                        <th>Categoría</th>
+                        <th>Plazo 24 h</th>
+                        <th>Acciones</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      ${pending
+                        .map((m) => {
+                          const sla = Store.getMediaSlaInfo(m);
+                          const isIdb = m.src && m.src.startsWith('idb:');
+                          const attr = isIdb ? `data-idb-key="${escapeHtml(m.blobKey)}"` : `src="${escapeHtml(m.src)}"`;
+                          return `
+                            <tr>
+                              ${
+                                viewMode === 'preview'
+                                  ? `<td><div class="sheet-thumb" data-mod-preview="${escapeHtml(m.id)}" title="Ampliar">${
+                                      m.tipo === 'video' ? `<video preload="metadata" ${attr}></video>` : `<img ${attr} alt="${escapeHtml(m.titulo)}">`
+                                    }</div></td>`
+                                  : ''
+                              }
+                              <td><strong>${escapeHtml(m.titulo)}</strong></td>
+                              <td>${escapeHtml(getFichaName(m.fichaId))}</td>
+                              <td><span class="badge badge-bosque">${escapeHtml(Store.getSeccionGaleriaLabel(m.seccionGaleria))}</span></td>
+                              <td><span class="badge ${sla.expired ? 'badge-danger' : 'badge-warn'}">${escapeHtml(sla.label)}</span></td>
+                              <td>
+                                <div class="sheet-actions">
+                                  <button type="button" class="btn btn-outline btn-xs" data-mod-preview="${escapeHtml(m.id)}">Ver</button>
+                                  <button type="button" class="btn btn-forest btn-xs" data-mod-approve="${escapeHtml(m.id)}">Aprobar</button>
+                                  <button type="button" class="btn btn-outline btn-xs" data-mod-reject="${escapeHtml(m.id)}">Rechazar</button>
+                                  <button type="button" class="btn btn-danger btn-xs" data-mod-delete="${escapeHtml(m.id)}">Eliminar</button>
+                                </div>
+                              </td>
+                            </tr>
+                          `;
+                        })
+                        .join('')}
+                    </tbody>
+                  </table>
+                </div>`
+          }
+        </section>
 
-      <div class="panel-card">
-        <h3>Control de Fichas en el Portal</h3>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>Emprendimiento</th><th>Comuna</th><th>Estado</th><th>Acciones</th></tr></thead>
-            <tbody>
-              ${fichas
-                .map(
-                  (f) => `
-                  <tr>
-                    <td><strong>${escapeHtml(f.titulo)}</strong></td>
-                    <td>${escapeHtml(f.comuna)}</td>
-                    <td><span class="badge ${f.publicada !== false ? 'badge-ok' : 'badge-danger'}">${f.publicada !== false ? 'Publicada' : 'Pausada'}</span></td>
-                    <td>
-                      <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                        <button type="button" class="btn btn-outline btn-xs" data-toggle-ficha-pub="${escapeHtml(f.id)}">${f.publicada !== false ? 'Pausar' : 'Publicar'}</button>
-                        <button type="button" class="btn btn-forest btn-xs" data-toggle-ficha-dest="${escapeHtml(f.id)}">${f.destacado ? 'Quitar destaque' : 'Destacar'}</button>
-                      </div>
-                    </td>
-                  </tr>
-                `
-                )
-                .join('')}
-            </tbody>
-          </table>
-        </div>
+        <section class="panel-section-flat">
+          <div class="item-card-head" style="margin-bottom:10px;">
+            <h3 style="margin:0;">Historial revisado (${reviewed.length})</h3>
+            <select id="mod-hist-filter" class="sheet-select">
+              <option value="todos" ${histFilter === 'todos' ? 'selected' : ''}>Todos los estados</option>
+              <option value="aprobado" ${histFilter === 'aprobado' ? 'selected' : ''}>Aprobados</option>
+              <option value="rechazado" ${histFilter === 'rechazado' ? 'selected' : ''}>Rechazados</option>
+            </select>
+          </div>
+          <div class="table-wrap">
+            <table class="sheet-table">
+              <thead>
+                <tr>
+                  ${viewMode === 'preview' ? '<th>Vista</th>' : ''}
+                  <th>Título</th>
+                  <th>Emprendimiento</th>
+                  <th>Categoría</th>
+                  <th>Estado</th>
+                  <th>Acciones</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${
+                  reviewed.length === 0
+                    ? `<tr><td colspan="${viewMode === 'preview' ? 6 : 5}" class="field-hint" style="text-align:center; padding:16px;">Sin archivos revisados para este filtro.</td></tr>`
+                    : reviewed
+                        .slice(0, 25)
+                        .map((m) => {
+                          const isIdb = m.src && m.src.startsWith('idb:');
+                          const attr = isIdb ? `data-idb-key="${escapeHtml(m.blobKey)}"` : `src="${escapeHtml(m.src)}"`;
+                          return `
+                            <tr>
+                              ${
+                                viewMode === 'preview'
+                                  ? `<td><div class="sheet-thumb" data-mod-preview="${escapeHtml(m.id)}" title="Ampliar">${
+                                      m.tipo === 'video' ? `<video preload="metadata" ${attr}></video>` : `<img ${attr} alt="${escapeHtml(m.titulo)}">`
+                                    }</div></td>`
+                                  : ''
+                              }
+                              <td><strong>${escapeHtml(m.titulo)}</strong></td>
+                              <td>${escapeHtml(getFichaName(m.fichaId))}</td>
+                              <td><span class="badge badge-bosque">${escapeHtml(Store.getSeccionGaleriaLabel(m.seccionGaleria))}</span></td>
+                              <td><span class="badge ${m.estado === 'aprobado' ? 'badge-ok' : 'badge-danger'}">${escapeHtml(m.estado)}</span></td>
+                              <td>
+                                <div class="sheet-actions">
+                                  <button type="button" class="btn btn-outline btn-xs" data-mod-preview="${escapeHtml(m.id)}">Ver</button>
+                                  <button type="button" class="btn btn-dark btn-xs" data-mod-revert="${escapeHtml(m.id)}">Revertir</button>
+                                  <button type="button" class="btn btn-danger btn-xs" data-mod-delete="${escapeHtml(m.id)}">Eliminar</button>
+                                </div>
+                              </td>
+                            </tr>
+                          `;
+                        })
+                        .join('')
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
       </div>
     `;
 
     await hydrateIdbMedia(container);
 
-    document.getElementById('mod-hist-filter').addEventListener('change', (e) => { appState.adminFilters.modHistoryFilter = e.target.value; renderAdminPanel(); });
+    const modSearch = document.getElementById('mod-search-input');
+    if (modSearch) {
+      modSearch.addEventListener('input', (e) => {
+        appState.adminFilters.modSearch = e.target.value;
+        renderAdminPanel();
+      });
+    }
+    container.querySelectorAll('[data-mod-view]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        appState.adminFilters.modViewMode = btn.getAttribute('data-mod-view');
+        renderAdminPanel();
+      });
+    });
+    document.getElementById('mod-hist-filter').addEventListener('change', (e) => {
+      appState.adminFilters.modHistoryFilter = e.target.value;
+      renderAdminPanel();
+    });
     container.querySelectorAll('[data-mod-preview]').forEach((btn) => btn.addEventListener('click', () => {
       const item = allMedia.find((m) => m.id === btn.getAttribute('data-mod-preview'));
       if (item) openFilePreview(item.titulo, item);
     }));
     container.querySelectorAll('[data-mod-approve]').forEach((btn) => btn.addEventListener('click', async () => {
-      await Store.moderateMedia(btn.getAttribute('data-mod-approve'), 'aprobado');
-      showToast('Archivo aprobado.');
+      const id = btn.getAttribute('data-mod-approve');
+      await Store.moderateMedia(id, 'aprobado');
+      showUndoToast('Archivo aprobado.', async () => {
+        await Store.moderateMedia(id, 'pendiente');
+        await refreshNotificationBadge();
+        renderAdminPanel();
+      });
       await refreshNotificationBadge();
       renderAdminPanel();
     }));
     container.querySelectorAll('[data-mod-reject]').forEach((btn) => btn.addEventListener('click', async () => {
       const id = btn.getAttribute('data-mod-reject');
-      const rEl = document.getElementById('rej-reason-' + id);
-      await Store.moderateMedia(id, 'rechazado', rEl ? rEl.value : '');
-      showToast('Archivo rechazado.');
+      await Store.moderateMedia(id, 'rechazado', 'No cumple estándares visuales BioTour');
+      showUndoToast('Archivo rechazado.', async () => {
+        await Store.moderateMedia(id, 'pendiente');
+        await refreshNotificationBadge();
+        renderAdminPanel();
+      });
       await refreshNotificationBadge();
       renderAdminPanel();
     }));
     container.querySelectorAll('[data-mod-revert]').forEach((btn) => btn.addEventListener('click', async () => {
       await Store.moderateMedia(btn.getAttribute('data-mod-revert'), 'pendiente');
-      showToast('Moderación revertida.');
+      showToast('Moderación revertida a pendiente.');
       renderAdminPanel();
     }));
     container.querySelectorAll('[data-mod-delete]').forEach((btn) => btn.addEventListener('click', async () => {
+      const ok = await showConfirmDialog('¿Eliminar definitivamente este archivo multimedia? Esta acción no se puede deshacer.', { okLabel: 'Sí, eliminar', danger: true });
+      if (!ok) return;
       await Store.deleteMedia(btn.getAttribute('data-mod-delete'), 'Admin BioTour (Catalina Carrasco)');
-      showToast('Foto eliminada del sistema.');
+      showToast('Archivo eliminado del sistema.');
       await refreshNotificationBadge();
-      renderAdminPanel();
-    }));
-    container.querySelectorAll('[data-toggle-ficha-pub]').forEach((btn) => btn.addEventListener('click', async () => {
-      await Store.toggleFichaFlag(btn.getAttribute('data-toggle-ficha-pub'), 'publicada');
-      renderAdminPanel();
-    }));
-    container.querySelectorAll('[data-toggle-ficha-dest]').forEach((btn) => btn.addEventListener('click', async () => {
-      await Store.toggleFichaFlag(btn.getAttribute('data-toggle-ficha-dest'), 'destacado');
       renderAdminPanel();
     }));
   }
 
   async function renderAdminMovimientosTab(container) {
-    const [emps, reservas, subs, plans, allContacts, ctrMetrics] = await Promise.all([
+    const [emps, fichasAll, reservas, subs, plans, allContacts, ctrMetrics] = await Promise.all([
       Store.getEmprendedores(),
+      Store.getFichas({ includePaused: true }),
       Store.getReservas(),
       Store.getSubscriptions(),
       Store.getPlans(),
@@ -6731,120 +6934,252 @@
       Store.getConversionMetrics()
     ]);
 
-    const empFilter = appState.adminFilters.movEmpFilter;
-    const confirmadas = reservas.filter((r) => r.estado === 'Reservado' || r.estado === 'Completada');
-    const visibleEmps = empFilter === 'Todos' ? emps : emps.filter((e) => e.id === empFilter);
+    const fState = appState.adminFilters;
+    const q = (fState.dirSearch || '').trim().toLowerCase();
+    const fComuna = fState.dirComunaFilter || 'Todas';
+    const fPlan = fState.dirPlanFilter || 'Todos';
+    const fTipo = fState.dirTipoFilter || 'Todos';
+    const fGroup = fState.dirGroupBy || 'none';
+    const fPeriod = fState.dirPeriod || 'all';
 
-    const impactRows = visibleEmps.map((emp) => {
-      const empReservas = reservas.filter((r) => r.emprendedorId === emp.id);
+    const confirmadas = reservas.filter(
+      (r) => (r.estado === 'Reservado' || r.estado === 'Completada') && matchesPeriodFilter(r.creadaEn || r.fechaInicio, fPeriod)
+    );
+
+    const allRows = emps.map((emp) => {
+      const ficha = fichasAll.find((f) => f.emprendedorId === emp.id) || null;
       const empConfirmed = confirmadas.filter((r) => r.emprendedorId === emp.id);
-      const totalVentas = empConfirmed.reduce((acc, r) => acc + Number(r.totalTransferir || 0), 0);
-      const empLeads = allContacts.filter((c) => c.emprendedorId === emp.id);
+      const empLeads = allContacts.filter((c) => c.emprendedorId === emp.id && matchesPeriodFilter(c.fecha || c.creadoEn, fPeriod));
       const sub = subs.find((s) => s.emprendedorId === emp.id);
       const plan = plans.find((p) => p.id === (sub && sub.planId)) || plans[0];
       const ctr = ctrMetrics.find((m) => m.emprendedorId === emp.id) || { vistasFicha: 0, clicsUnidad: 0, reservasConfirmadas: empConfirmed.length, ctrClicReserva: 0 };
-      const planPrecio = plan ? Number(plan.precioMensual) || 0 : 0;
-      const ratio = planPrecio > 0 && totalVentas > 0 ? (totalVentas / planPrecio).toFixed(1) + '×' : '—';
-      return { emp, plan, planPrecio, empReservas, empConfirmed, totalVentas, totalLeads: empLeads.length, ctr, ratio };
+      const isFormal = global.BioTourFormalizacion ? global.BioTourFormalizacion.isFormalizedBusiness(emp) : emp.rutTipo === 'empresa';
+      const uIni = Number(emp.unidadesIniciales || 1);
+      const uAct = Number(emp.unidadesActuales || Math.max(uIni, 1));
+      return {
+        emp,
+        ficha,
+        plan,
+        planPrecio: plan ? Number(plan.precioMensual) || 0 : 0,
+        empConfirmed,
+        totalLeads: empLeads.length,
+        ctr,
+        isFormal,
+        tipoLabel: isFormal ? 'Empresa' : 'Vitrina',
+        uIni,
+        uAct,
+        crecimientoTxt: uAct > uIni ? `${uIni} → ${uAct} (+${uAct - uIni})` : `${uAct} un.`
+      };
     });
 
-    const comunaSalesMap = {};
-    impactRows.forEach((r) => {
-      const c = r.emp.comuna || 'Sin comuna';
-      if (!comunaSalesMap[c]) comunaSalesMap[c] = { comuna: c, ventas: 0, reservas: 0 };
-      comunaSalesMap[c].ventas += r.totalVentas;
-      comunaSalesMap[c].reservas += r.empConfirmed.length;
+    const filteredRows = allRows.filter((r) => {
+      if (q) {
+        const hay = `${r.emp.nombreComercial} ${r.emp.titular || ''} ${r.emp.comuna || ''} ${r.plan.nombre}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      if (fComuna !== 'Todas' && r.emp.comuna !== fComuna) return false;
+      if (fPlan !== 'Todos' && r.plan.id !== fPlan) return false;
+      if (fTipo === 'empresa' && !r.isFormal) return false;
+      if (fTipo === 'vitrina' && r.isFormal) return false;
+      return true;
     });
-    const comunaBars = Object.values(comunaSalesMap).sort((a, b) => b.reservas - a.reservas);
 
-    const planRevMap = {};
-    impactRows.forEach((r) => {
-      const pName = r.plan.nombre;
-      planRevMap[pName] = (planRevMap[pName] || 0) + r.planPrecio;
-    });
-    const planBars = Object.entries(planRevMap).map(([label, val]) => ({ label, val }));
-    const maxPlanBar = Math.max(1, ...planBars.map((x) => x.val));
+    const formalCount = allRows.filter((r) => r.isFormal).length;
+    const vitrinaCount = allRows.length - formalCount;
+    const planSegments = plans.map((p, idx) => ({
+      label: p.codigo || p.nombre,
+      value: allRows.filter((r) => r.plan.id === p.id).length,
+      color: ['#7bacca', '#4d6d48', '#ed832b'][idx % 3]
+    }));
+
+    const renderRowHtml = (row) => {
+      const f = row.ficha;
+      const isPub = !f || f.publicada !== false;
+      const isDest = Boolean(f && f.destacado);
+      return `
+        <tr>
+          <td>
+            <strong>${escapeHtml(row.emp.nombreComercial)}</strong>
+            <div class="field-hint" style="font-size:0.78rem;">${escapeHtml(row.emp.titular || '')}</div>
+          </td>
+          <td>${escapeHtml(row.emp.comuna || '—')}</td>
+          <td><span class="badge ${row.isFormal ? 'badge-ok' : 'badge-cielo'}">${row.isFormal ? 'Empresa · IVA' : 'Vitrina · WA'}</span></td>
+          <td>${escapeHtml(row.plan.codigo || row.plan.nombre)}</td>
+          <td><strong>${escapeHtml(row.crecimientoTxt)}</strong></td>
+          <td>${row.empConfirmed.length} res. · ${row.ctr.ctrClicReserva}%</td>
+          <td>
+            <span class="badge ${isPub ? 'badge-ok' : 'badge-danger'}">${isPub ? 'Publicada' : 'Pausada'}</span>
+            ${isDest ? '<span class="badge badge-cupon" style="margin-left:4px;">★</span>' : ''}
+          </td>
+          <td>
+            <div class="sheet-actions">
+              <button type="button" class="btn btn-outline btn-xs" data-adm-pyme-360="${escapeHtml(row.emp.id)}">360°</button>
+              ${f ? `<button type="button" class="btn btn-outline btn-xs" data-dir-toggle-pub="${escapeHtml(f.id)}">${isPub ? 'Pausar' : 'Publicar'}</button>` : ''}
+              ${f ? `<button type="button" class="btn btn-outline btn-xs" data-dir-toggle-dest="${escapeHtml(f.id)}">${isDest ? 'Quitar ★' : 'Destacar'}</button>` : ''}
+              <button type="button" class="btn btn-forest btn-xs" data-impact-report="${escapeHtml(row.emp.id)}">Reporte</button>
+            </div>
+          </td>
+        </tr>
+      `;
+    };
+
+    let tbodyHtml = '';
+    if (filteredRows.length === 0) {
+      tbodyHtml = `<tr><td colspan="8" style="text-align:center; padding:22px;" class="field-hint">Sin emprendimientos para los filtros actuales. <button type="button" class="link-btn" id="btn-dir-clear-filters">Limpiar filtros</button></td></tr>`;
+    } else if (fGroup === 'none') {
+      tbodyHtml = filteredRows.map(renderRowHtml).join('');
+    } else {
+      const groups = {};
+      filteredRows.forEach((r) => {
+        const gKey = fGroup === 'comuna' ? (r.emp.comuna || 'Sin comuna') : fGroup === 'plan' ? r.plan.nombre : r.tipoLabel;
+        if (!groups[gKey]) groups[gKey] = [];
+        groups[gKey].push(r);
+      });
+      tbodyHtml = Object.entries(groups)
+        .sort((a, b) => b[1].length - a[1].length)
+        .map(
+          ([gLabel, items]) =>
+            `<tr class="sheet-group-row"><td colspan="8"><strong>${escapeHtml(gLabel)}</strong> <span class="field-hint">(${items.length})</span></td></tr>` +
+            items.map(renderRowHtml).join('')
+        )
+        .join('');
+    }
+
+    const impactRows = allRows;
 
     container.innerHTML = `
-      <div class="charts-2col">
-        <div class="panel-card" style="margin-bottom:0;">
-          <h3 style="margin-bottom:4px;">Actividad y Reservas por Comuna</h3>
-          <p class="field-hint" style="margin-top:0; margin-bottom:12px;">Volumen operativo territorial (los montos privados de ventas de cada PYME permanecen reservados).</p>
-          <div class="hbar-list">
-            ${comunaBars
-              .map((cb) => {
-                const maxRes = Math.max(1, ...comunaBars.map((x) => x.reservas));
-                const pct = Math.max(10, Math.round((cb.reservas / maxRes) * 100));
-                return `<div class="hbar-row"><div class="hbar-meta"><span><strong>${escapeHtml(cb.comuna)}</strong></span><strong>${cb.reservas} reservas</strong></div><div class="hbar-track"><div class="hbar-fill" style="width:${pct}%;"></div></div></div>`;
-              })
-              .join('')}
-          </div>
-        </div>
-        <div class="panel-card" style="margin-bottom:0;">
-          <h3 style="margin-bottom:4px;">Ingresos BioTour por Plan (Mes)</h3>
-          <p class="field-hint" style="margin-top:0; margin-bottom:12px;">Distribución de suscripciones activas por nivel.</p>
-          <div class="hbar-list">
-            ${planBars
-              .map((pb) => {
-                const pct = Math.max(10, Math.round((pb.val / maxPlanBar) * 100));
-                return `<div class="hbar-row"><div class="hbar-meta"><span>${escapeHtml(pb.label)}</span><strong>${formatCLP(pb.val)}/mes</strong></div><div class="hbar-track"><div class="hbar-fill accent" style="width:${pct}%;"></div></div></div>`;
-              })
-              .join('')}
-          </div>
-        </div>
-      </div>
-
       <div class="panel-card" data-tour="admin-movimientos">
-        <div class="item-card-head" style="margin-bottom:12px;">
+        <div class="admin-charts-strip">
           <div>
-            <h3 style="margin-bottom:4px;">Crecimiento e Impacto PYMEs (Sin montos privados de ventas)</h3>
-            <p class="field-hint" style="margin:0;">Muestra evolución de capacidad operativa (ej. de 1 a 10 cabañas), estado de formalización y conversión de clics sin exponer recaudación privada de terceros.</p>
+            <h4 style="margin:0 0 8px;">Formalización tributaria</h4>
+            ${renderSvgDonutChart(
+              [
+                { label: 'Empresa (Reservas + IVA)', value: formalCount, color: '#4d6d48' },
+                { label: 'Vitrina (Solo WhatsApp)', value: vitrinaCount, color: '#7bacca' }
+              ],
+              allRows.length,
+              'PYMEs'
+            )}
           </div>
-          <select id="mov-emp-filter" style="min-height:44px; padding:6px 12px; border-radius:10px; border:1.5px solid #b8c29c;">
-            <option value="Todos">Todas las PYMES</option>
-            ${emps.map((e) => `<option value="${escapeHtml(e.id)}" ${empFilter === e.id ? 'selected' : ''}>${escapeHtml(e.nombreComercial)}</option>`).join('')}
+          <div>
+            <h4 style="margin:0 0 8px;">Distribución por Plan</h4>
+            ${renderSvgDonutChart(planSegments, plans.length, 'Planes')}
+          </div>
+        </div>
+
+        <div class="sheet-toolbar" style="margin-top:14px;">
+          <input type="search" id="dir-search" class="sheet-search" value="${escapeHtml(fState.dirSearch || '')}" placeholder="Buscar PYME, titular o comuna...">
+          <select id="dir-f-comuna-sel" class="sheet-select" aria-label="Filtrar por comuna">
+            <option value="Todas">Todas las comunas</option>
+            ${Store.COMUNAS_BIOBIO.map((c) => `<option value="${escapeHtml(c)}" ${fComuna === c ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('')}
           </select>
+          <select id="dir-f-plan-sel" class="sheet-select" aria-label="Filtrar por plan">
+            <option value="Todos">Todos los planes</option>
+            ${plans.map((p) => `<option value="${escapeHtml(p.id)}" ${fPlan === p.id ? 'selected' : ''}>${escapeHtml(p.codigo || p.nombre)}</option>`).join('')}
+          </select>
+          <select id="dir-f-tipo-sel" class="sheet-select" aria-label="Filtrar por formalización">
+            <option value="Todos" ${fTipo === 'Todos' ? 'selected' : ''}>Empresa y Vitrina</option>
+            <option value="empresa" ${fTipo === 'empresa' ? 'selected' : ''}>Solo Empresa (IVA)</option>
+            <option value="vitrina" ${fTipo === 'vitrina' ? 'selected' : ''}>Solo Vitrina (WA)</option>
+          </select>
+          <select id="dir-group-sel" class="sheet-select" aria-label="Agrupar filas">
+            <option value="none" ${fGroup === 'none' ? 'selected' : ''}>Sin agrupar</option>
+            <option value="comuna" ${fGroup === 'comuna' ? 'selected' : ''}>Agrupar por Comuna</option>
+            <option value="plan" ${fGroup === 'plan' ? 'selected' : ''}>Agrupar por Plan</option>
+            <option value="tipo" ${fGroup === 'tipo' ? 'selected' : ''}>Agrupar por Tipo</option>
+          </select>
+          <select id="dir-period-sel" class="sheet-select" aria-label="Filtrar período">
+            <option value="all" ${fPeriod === 'all' ? 'selected' : ''}>Todo el período</option>
+            <option value="30d" ${fPeriod === '30d' ? 'selected' : ''}>Últimos 30 días</option>
+            <option value="90d" ${fPeriod === '90d' ? 'selected' : ''}>Últimos 3 meses</option>
+          </select>
+          <button type="button" class="btn btn-forest btn-xs" id="btn-export-pymes-csv" ${filteredRows.length === 0 ? 'disabled' : ''}>
+            &#128196; Exportar Excel (${filteredRows.length})
+          </button>
         </div>
 
-        <div class="item-list">
-          ${impactRows
-            .map(
-              (row) => {
-                const isFormal = global.BioTourFormalizacion ? global.BioTourFormalizacion.isFormalizedBusiness(row.emp) : row.emp.rutTipo === 'empresa';
-                const uIni = Number(row.emp.unidadesIniciales || 1);
-                const uAct = Number(row.emp.unidadesActuales || Math.max(uIni, 1));
-                const crecimientoTxt = uAct > uIni ? `${uIni} → ${uAct} unidades (+${uAct - uIni})` : `${uAct} unidad(es)`;
-                return `
-              <div class="item-card">
-                <div class="item-card-head">
-                  <div>
-                    <strong style="font-size:1.12rem;">${escapeHtml(row.emp.nombreComercial)} (${escapeHtml(row.emp.comuna)})</strong>
-                    <div class="field-hint">${escapeHtml(row.plan.nombre)} · <span class="badge ${isFormal ? 'badge-ok' : 'badge-cielo'}">${isFormal ? 'Empresa · Reservas + IVA' : 'Vitrina · Solo WhatsApp'}</span></div>
-                  </div>
-                  <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
-                    <button type="button" class="btn btn-outline btn-sm" data-adm-pyme-360="${escapeHtml(row.emp.id)}">Ver ficha PYME</button>
-                    <button type="button" class="btn btn-forest btn-sm" data-impact-report="${escapeHtml(row.emp.id)}">Reporte</button>
-                  </div>
-                </div>
-
-                <div class="impact-metrics-row">
-                  <div class="impact-metric-box"><span class="impact-metric-lbl">Crecimiento capacidad</span><strong class="impact-metric-val">${escapeHtml(crecimientoTxt)}</strong></div>
-                  <div class="impact-metric-box"><span class="impact-metric-lbl">Vistas / Clics unidad</span><strong class="impact-metric-val">${row.ctr.vistasFicha} / ${row.ctr.clicsUnidad}</strong></div>
-                  <div class="impact-metric-box"><span class="impact-metric-lbl">Reservas confirmadas</span><strong class="impact-metric-val">${row.empConfirmed.length}</strong></div>
-                  <div class="impact-metric-box"><span class="impact-metric-lbl">Conversión (% clics → reserva)</span><strong class="impact-metric-val">${row.ctr.ctrClicReserva}%</strong></div>
-                </div>
-              </div>
-            `;
-              }
-            )
-            .join('')}
+        <div class="table-wrap">
+          <table class="sheet-table">
+            <thead>
+              <tr>
+                <th>Emprendimiento</th>
+                <th>Comuna</th>
+                <th>Formalización</th>
+                <th>Plan</th>
+                <th>Capacidad</th>
+                <th>Actividad</th>
+                <th>Estado</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody>${tbodyHtml}</tbody>
+          </table>
         </div>
+        <p class="field-hint" style="margin:10px 0 0; font-size:0.8rem;">Mostrando ${filteredRows.length} de ${allRows.length} emprendimientos · Privacidad garantizada: cero montos CLP de ventas privadas de terceros.</p>
       </div>
     `;
 
-    document.getElementById('mov-emp-filter').addEventListener('change', (e) => {
-      appState.adminFilters.movEmpFilter = e.target.value;
-      renderAdminPanel();
+    document.getElementById('dir-search').addEventListener('input', (e) => { fState.dirSearch = e.target.value; renderAdminPanel(); });
+    document.getElementById('dir-f-comuna-sel').addEventListener('change', (e) => { fState.dirComunaFilter = e.target.value; renderAdminPanel(); });
+    document.getElementById('dir-f-plan-sel').addEventListener('change', (e) => { fState.dirPlanFilter = e.target.value; renderAdminPanel(); });
+    document.getElementById('dir-f-tipo-sel').addEventListener('change', (e) => { fState.dirTipoFilter = e.target.value; renderAdminPanel(); });
+    document.getElementById('dir-group-sel').addEventListener('change', (e) => { fState.dirGroupBy = e.target.value; renderAdminPanel(); });
+    document.getElementById('dir-period-sel').addEventListener('change', (e) => { fState.dirPeriod = e.target.value; renderAdminPanel(); });
+
+    const clearBtn = document.getElementById('btn-dir-clear-filters');
+    if (clearBtn) {
+      clearBtn.addEventListener('click', () => {
+        fState.dirSearch = '';
+        fState.dirComunaFilter = 'Todas';
+        fState.dirPlanFilter = 'Todos';
+        fState.dirTipoFilter = 'Todos';
+        fState.dirGroupBy = 'none';
+        fState.dirPeriod = 'all';
+        renderAdminPanel();
+      });
+    }
+
+    document.getElementById('btn-export-pymes-csv').addEventListener('click', () => {
+      exportSheetToCsv(
+        `biotour-emprendimientos-${fPeriod}.csv`,
+        ['Emprendimiento', 'Titular', 'Comuna', 'Formalización', 'Plan', 'Unidades Iniciales', 'Unidades Actuales', 'Reservas Confirmadas', 'CTR (%)', 'Estado Portal'],
+        filteredRows.map((r) => [
+          r.emp.nombreComercial,
+          r.emp.titular || '',
+          r.emp.comuna || '',
+          r.isFormal ? 'Empresa (Reservas + IVA)' : 'Vitrina (Solo WhatsApp)',
+          r.plan.nombre,
+          r.uIni,
+          r.uAct,
+          r.empConfirmed.length,
+          r.ctr.ctrClicReserva,
+          !r.ficha || r.ficha.publicada !== false ? 'Publicada' : 'Pausada'
+        ])
+      );
+    });
+
+    container.querySelectorAll('[data-dir-toggle-pub]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const fid = btn.getAttribute('data-dir-toggle-pub');
+        await Store.toggleFichaFlag(fid, 'publicada');
+        showUndoToast('Estado de publicación actualizado.', async () => {
+          await Store.toggleFichaFlag(fid, 'publicada');
+          renderAdminPanel();
+        });
+        renderAdminPanel();
+      });
+    });
+
+    container.querySelectorAll('[data-dir-toggle-dest]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const fid = btn.getAttribute('data-dir-toggle-dest');
+        await Store.toggleFichaFlag(fid, 'destacado');
+        showUndoToast('Destacado del catálogo actualizado.', async () => {
+          await Store.toggleFichaFlag(fid, 'destacado');
+          renderAdminPanel();
+        });
+        renderAdminPanel();
+      });
     });
 
     container.querySelectorAll('[data-adm-pyme-360]').forEach((btn) => {
@@ -7024,158 +7359,144 @@
 
     const getEmp = (id) => emps.find((x) => x.id === id);
     const getPlan = (id) => plans.find((x) => x.id === id);
+    const comPeriod = appState.adminFilters.comPeriod || 'all';
+    const filteredSubs = subs.filter((s) => matchesPeriodFilter(s.fechaInicio || s.fechaVencimiento, comPeriod));
+    const filteredPortadas = portadas.filter((p) => matchesPeriodFilter(p.fechaInicio, comPeriod));
 
     container.innerHTML = `
-      <!-- S1: 3 Planes Oficiales Configurables por Catalina -->
       <div class="panel-card" data-tour="admin-planes">
-        <h3>Configurar los 3 Planes Oficiales BioTour (Valores Referenciales Editables)</h3>
-        <p class="field-hint" style="margin-top:0;">
-          Edita nombre, costo mensual referencial y capacidades de <strong>Plan 1 — Presencia Digital</strong> ($24.990), <strong>Plan 2 — Impulso BioTour</strong> ($119.990) y <strong>Plan 3 — BioTour a tu Medida</strong> (Conversemos). Todos los planes mantienen <strong>0% comisión por reserva</strong> y <strong>5 días corridos de gracia</strong> tras vencimiento.
-        </p>
-        <div class="item-list">
-          ${plans
-            .map(
-              (p) => `
-              <form class="plan-edit-card form-edit-plan" data-plan-id="${escapeHtml(p.id)}">
-                <div class="form-grid-3">
-                  <div class="field"><label>Nombre plan</label><input type="text" name="nombre" value="${escapeHtml(p.nombre)}" required></div>
-                  <div class="field"><label>Precio mensual referencial (CLP)</label><input type="number" name="precioMensual" value="${p.precioMensual}" min="0" required></div>
-                  <div class="field"><label>Máx. modalidades</label><input type="number" name="maxUnidades" value="${p.maxUnidades}" min="1" required></div>
-                  <div class="field"><label>Máx. fotos</label><input type="number" name="maxFotos" value="${p.maxFotos}" min="1" required></div>
-                  <div class="field"><label>Máx. videos</label><input type="number" name="maxVideos" value="${p.maxVideos}" min="0" required></div>
-                  <div class="field"><label>Máx. fichas</label><input type="number" name="maxFichas" value="${p.maxFichas}" min="1" required></div>
-                </div>
-                <div class="field"><label>Descripción / beneficios</label><input type="text" name="beneficios" value="${escapeHtml(p.beneficios)}"></div>
-                <div class="toggle-checks-row">
-                  <label><input type="checkbox" name="permiteGoogleCalendar" ${p.permiteGoogleCalendar !== false ? 'checked' : ''}> Google Calendar bidireccional</label>
-                  <label><input type="checkbox" name="permiteIcal" ${p.permiteIcal ? 'checked' : ''}> Exportación iCal (.ics)</label>
-                  <label><input type="checkbox" name="permiteAnaliticaCtr" ${p.permiteAnaliticaCtr ? 'checked' : ''}> Estadísticas de rendimiento</label>
-                  <label><input type="checkbox" name="permiteCupones" ${p.permiteCupones ? 'checked' : ''}> Cupones propios (Hospedaje)</label>
-                  <label><input type="checkbox" name="incluyeContenidoMensual" ${p.incluyeContenidoMensual ? 'checked' : ''}> Video mensual en redes BioTour</label>
-                  <label><input type="checkbox" name="esCotizable" ${p.esCotizable ? 'checked' : ''}> Plan cotizable ("Conversemos")</label>
-                </div>
-                <button type="submit" class="btn btn-forest btn-sm">Guardar cambios de ${escapeHtml(p.nombre)}</button>
-              </form>
-            `
-            )
-            .join('')}
-        </div>
-      </div>
-
-      <!-- S2 + S6: Portada Destacada 15 días -->
-      <div class="panel-card">
-        <h3>Portada Destacada (Add-on 15 días)</h3>
-        <form id="form-activate-portada" class="form-grid-3" style="align-items:end; margin-bottom:14px;">
-          <div class="field" style="margin-bottom:0;">
-            <label for="port-ficha">Seleccionar emprendimiento</label>
-            <select id="port-ficha">
-              ${fichas.map((f) => `<option value="${escapeHtml(f.id)}">${escapeHtml(f.titulo)}</option>`).join('')}
+        <div class="sheet-toolbar">
+          <strong style="font-size:1rem;">Operación comercial BioTour</strong>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-left:auto;">
+            <select id="com-period-sel" class="sheet-select" aria-label="Filtrar período comercial">
+              <option value="all" ${comPeriod === 'all' ? 'selected' : ''}>Todo el período</option>
+              <option value="30d" ${comPeriod === '30d' ? 'selected' : ''}>Últimos 30 días</option>
+              <option value="90d" ${comPeriod === '90d' ? 'selected' : ''}>Últimos 3 meses</option>
             </select>
+            <button type="button" class="btn btn-forest btn-xs" id="btn-export-comercial-csv">
+              &#128196; Exportar Ingresos BioTour (${filteredSubs.length + filteredPortadas.length})
+            </button>
           </div>
-          <div class="field" style="margin-bottom:0;"><label for="port-monto">Valor 15 días (CLP)</label><input type="number" id="port-monto" value="14990" min="0"></div>
-          <button type="submit" class="btn btn-primary">Activar / Extender 15 días</button>
-        </form>
-        <div class="item-list">
-          ${portadas
-            .map(
-              (pt) => `
-              <div class="item-card" style="padding:12px;">
-                <div class="item-card-head">
-                  <div><strong>${escapeHtml(pt.titulo)}</strong><div class="field-hint">${formatDateLabel(pt.fechaInicio)} al ${formatDateLabel(pt.fechaFin)} (${pt.dias} días) · ${formatCLP(pt.montoPagado)}</div></div>
-                  <div style="display:flex; gap:8px; align-items:center;">
-                    <span class="badge ${pt.activo ? 'badge-ok' : 'badge-danger'}">${pt.activo ? 'Activa en Portada' : 'Pausada'}</span>
-                    <button type="button" class="btn btn-outline btn-xs" data-toggle-port="${escapeHtml(pt.id)}">${pt.activo ? 'Pausar' : 'Activar'}</button>
-                  </div>
-                </div>
-              </div>
-            `
-            )
-            .join('')}
         </div>
-      </div>
 
-      <!-- S1: Entregables Video Mensual en Redes BioTour -->
-      <div class="panel-card">
-        <h3>Producción Mensual de Video en Redes BioTour (Plan Impulso / A tu Medida)</h3>
-        <div class="item-list">
-          ${deliverables
-            .map((d) => {
-              const emp = getEmp(d.emprendedorId);
-              return `
-                <div class="item-card" style="padding:12px;">
-                  <div class="item-card-head">
-                    <div>
-                      <strong>${escapeHtml(emp ? emp.nombreComercial : d.emprendedorId)} — ${escapeHtml(d.formato)}</strong>
-                      <div class="field-hint">${escapeHtml(d.mes)} · ${escapeHtml(d.nota)}</div>
-                    </div>
-                    <select data-cnt-status="${escapeHtml(d.id)}" style="min-height:40px; padding:4px 8px; border-radius:8px; border:1px solid #b8c29c;">
-                      ${['Programado', 'En producción', 'Publicado'].map((st) => `<option value="${st}" ${d.estado === st ? 'selected' : ''}>${st}</option>`).join('')}
-                    </select>
-                  </div>
-                </div>
-              `;
-            })
-            .join('')}
-        </div>
-      </div>
+        <section class="panel-section-flat" style="padding-top:10px;">
+          <h3>Suscripciones de PYMEs (${filteredSubs.length})</h3>
+          <div class="table-wrap">
+            <table class="sheet-table">
+              <thead><tr><th>Emprendimiento</th><th>Plan</th><th>Monto BioTour</th><th>Vencimiento</th><th>Estado</th><th>Acciones</th></tr></thead>
+              <tbody>
+                ${filteredSubs
+                  .map((s) => {
+                    const emp = getEmp(s.emprendedorId);
+                    const plan = getPlan(s.planId);
+                    const est = s.estadoCalculado || s.estado;
+                    return `
+                      <tr>
+                        <td><strong>${escapeHtml(emp ? emp.nombreComercial : s.emprendedorId)}</strong></td>
+                        <td>${escapeHtml(plan ? plan.nombre : s.planId)}</td>
+                        <td>${plan && plan.esCotizable ? 'A medida' : formatCLP(plan ? plan.precioMensual : 0)}</td>
+                        <td>${formatDateLabel(s.fechaVencimiento)}</td>
+                        <td><span class="badge ${est === 'Activa' ? 'badge-ok' : 'badge-warn'}">${escapeHtml(est)}</span></td>
+                        <td>
+                          <div class="sheet-actions">
+                            ${s.voucher ? `<button type="button" class="btn btn-outline btn-xs" data-view-sub-v="${escapeHtml(s.id)}">Comprobante</button>` : ''}
+                            ${
+                              est === 'Pendiente de pago'
+                                ? `<button type="button" class="btn btn-forest btn-xs" data-approve-sub="${escapeHtml(s.id)}">Aprobar</button>
+                                   <button type="button" class="btn btn-danger btn-xs" data-reject-sub="${escapeHtml(s.id)}">Rechazar</button>`
+                                : '<span class="field-hint">—</span>'
+                            }
+                          </div>
+                        </td>
+                      </tr>
+                    `;
+                  })
+                  .join('')}
+              </tbody>
+            </table>
+          </div>
+        </section>
 
-      <div class="panel-card">
-        <h3>Suscripciones de PYMES (${subs.length})</h3>
-        <div class="item-list">
-          ${subs
-            .map((s) => {
-              const emp = getEmp(s.emprendedorId);
-              const plan = getPlan(s.planId);
-              const est = s.estadoCalculado || s.estado;
-              return `
-                <div class="item-card">
-                  <div class="item-card-head">
-                    <div>
-                      <strong>${escapeHtml(emp ? emp.nombreComercial : s.emprendedorId)}</strong>
-                      <div class="field-hint">Plan: <strong>${escapeHtml(plan ? plan.nombre : s.planId)}</strong> · Vence: ${formatDateLabel(s.fechaVencimiento)}</div>
-                    </div>
-                    <span class="badge ${est === 'Activa' ? 'badge-ok' : 'badge-warn'}">${escapeHtml(est)}</span>
-                  </div>
-                  <div class="item-actions">
-                    ${s.voucher ? `<button type="button" class="btn btn-outline btn-xs" data-view-sub-v="${escapeHtml(s.id)}">Ver comprobante</button>` : ''}
-                    ${
-                      est === 'Pendiente de pago'
-                        ? `<button type="button" class="btn btn-forest btn-xs" data-approve-sub="${escapeHtml(s.id)}">Aprobar</button>
-                           <button type="button" class="btn btn-danger btn-xs" data-reject-sub="${escapeHtml(s.id)}">Rechazar</button>`
-                        : ''
-                    }
-                  </div>
-                </div>
-              `;
-            })
-            .join('')}
-        </div>
+        <section class="panel-section-flat">
+          <h3>Portada Destacada (Add-on 15 días)</h3>
+          <form id="form-activate-portada" class="form-grid-3" style="align-items:end; margin-bottom:12px;">
+            <div class="field" style="margin-bottom:0;">
+              <label for="port-ficha">Emprendimiento</label>
+              <select id="port-ficha">
+                ${fichas.map((f) => `<option value="${escapeHtml(f.id)}">${escapeHtml(f.titulo)}</option>`).join('')}
+              </select>
+            </div>
+            <div class="field" style="margin-bottom:0;"><label for="port-monto">Valor 15 días (CLP)</label><input type="number" id="port-monto" value="14990" min="0"></div>
+            <button type="submit" class="btn btn-primary btn-sm">Activar / Extender 15 días</button>
+          </form>
+          <div class="table-wrap">
+            <table class="sheet-table">
+              <thead><tr><th>Emprendimiento</th><th>Vigencia</th><th>Monto</th><th>Estado</th><th>Acción</th></tr></thead>
+              <tbody>
+                ${filteredPortadas
+                  .map(
+                    (pt) => `
+                    <tr>
+                      <td><strong>${escapeHtml(pt.titulo)}</strong></td>
+                      <td>${formatDateLabel(pt.fechaInicio)} → ${formatDateLabel(pt.fechaFin)} (${pt.dias} d)</td>
+                      <td>${formatCLP(pt.montoPagado)}</td>
+                      <td><span class="badge ${pt.activo ? 'badge-ok' : 'badge-danger'}">${pt.activo ? 'Activa' : 'Pausada'}</span></td>
+                      <td><button type="button" class="btn btn-outline btn-xs" data-toggle-port="${escapeHtml(pt.id)}">${pt.activo ? 'Pausar' : 'Activar'}</button></td>
+                    </tr>
+                  `
+                  )
+                  .join('')}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="panel-section-flat">
+          <h3>Producción Mensual de Video en Redes (Plan 2)</h3>
+          <div class="table-wrap">
+            <table class="sheet-table">
+              <thead><tr><th>Emprendimiento</th><th>Formato</th><th>Mes</th><th>Nota</th><th>Estado</th></tr></thead>
+              <tbody>
+                ${deliverables
+                  .map((d) => {
+                    const emp = getEmp(d.emprendedorId);
+                    return `
+                      <tr>
+                        <td><strong>${escapeHtml(emp ? emp.nombreComercial : d.emprendedorId)}</strong></td>
+                        <td>${escapeHtml(d.formato)}</td>
+                        <td>${escapeHtml(d.mes)}</td>
+                        <td class="field-hint">${escapeHtml(d.nota || '')}</td>
+                        <td>
+                          <select data-cnt-status="${escapeHtml(d.id)}" class="sheet-select">
+                            ${['Programado', 'En producción', 'Publicado'].map((st) => `<option value="${st}" ${d.estado === st ? 'selected' : ''}>${st}</option>`).join('')}
+                          </select>
+                        </td>
+                      </tr>
+                    `;
+                  })
+                  .join('')}
+              </tbody>
+            </table>
+          </div>
+        </section>
       </div>
     `;
 
-    container.querySelectorAll('.form-edit-plan').forEach((form) => {
-      form.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const planId = form.getAttribute('data-plan-id');
-        await Store.savePlan({
-          id: planId,
-          nombre: form.querySelector('[name="nombre"]').value,
-          precioMensual: form.querySelector('[name="precioMensual"]').value,
-          maxUnidades: form.querySelector('[name="maxUnidades"]').value,
-          maxFotos: form.querySelector('[name="maxFotos"]').value,
-          maxVideos: form.querySelector('[name="maxVideos"]').value,
-          maxFichas: form.querySelector('[name="maxFichas"]').value,
-          beneficios: form.querySelector('[name="beneficios"]').value,
-          permiteGoogleCalendar: form.querySelector('[name="permiteGoogleCalendar"]').checked,
-          permiteIcal: form.querySelector('[name="permiteIcal"]').checked,
-          permiteAnaliticaCtr: form.querySelector('[name="permiteAnaliticaCtr"]').checked,
-          permiteCupones: form.querySelector('[name="permiteCupones"]').checked,
-          incluyeContenidoMensual: form.querySelector('[name="incluyeContenidoMensual"]').checked,
-          esCotizable: form.querySelector('[name="esCotizable"]').checked
-        });
-        showToast('Plan actualizado en vivo. Los paneles de las PYMES reflejan los nuevos límites.');
-        renderAdminPanel();
-      });
+    document.getElementById('com-period-sel').addEventListener('change', (e) => {
+      appState.adminFilters.comPeriod = e.target.value;
+      renderAdminPanel();
+    });
+
+    document.getElementById('btn-export-comercial-csv').addEventListener('click', () => {
+      const rows = [
+        ...filteredSubs.map((s) => {
+          const emp = getEmp(s.emprendedorId);
+          const plan = getPlan(s.planId);
+          return ['Suscripción', emp ? emp.nombreComercial : s.emprendedorId, plan ? plan.nombre : s.planId, plan ? plan.precioMensual : 0, s.fechaVencimiento || '', s.estadoCalculado || s.estado];
+        }),
+        ...filteredPortadas.map((pt) => ['Portada 15d', pt.titulo, 'Destacado Portada 15d', pt.montoPagado || 0, pt.fechaFin || '', pt.activo ? 'Activa' : 'Pausada'])
+      ];
+      exportSheetToCsv(`biotour-ingresos-propios-${comPeriod}.csv`, ['Concepto', 'Emprendimiento', 'Detalle', 'Monto CLP BioTour', 'Vigencia / Vencimiento', 'Estado'], rows);
     });
 
     document.getElementById('form-activate-portada').addEventListener('submit', async (e) => {
@@ -7186,7 +7507,12 @@
     });
 
     container.querySelectorAll('[data-toggle-port]').forEach((btn) => btn.addEventListener('click', async () => {
-      await Store.togglePortada15d(btn.getAttribute('data-toggle-port'));
+      const pid = btn.getAttribute('data-toggle-port');
+      await Store.togglePortada15d(pid);
+      showUndoToast('Estado de Portada 15d actualizado.', async () => {
+        await Store.togglePortada15d(pid);
+        renderAdminPanel();
+      });
       renderAdminPanel();
     }));
 
@@ -7206,6 +7532,8 @@
       renderAdminPanel();
     }));
     container.querySelectorAll('[data-reject-sub]').forEach((btn) => btn.addEventListener('click', async () => {
+      const ok = await showConfirmDialog('¿Rechazar este comprobante de suscripción?', { okLabel: 'Sí, rechazar', danger: true });
+      if (!ok) return;
       await Store.rejectSubscription(btn.getAttribute('data-reject-sub'), 'Rechazada en revisión');
       showToast('Suscripción rechazada.');
       renderAdminPanel();
@@ -7213,87 +7541,255 @@
   }
 
   async function renderAdminCoberturaBitacoraTab(container) {
-    const [fichas, categorias, auditoria] = await Promise.all([
+    const [fichas, auditoria] = await Promise.all([
       Store.getFichas({ includePaused: true }),
-      Store.getCategoriasExperiencia(),
       Store.getAuditoria()
     ]);
 
+    const fState = appState.adminFilters;
+    const auditQ = (fState.auditSearch || '').trim().toLowerCase();
+    const auditPeriod = fState.auditPeriod || 'all';
+
+    const comunaStats = Store.COMUNAS_BIOBIO.map((comuna) => ({
+      comuna,
+      fichas: fichas.filter((f) => f.comuna === comuna && f.publicada !== false).length
+    })).sort((a, b) => b.fichas - a.fichas);
+    const maxF = Math.max(1, ...comunaStats.map((c) => c.fichas));
+    const cubiertas = comunaStats.filter((c) => c.fichas > 0).length;
+
+    const filteredAudit = auditoria.filter((ev) => {
+      if (!matchesPeriodFilter(ev.fecha || ev.timestamp, auditPeriod)) return false;
+      if (auditQ) {
+        const hay = `${ev.actor || ''} ${ev.accion || ''} ${ev.detalle || ''}`.toLowerCase();
+        if (!hay.includes(auditQ)) return false;
+      }
+      return true;
+    });
+
     container.innerHTML = `
       <div class="panel-card">
-        <h3>Categorías de Experiencias y servicios (${categorias.length} activas · editables)</h3>
-        <p class="field-hint" style="margin-top:0;">Las categorías configuradas aquí se sincronizan con el buscador público de Experiencias y servicios.</p>
-        <form id="form-admin-add-cat" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
-          <input type="text" id="adm-new-cat" required placeholder="Ej: Observación de Aves o Termas" style="flex:1; min-width:220px; min-height:42px; padding:6px 10px; border-radius:8px; border:1.5px solid #b8c29c;">
-          <button type="submit" class="btn btn-forest btn-sm">+ Agregar categoría</button>
-        </form>
-        <div style="display:flex; flex-wrap:wrap; gap:8px;">
-          ${categorias
-            .map(
-              (cat) => `
-              <span class="badge badge-bosque" style="display:inline-flex; align-items:center; gap:6px; padding:6px 10px; font-size:0.86rem;">
-                ${escapeHtml(cat)}
-                <button type="button" data-adm-del-cat="${escapeHtml(cat)}" aria-label="Eliminar ${escapeHtml(cat)}" style="background:none; border:none; color:inherit; cursor:pointer; font-weight:800; padding:0 2px;">✕</button>
-              </span>
-            `
-            )
-            .join('')}
-        </div>
-      </div>
+        <section class="panel-section-flat" style="padding-top:0;">
+          <div class="item-card-head" style="margin-bottom:10px;">
+            <div>
+              <h3 style="margin:0;">Cobertura Territorial — 14 Comunas (${cubiertas}/14 activas)</h3>
+              <p class="field-hint" style="margin:2px 0 0;">Las comunas en gris (0 fichas) marcan oportunidad comercial de captación.</p>
+            </div>
+            <button type="button" class="btn btn-forest btn-xs" id="btn-export-cobertura-csv">&#128196; Exportar Cobertura</button>
+          </div>
+          <div class="hbar-list" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:10px 22px;">
+            ${comunaStats
+              .map((c) => {
+                const pct = c.fichas > 0 ? Math.max(14, Math.round((c.fichas / maxF) * 100)) : 0;
+                return `
+                  <div class="hbar-row">
+                    <div class="hbar-meta">
+                      <span><strong>${escapeHtml(c.comuna)}</strong></span>
+                      <span class="badge ${c.fichas > 0 ? 'badge-ok' : 'badge-comuna'}">${c.fichas} ficha(s)</span>
+                    </div>
+                    <div class="hbar-track"><div class="hbar-fill ${c.fichas === 0 ? 'empty' : ''}" style="width:${pct}%;"></div></div>
+                  </div>
+                `;
+              })
+              .join('')}
+          </div>
+        </section>
 
-      <div class="panel-card">
-        <h3>Cobertura Territorial — 14 Comunas de la Provincia de Biobío</h3>
-        <div class="coverage-grid">
-          ${Store.COMUNAS_BIOBIO.map((comuna) => {
-            const countFichas = fichas.filter((f) => f.comuna === comuna && f.publicada !== false).length;
-            return `<div class="coverage-tile ${countFichas > 0 ? 'covered' : ''}"><strong>${escapeHtml(comuna)}</strong><div class="field-hint">${countFichas} ficha(s)</div></div>`;
-          }).join('')}
-        </div>
-      </div>
-
-      <div class="panel-card">
-        <h3>Bitácora de Auditoría reciente (${auditoria.length} eventos)</h3>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>Fecha / Hora</th><th>Actor</th><th>Acción</th><th>Detalle</th></tr></thead>
-            <tbody>
-              ${auditoria
-                .slice(0, 20)
-                .map(
-                  (ev) => `
-                  <tr>
-                    <td>${escapeHtml(formatDateTime(ev.fecha || ev.timestamp || new Date().toISOString()))}</td>
-                    <td><strong>${escapeHtml(ev.actor || 'Sistema')}</strong></td>
-                    <td>${escapeHtml(ev.accion || '')}</td>
-                    <td>${escapeHtml(ev.detalle || '')}</td>
-                  </tr>
-                `
-                )
-                .join('')}
-            </tbody>
-          </table>
-        </div>
+        <section class="panel-section-flat">
+          <div class="sheet-toolbar">
+            <strong style="font-size:1rem;">Bitácora de Auditoría (${filteredAudit.length})</strong>
+            <input type="search" id="audit-search" class="sheet-search" value="${escapeHtml(fState.auditSearch || '')}" placeholder="Buscar actor, acción o detalle...">
+            <select id="audit-period" class="sheet-select" aria-label="Filtrar período auditoría">
+              <option value="all" ${auditPeriod === 'all' ? 'selected' : ''}>Todo el período</option>
+              <option value="30d" ${auditPeriod === '30d' ? 'selected' : ''}>Últimos 30 días</option>
+              <option value="90d" ${auditPeriod === '90d' ? 'selected' : ''}>Últimos 3 meses</option>
+            </select>
+            <button type="button" class="btn btn-forest btn-xs" id="btn-export-audit-csv" ${filteredAudit.length === 0 ? 'disabled' : ''}>
+              &#128196; Exportar Excel (${filteredAudit.length})
+            </button>
+          </div>
+          <div class="table-wrap">
+            <table class="sheet-table">
+              <thead><tr><th>Fecha / Hora</th><th>Actor</th><th>Acción</th><th>Detalle</th></tr></thead>
+              <tbody>
+                ${
+                  filteredAudit.length === 0
+                    ? '<tr><td colspan="4" class="field-hint" style="text-align:center; padding:16px;">Sin eventos para los filtros actuales.</td></tr>'
+                    : filteredAudit
+                        .slice(0, 40)
+                        .map(
+                          (ev) => `
+                          <tr>
+                            <td>${escapeHtml(formatDateTime(ev.fecha || ev.timestamp || new Date().toISOString()))}</td>
+                            <td><strong>${escapeHtml(ev.actor || 'Sistema')}</strong></td>
+                            <td>${escapeHtml(ev.accion || '')}</td>
+                            <td>${escapeHtml(ev.detalle || '')}</td>
+                          </tr>
+                        `
+                        )
+                        .join('')
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
       </div>
     `;
 
-    document.getElementById('form-admin-add-cat').addEventListener('submit', async (e) => {
+    document.getElementById('audit-search').addEventListener('input', (e) => { fState.auditSearch = e.target.value; renderAdminPanel(); });
+    document.getElementById('audit-period').addEventListener('change', (e) => { fState.auditPeriod = e.target.value; renderAdminPanel(); });
+    document.getElementById('btn-export-cobertura-csv').addEventListener('click', () => {
+      exportSheetToCsv('biotour-cobertura-14-comunas.csv', ['Comuna', 'Fichas Publicadas', 'Estado Cobertura'], comunaStats.map((c) => [c.comuna, c.fichas, c.fichas > 0 ? 'Activa' : 'Sin cobertura']));
+    });
+    document.getElementById('btn-export-audit-csv').addEventListener('click', () => {
+      exportSheetToCsv('biotour-auditoria.csv', ['Fecha / Hora', 'Actor', 'Acción', 'Detalle'], filteredAudit.map((ev) => [formatDateTime(ev.fecha || ev.timestamp || ''), ev.actor || 'Sistema', ev.accion || '', ev.detalle || '']));
+    });
+  }
+
+  async function renderAdminConfigTab(container) {
+    const [cfg, plans, categorias] = await Promise.all([
+      Store.getBioTourConfig(),
+      Store.getPlans(),
+      Store.getCategoriasExperiencia()
+    ]);
+    const bank = (cfg && (cfg.banco || cfg.cuentaBancaria)) || {};
+    const sbConfigured = Boolean(global.BioTourSupabase && global.BioTourSupabase.isConfigured());
+
+    container.innerHTML = `
+      <div class="panel-card">
+        <section class="panel-section-flat" style="padding-top:0;">
+          <h3>Cuenta bancaria oficial de BioTour</h3>
+          <p class="field-hint" style="margin-top:0;">Se muestra a los emprendedores para el pago de suscripciones y Portada Destacada.</p>
+          <form id="form-cfg-biotour-bank" class="form-grid-3">
+            <div class="field"><label for="cfg-b-inst">Banco *</label><input type="text" id="cfg-b-inst" required value="${escapeHtml(bank.institucion || '')}"></div>
+            <div class="field"><label for="cfg-b-tipo">Tipo cuenta *</label><input type="text" id="cfg-b-tipo" required value="${escapeHtml(bank.tipoCuenta || '')}"></div>
+            <div class="field"><label for="cfg-b-num">N° cuenta *</label><input type="text" id="cfg-b-num" required value="${escapeHtml(bank.numero || '')}"></div>
+            <div class="field"><label for="cfg-b-tit">Titular *</label><input type="text" id="cfg-b-tit" required value="${escapeHtml(bank.titular || '')}"></div>
+            <div class="field"><label for="cfg-b-rut">RUT *</label><input type="text" id="cfg-b-rut" required value="${escapeHtml(bank.rut || '')}"></div>
+            <div class="field"><label for="cfg-b-mail">Correo comprobantes *</label><input type="email" id="cfg-b-mail" required value="${escapeHtml(bank.correoComprobante || '')}"></div>
+            <div style="grid-column:1 / -1;"><button type="submit" class="btn btn-primary btn-sm">Guardar cuenta bancaria BioTour</button></div>
+          </form>
+        </section>
+
+        <section class="panel-section-flat">
+          <h3>Planes oficiales BioTour (precios y topes)</h3>
+          <div class="table-wrap">
+            <table class="sheet-table">
+              <thead><tr><th>Plan</th><th>Precio mensual (CLP)</th><th>Modalidades</th><th>Fotos</th><th>Videos</th><th>Video mensual</th><th>Acción</th></tr></thead>
+              <tbody>
+                ${plans
+                  .map(
+                    (p) => `
+                    <tr data-cfg-plan-row="${escapeHtml(p.id)}">
+                      <td><input type="text" class="sheet-inline-input" name="nombre" value="${escapeHtml(p.nombre)}" style="min-width:190px;"></td>
+                      <td><input type="number" class="sheet-inline-input" name="precioMensual" value="${p.precioMensual}" min="0" style="width:110px;"></td>
+                      <td><input type="number" class="sheet-inline-input" name="maxUnidades" value="${p.maxUnidades}" min="1" style="width:72px;"></td>
+                      <td><input type="number" class="sheet-inline-input" name="maxFotos" value="${p.maxFotos}" min="1" style="width:72px;"></td>
+                      <td><input type="number" class="sheet-inline-input" name="maxVideos" value="${p.maxVideos}" min="0" style="width:72px;"></td>
+                      <td style="text-align:center;"><input type="checkbox" name="incluyeContenidoMensual" ${p.incluyeContenidoMensual ? 'checked' : ''} aria-label="Video mensual ${escapeHtml(p.nombre)}"></td>
+                      <td><button type="button" class="btn btn-forest btn-xs" data-cfg-save-plan="${escapeHtml(p.id)}">Guardar</button></td>
+                    </tr>
+                  `
+                  )
+                  .join('')}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="panel-section-flat">
+          <h3>Categorías de Experiencias y Servicios (${categorias.length})</h3>
+          <form id="form-cfg-add-cat" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
+            <input type="text" id="cfg-new-cat" class="sheet-search" required placeholder="Ej: Observación de Aves o Termas">
+            <button type="submit" class="btn btn-forest btn-sm">+ Agregar categoría</button>
+          </form>
+          <div style="display:flex; flex-wrap:wrap; gap:8px;">
+            ${categorias
+              .map(
+                (cat) => `
+                <span class="badge badge-bosque" style="display:inline-flex; align-items:center; gap:6px; padding:6px 10px; font-size:0.86rem;">
+                  ${escapeHtml(cat)}
+                  <button type="button" data-cfg-del-cat="${escapeHtml(cat)}" aria-label="Eliminar ${escapeHtml(cat)}" style="background:none; border:none; color:inherit; cursor:pointer; font-weight:800; padding:0 2px;">✕</button>
+                </span>
+              `
+              )
+              .join('')}
+          </div>
+        </section>
+
+        <section class="panel-section-flat">
+          <div class="item-card-head">
+            <div>
+              <h3 style="margin:0;">Integración Cloud Supabase & Seguridad RLS</h3>
+              <p class="field-hint" style="margin:2px 0 0;">Modo actual: <strong>${sbConfigured ? 'Conectado a Supabase (Cloud)' : 'Modo Simulado Local (Cloudflare)'}</strong></p>
+            </div>
+            <button type="button" class="btn btn-outline btn-sm" id="btn-cfg-open-supabase">&#9729; Abrir diagnóstico Supabase</button>
+          </div>
+        </section>
+      </div>
+    `;
+
+    document.getElementById('form-cfg-biotour-bank').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      await Store.saveBioTourBank({
+        institucion: document.getElementById('cfg-b-inst').value,
+        tipoCuenta: document.getElementById('cfg-b-tipo').value,
+        numero: document.getElementById('cfg-b-num').value,
+        titular: document.getElementById('cfg-b-tit').value,
+        rut: document.getElementById('cfg-b-rut').value,
+        correoComprobante: document.getElementById('cfg-b-mail').value
+      });
+      showToast('Cuenta bancaria oficial BioTour actualizada.');
+    });
+
+    container.querySelectorAll('[data-cfg-save-plan]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const pid = btn.getAttribute('data-cfg-save-plan');
+        const tr = container.querySelector(`[data-cfg-plan-row="${pid}"]`);
+        const orig = plans.find((p) => p.id === pid);
+        if (!tr || !orig) return;
+        await Store.savePlan({
+          ...orig,
+          nombre: tr.querySelector('[name="nombre"]').value,
+          precioMensual: tr.querySelector('[name="precioMensual"]').value,
+          maxUnidades: tr.querySelector('[name="maxUnidades"]').value,
+          maxFotos: tr.querySelector('[name="maxFotos"]').value,
+          maxVideos: tr.querySelector('[name="maxVideos"]').value,
+          incluyeContenidoMensual: tr.querySelector('[name="incluyeContenidoMensual"]').checked
+        });
+        showToast('Plan actualizado en vivo.');
+        renderAdminPanel();
+      });
+    });
+
+    document.getElementById('form-cfg-add-cat').addEventListener('submit', async (e) => {
       e.preventDefault();
       try {
-        await Store.addCategoriaExperiencia(document.getElementById('adm-new-cat').value);
-        showToast('Categoría agregada al catálogo.');
+        await Store.addCategoriaExperiencia(document.getElementById('cfg-new-cat').value);
+        showToast('Categoría agregada al portal.');
         renderAdminPanel();
       } catch (err) { showToast(err.message, true); }
     });
 
-    container.querySelectorAll('[data-adm-del-cat]').forEach((btn) => {
+    container.querySelectorAll('[data-cfg-del-cat]').forEach((btn) => {
       btn.addEventListener('click', async () => {
+        const cat = btn.getAttribute('data-cfg-del-cat');
+        const ok = await showConfirmDialog(`¿Eliminar la categoría "${cat}" del catálogo?`, { okLabel: 'Sí, eliminar', danger: true });
+        if (!ok) return;
         try {
-          await Store.deleteCategoriaExperiencia(btn.getAttribute('data-adm-del-cat'));
+          await Store.deleteCategoriaExperiencia(cat);
           showToast('Categoría eliminada.');
           renderAdminPanel();
         } catch (err) { showToast(err.message, true); }
       });
     });
+
+    const sbBtn = document.getElementById('btn-cfg-open-supabase');
+    if (sbBtn) {
+      sbBtn.addEventListener('click', () => {
+        openModal('modal-supabase-live');
+        renderSupabaseLiveModal();
+      });
+    }
   }
 
   async function renderAdminCuponesCoberturaTab(container) {
@@ -8011,7 +8507,8 @@
     document.getElementById('tour-btn-skip').addEventListener('click', () => TourEngine.stop());
 
     document.getElementById('btn-open-emp-wizard').addEventListener('click', openEmpWizardModal);
-    document.getElementById('btn-edit-biotour-bank').addEventListener('click', openBioTourBankModal);
+    const editBankBtn = document.getElementById('btn-edit-biotour-bank');
+    if (editBankBtn) editBankBtn.addEventListener('click', openBioTourBankModal);
 
     const resetBtn = document.getElementById('btn-reset-demo');
     if (resetBtn) {

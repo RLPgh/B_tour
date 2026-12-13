@@ -29,9 +29,15 @@
      |               |-- Sí (Empresa)  --> Registro + Aviso 8.1 + Plan mensual (Mercado Pago)
      |               |-- No (Vitrina)  --> Enlace formalización (Empresa en un Día) + Registro modo Vitrina (WhatsApp)
      |
-     +--> [Panel Emprendedor] Calendario 1-Toque + Google Cal | Pagos | Mi Oferta | Cupones | Plan (Mercado Pago + check mensual)
+     +--> [Panel Emprendedor] Calendario | Reservas | Mi Oferta | Galería | Plan y Marketing | Configuración
      |
-     +--> [Panel Admin BioTour] Hoy | Moderación | Crecimiento e Impacto PYMEs (SIN montos CLP de ventas) | Planes | Permanencia
+     +--> [Panel Admin BioTour]
+             |-- 1. Hoy (4 KPIs propios + SVG ingresos BioTour + cola solo alertas > 0)
+             |-- 2. Emprendimientos (Hoja de cálculo con buscar/filtrar/agrupar + Donut SVG + CSV + Afiliaciones)
+             |-- 3. Calidad (Moderación 24h con switch Vista previa/Tabla + Reseñas, Permanencia <3.0 y Lista Negra)
+             |-- 4. Comercial (Suscripciones + Portada 15d + CSV + Videos Plan 2 + Cupones + Consultas WhatsApp)
+             |-- 5. Cobertura y Auditoría (Barras 14 comunas + Bitácora filtrable por período + CSV)
+             +-- 6. Configuración (Cuenta bancaria BioTour + 3 Planes + Categorías + Cloud Supabase)
 ```
 
 ---
@@ -44,7 +50,7 @@
 | **Ficha Única** | Galería, modalidades, adicionales, política de cancelación y bloque de reserva (si `es_empresa = true`). | Ficha sin reseñas muestra `"Nuevo en BioTour"` + `"Sin evaluaciones todavía"`. | Indicador de recálculo discreto (`>= 150ms`) al cambiar modalidad/fechas. | Error inline junto al campo inválido (ej. fechas invertidas o formato archivo rechazado). | Si `es_empresa = false`: oculta checkout/IVA y muestra bloque *Vitrina informativa* + CTA **WhatsApp**. |
 | **Checkout (`pagos`)** | Selector `Pasarela (Mercado Pago / Kushki)` vs `Transferencia`, desglose neto + IVA 19% (+2% solo pasarela). | Carrito vacío redirige con aviso claro al selector de modalidades. | Estado `disabled` + texto *"Conectando con pasarela..."* evitando doble envío. | Mensaje de rechazo de pasarela o archivo inválido sin perder la selección del carrito. | Pasarela valida al instante (`validado_inmediato`); transferencia queda en `en_revision_dia_siguiente`. |
 | **BioTour Emprende** | Dos tarjetas claras: *"Soy empresa (Inicio de Actividades)"* vs *"Aún no me formalizo (Solo vitrina / Empresa en un Día)"*. | N/A (siempre presenta ambas opciones). | Transición suave al abrir redirección externa de *Empresa en un Día*. | Aviso si falta aceptar Aviso 8.1 o T&C antes de habilitar el botón principal. | Cambio de estado `es_empresa = false -> true` desbloquea reservas sin perder la ficha creada. |
-| **Panel Admin (Impacto)** | Tarjetas de crecimiento operativo (ej. `1 -> 10 cabañas`, estado `Empresa` vs `Vitrina`, reservas completadas). | *"Sin emprendimientos registrados en este filtro"* + acción limpiar. | Skeleton de filas de tabla (`200ms` delay). | Banner inline no destructivo si falla la persistencia. | **Cero montos CLP de ventas de terceros** visibles en cualquier sub-pestaña del administrador. |
+| **Panel Admin (Hoja de Cálculo)** | Tablas planas (máx. 1 nivel de superficie) con búsqueda, filtros, agrupación por Comuna/Plan/Tipo, período, gráficos SVG y exportación Excel CSV (UTF-8 BOM + anti-formula injection). | *"Sin registros para los filtros seleccionados"* + botón *"Limpiar filtros"* + botón Exportar deshabilitado (`0 filas`). | Transición limpia sin parpadeo al filtrar o cambiar pestaña. | Diálogo de confirmación antes de eliminar + toast con botón **Deshacer** para acciones reversibles rápidas. | **Cero montos CLP de ventas de terceros** visibles o exportables en cualquier pestaña; vista móvil con scroll horizontal contenido en `.table-wrap`. |
 
 ---
 

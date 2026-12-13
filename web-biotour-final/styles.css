@@ -5765,6 +5765,196 @@ button.today-rail-row:hover {
   background: #ed832b;
 }
 
+/* ==========================================================================
+   Panel Admin — Hoja de Cálculo, Gráficos SVG y Toast Deshacer
+   ========================================================================== */
+.toast-undo {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+.toast-undo-btn {
+  background: #ed832b;
+  color: #212c02;
+  border: none;
+  border-radius: 999px;
+  padding: 4px 12px;
+  font-weight: 800;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+.toast-undo-btn:hover {
+  background: #f59c52;
+}
+
+.admin-exec-grid {
+  display: grid;
+  grid-template-columns: minmax(260px, 1fr) minmax(280px, 1.25fr);
+  gap: 24px;
+  align-items: start;
+}
+.admin-charts-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 18px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--borde);
+}
+.svg-donut-wrap {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.svg-donut-legend {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.86rem;
+}
+.svg-legend-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.svg-legend-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+.svg-bar-chart {
+  width: 100%;
+  max-width: 360px;
+  height: auto;
+  display: block;
+}
+
+.flat-alert-list {
+  display: flex;
+  flex-direction: column;
+}
+.flat-alert-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--borde);
+  flex-wrap: wrap;
+}
+.flat-alert-row:last-child {
+  border-bottom: none;
+}
+.flat-alert-row.is-urgent strong {
+  color: #6b372c;
+}
+
+.sheet-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 12px;
+}
+.sheet-search {
+  flex: 1 1 200px;
+  min-width: 180px;
+  min-height: 38px;
+  padding: 6px 11px;
+  border-radius: 8px;
+  border: 1.5px solid #c5cbb5;
+  background: #fff;
+  font-family: inherit;
+  font-size: 0.88rem;
+}
+.sheet-select {
+  min-height: 38px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1.5px solid #c5cbb5;
+  background: #fff;
+  font-family: inherit;
+  font-size: 0.85rem;
+}
+.sheet-view-toggle {
+  display: inline-flex;
+  gap: 4px;
+}
+.sheet-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+}
+.sheet-table thead th {
+  position: sticky;
+  top: 0;
+  background: #f4f5ec;
+  color: #212c02;
+  font-weight: 800;
+  text-align: left;
+  padding: 10px 10px;
+  border-bottom: 2px solid #cfd5be;
+  white-space: nowrap;
+}
+.sheet-table tbody td {
+  padding: 9px 10px;
+  border-bottom: 1px solid #e7eadb;
+  vertical-align: middle;
+}
+.sheet-table tbody tr:nth-child(even) {
+  background: #fafbf6;
+}
+.sheet-table tbody tr:hover {
+  background: #f1f4e6;
+}
+.sheet-group-row td {
+  background: #e9eedb !important;
+  color: #212c02;
+  padding: 7px 10px !important;
+  border-top: 1.5px solid #cfd5be;
+}
+.sheet-actions {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.sheet-thumb {
+  width: 56px;
+  height: 42px;
+  border-radius: 6px;
+  overflow: hidden;
+  border: 1px solid #cfd5be;
+  cursor: pointer;
+  background: #f0f2e8;
+}
+.sheet-thumb img,
+.sheet-thumb video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.sheet-inline-input {
+  min-height: 34px;
+  padding: 4px 8px;
+  border: 1px solid #c5cbb5;
+  border-radius: 6px;
+  font-family: inherit;
+  font-size: 0.86rem;
+  background: #fff;
+}
+.hbar-fill.empty {
+  background: #d5d8cc;
+}
+
+@media (max-width: 768px) {
+  .admin-exec-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto !important;
