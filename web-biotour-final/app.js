@@ -1141,7 +1141,7 @@
         <form id="form-auth-login">
           <div class="field">
             <label for="auth-email">Correo electrónico *</label>
-            <input type="email" id="auth-email" required placeholder="tu@correo.cl" autocomplete="email">
+            <input type="email" id="auth-email" required placeholder="tu@correo.cl" autocomplete="email" value="${escapeHtml(appState.authResetEmail || '')}">
           </div>
           <div class="field">
             <div style="display:flex; justify-content:space-between; align-items:center;">
@@ -1149,6 +1149,7 @@
               <button type="button" class="link-btn" id="btn-auth-forgot" style="font-size:0.82rem;">¿Olvidaste tu contraseña?</button>
             </div>
             <input type="password" id="auth-pass" required placeholder="Ingresa tu contraseña" autocomplete="current-password" style="margin-top:6px;">
+            <div style="text-align:right;"><button type="button" class="link-btn" data-toggle-pass="auth-pass" style="font-size:0.8rem;">Mostrar</button></div>
           </div>
           <button type="submit" class="btn btn-forest btn-block" style="margin-top:6px;">Ingresar a BioTour</button>
         </form>
@@ -1168,7 +1169,11 @@
 
       const forgotBtn = document.getElementById('btn-auth-forgot');
       if (forgotBtn) {
-        forgotBtn.addEventListener('click', () => showToast('Te enviaremos un enlace de recuperación a tu correo registrado.'));
+        forgotBtn.addEventListener('click', () => {
+          appState.authResetEmail = document.getElementById('auth-email').value.trim();
+          appState.authModalTab = 'forgot';
+          renderAuthModal();
+        });
       }
 
       document.getElementById('form-auth-login').addEventListener('submit', async (e) => {
@@ -1244,6 +1249,89 @@
         appState.pendingAdmin2FA = null;
         await completeLoginSuccess(adminUser);
       });
+    } else if (tab === 'forgot') {
+      body.innerHTML = `
+        <div class="auth-brand-head">
+          <img src="./assets/logo-negro.png" alt="BioTour">
+          <h3>Recuperar contraseña</h3>
+          <p>Te enviaremos un código de 6 dígitos para restablecer tu contraseña.</p>
+        </div>
+        <form id="form-auth-forgot">
+          <div class="field">
+            <label for="forgot-email">Correo electrónico *</label>
+            <input type="email" id="forgot-email" required placeholder="tu@correo.cl" autocomplete="email" value="${escapeHtml(appState.authResetEmail || '')}">
+          </div>
+          <button type="submit" class="btn btn-forest btn-block">Enviar código de recuperación</button>
+          <div style="text-align:center; margin-top:10px;"><button type="button" class="link-btn" data-auth-tab="login" style="font-size:0.84rem;">&larr; Volver a iniciar sesión</button></div>
+        </form>
+      `;
+      document.getElementById('form-auth-forgot').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const emailVal = document.getElementById('forgot-email').value.trim();
+        try {
+          const existe = await Store.accountExists(emailVal);
+          if (!existe) { showToast('No encontramos una cuenta con ese correo.', true); return; }
+          const code = String(Math.floor(100000 + Math.random() * 900000));
+          appState.pendingReset = { email: emailVal, code, expiresAt: Date.now() + 10 * 60 * 1000 };
+          appState.authResetEmail = emailVal;
+          appState.authModalTab = 'reset';
+          showToast(`Código de recuperación enviado a ${emailVal}: ${code}`);
+          renderAuthModal();
+        } catch (err) { showToast(err.message, true); }
+      });
+    } else if (tab === 'reset') {
+      const pend = appState.pendingReset;
+      if (!pend || !pend.email) { appState.authModalTab = 'forgot'; renderAuthModal(); return; }
+      body.innerHTML = `
+        <div class="auth-brand-head">
+          <img src="./assets/logo-negro.png" alt="BioTour">
+          <h3>Nueva contraseña</h3>
+          <p>Ingresa el código de 6 dígitos que enviamos a <strong>${escapeHtml(pend.email)}</strong> y tu nueva contraseña.</p>
+        </div>
+        <form id="form-auth-reset">
+          <div class="field">
+            <label for="reset-code">Código de verificación (6 dígitos) *</label>
+            <input type="text" id="reset-code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required placeholder="Ej: 482910" autocomplete="one-time-code" style="letter-spacing:0.2em; text-align:center; font-weight:700;">
+          </div>
+          <div class="field">
+            <label for="reset-pass">Nueva contraseña *</label>
+            <input type="password" id="reset-pass" required minlength="8" autocomplete="new-password" placeholder="Mínimo 8 caracteres, 1 mayúscula y 1 número">
+            <div style="text-align:right;"><button type="button" class="link-btn" data-toggle-pass="reset-pass" style="font-size:0.8rem;">Mostrar</button></div>
+          </div>
+          <div class="field">
+            <label for="reset-pass2">Repetir nueva contraseña *</label>
+            <input type="password" id="reset-pass2" required autocomplete="new-password" placeholder="Vuelve a escribir tu contraseña">
+          </div>
+          <button type="submit" class="btn btn-forest btn-block">Restablecer contraseña</button>
+          <div style="display:flex; justify-content:space-between; margin-top:10px;">
+            <button type="button" class="link-btn" id="btn-reset-resend" style="font-size:0.84rem;">Reenviar código</button>
+            <button type="button" class="link-btn" data-auth-tab="login" style="font-size:0.84rem;">Cancelar</button>
+          </div>
+        </form>
+      `;
+      document.getElementById('btn-reset-resend').addEventListener('click', () => {
+        const code = String(Math.floor(100000 + Math.random() * 900000));
+        appState.pendingReset = { email: pend.email, code, expiresAt: Date.now() + 10 * 60 * 1000 };
+        showToast(`Nuevo código enviado a ${pend.email}: ${code}`);
+      });
+      document.getElementById('form-auth-reset').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const cur = appState.pendingReset;
+        if (!cur || Date.now() > cur.expiresAt) { showToast('El código expiró. Solicita uno nuevo.', true); return; }
+        const entered = document.getElementById('reset-code').value.trim();
+        if (entered !== cur.code) { showToast('Código incorrecto.', true); return; }
+        const p1 = document.getElementById('reset-pass').value;
+        const p2 = document.getElementById('reset-pass2').value;
+        if (p1 !== p2) { showToast('Las contraseñas no coinciden.', true); return; }
+        try {
+          await Store.resetPassword(cur.email, p1);
+          appState.pendingReset = null;
+          appState.authModalTab = 'login';
+          appState.authResetEmail = cur.email;
+          showToast('Contraseña actualizada. Ya puedes iniciar sesión.');
+          renderAuthModal();
+        } catch (err) { showToast(err.message, true); }
+      });
     } else if (tab === 'register_traveler') {
       body.innerHTML = `
         ${tabsHtml}
@@ -1270,7 +1358,13 @@
               <span data-rule="upper">1 mayúscula</span>
               <span data-rule="num">1 número</span>
             </div>
+            <div style="text-align:right;"><button type="button" class="link-btn" data-toggle-pass="reg-t-pass" style="font-size:0.8rem;">Mostrar</button></div>
             <div class="field-error-inline" id="reg-t-pass-error" role="alert" style="display:none; color:#b42318; font-size:0.82rem; margin-top:4px;"></div>
+          </div>
+          <div class="field">
+            <label for="reg-t-pass2">Repetir contraseña *</label>
+            <input type="password" id="reg-t-pass2" required autocomplete="new-password" placeholder="Vuelve a escribir tu contraseña">
+            <div class="field-error-inline" id="reg-t-pass2-error" role="alert" style="display:none; color:#b42318; font-size:0.82rem; margin-top:4px;"></div>
           </div>
           <label class="checkbox-row" style="display:flex; gap:8px; align-items:flex-start; margin-bottom:8px; font-size:0.86rem;">
             <input type="checkbox" id="reg-t-edad" required style="margin-top:3px;">
@@ -1322,6 +1416,15 @@
           if (passInput) passInput.focus();
           return;
         }
+        const pass2El = document.getElementById('reg-t-pass2');
+        const pass2Err = document.getElementById('reg-t-pass2-error');
+        if (pass2El && pass2El.value !== passVal) {
+          if (pass2Err) { pass2Err.textContent = 'Las contraseñas no coinciden.'; pass2Err.style.display = 'block'; }
+          showToast('Las contraseñas no coinciden.', true);
+          pass2El.focus();
+          return;
+        }
+        if (pass2Err) pass2Err.style.display = 'none';
         const edadOk = document.getElementById('reg-t-edad').checked;
         const termsOk = document.getElementById('reg-t-terms').checked;
         if (!edadOk) { showToast('Debes confirmar que eres mayor de 18 años.', true); return; }
@@ -1510,6 +1613,18 @@
         renderAuthModal();
       });
     });
+
+    // Mostrar/ocultar contraseña (todos los campos con data-toggle-pass del modal).
+    body.querySelectorAll('[data-toggle-pass]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const inp = document.getElementById(btn.getAttribute('data-toggle-pass'));
+        if (!inp) return;
+        const mostrar = inp.type === 'password';
+        inp.type = mostrar ? 'text' : 'password';
+        btn.textContent = mostrar ? 'Ocultar' : 'Mostrar';
+        btn.setAttribute('aria-pressed', String(mostrar));
+      });
+    });
   }
 
   /* ========================================================================
@@ -1620,13 +1735,27 @@
       return f ? f.titulo : fid;
     };
 
+    // Filtro por estado
+    const estadosFiltro = ['todas', 'Pendiente', 'Reservado', 'Completada', 'Cancelada'];
+    const filtroActivo = estadosFiltro.includes(appState.misResFilter) ? appState.misResFilter : 'todas';
+    const countEstado = (e) => (e === 'todas' ? reservasAll.length : reservasAll.filter((r) => r.estado === e).length);
+    const reservasFiltradas = filtroActivo === 'todas' ? reservasAll : reservasAll.filter((r) => r.estado === filtroActivo);
+    const pillsHtml = reservasAll.length === 0
+      ? ''
+      : `<div class="emp-subtabs" style="margin-bottom:12px; flex-wrap:wrap;">${estadosFiltro
+          .map((e) => `<button type="button" class="emp-subtab-pill ${filtroActivo === e ? 'active' : ''}" data-mis-res-filter="${e}">${e === 'todas' ? 'Todas' : escapeHtml(e)} (${countEstado(e)})</button>`)
+          .join('')}</div>`;
+
     body.innerHTML = `
       <p style="margin-top:0;">Historial asociado a <strong>${escapeHtml(u.nombre)}</strong> (${escapeHtml(u.email)})</p>
+      ${pillsHtml}
       ${
         reservasAll.length === 0
           ? '<div class="notice">Aún no registras reservas con esta cuenta.</div>'
+          : reservasFiltradas.length === 0
+          ? '<div class="notice">No hay reservas en esta bandeja.</div>'
           : `<div class="item-list">
-              ${reservasAll
+              ${reservasFiltradas
                 .map((r) => {
                   const existingRev = reviews.find((rv) => rv.reservaId === r.id);
                   const yaCalificada = Boolean(existingRev);
@@ -1691,6 +1820,7 @@
                         <strong>Voucher 1 (50%):</strong> ${formatCLP(anticipo)} ·
                         <strong>Voucher 2 al llegar (50%):</strong> ${formatCLP(saldo)} (${r.voucher2Recibido ? 'Pagado' : 'Pendiente al llegar'})
                       </div>
+                      ${r.voucher1 ? `<div style="margin-top:6px;"><button type="button" class="btn btn-outline btn-sm" data-mi-voucher="${escapeHtml(r.id)}">Ver mi comprobante (Voucher 1)</button></div>` : ''}
                       ${cancelBlock}
                       ${
                         canRate
@@ -1767,6 +1897,22 @@
             </div>`
       }
     `;
+
+    // Filtros por estado
+    body.querySelectorAll('[data-mis-res-filter]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        appState.misResFilter = btn.getAttribute('data-mis-res-filter');
+        openMisReservasModal();
+      });
+    });
+
+    // Ver mi comprobante (Voucher 1) subido por el viajero
+    body.querySelectorAll('[data-mi-voucher]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const res = reservasAll.find((r) => r.id === btn.getAttribute('data-mi-voucher'));
+        if (res && res.voucher1) openFilePreview(`Mi comprobante — ${res.codigo}`, res.voucher1);
+      });
+    });
 
     // Interactive star pickers for general rating (7.1)
     body.querySelectorAll('[data-star-picker-general]').forEach((picker) => {
@@ -3579,6 +3725,7 @@
             <div class="field">
               <label for="bk-voucher-file">Comprobante de ${pctAnticipo === 100 ? 'pago 100%' : 'anticipo 50%'} (Voucher 1) *</label>
               <input type="file" id="bk-voucher-file" accept="image/*,application/pdf" required ${expired ? 'disabled' : ''}>
+              <div id="bk-voucher-preview" style="margin-top:8px;"></div>
             </div>
 
             <label class="terms-check-row">
@@ -3784,6 +3931,28 @@
           syncStep2();
           b.step = 1;
           renderFichaDetailView();
+        });
+      }
+
+      const voucherInput = document.getElementById('bk-voucher-file');
+      const voucherPreview = document.getElementById('bk-voucher-preview');
+      if (voucherInput && voucherPreview) {
+        voucherInput.addEventListener('change', () => {
+          const f = voucherInput.files && voucherInput.files[0];
+          if (!f) { voucherPreview.innerHTML = ''; return; }
+          const okTipo = f.type.startsWith('image/') || f.type === 'application/pdf';
+          const okSize = f.size <= 5 * 1024 * 1024;
+          const kb = (f.size / 1024).toFixed(0);
+          if (!okTipo) { voucherPreview.innerHTML = `<div class="field-error-inline" style="color:#b42318; font-size:0.82rem;">El comprobante debe ser una imagen (JPG/PNG) o PDF.</div>`; return; }
+          if (!okSize) { voucherPreview.innerHTML = `<div class="field-error-inline" style="color:#b42318; font-size:0.82rem;">El comprobante supera el límite de 5 MB (${kb} KB).</div>`; return; }
+          const meta = `<div class="field-hint" style="margin-top:4px; font-size:0.8rem;">✓ ${escapeHtml(f.name)} · ${kb} KB</div>`;
+          if (f.type === 'application/pdf') {
+            voucherPreview.innerHTML = `<div style="display:flex; align-items:center; gap:8px; padding:8px 10px; border:1px solid var(--border); border-radius:8px; background:#fafafa;"><span style="font-size:1.4rem;">📄</span><span style="font-size:0.85rem;">Comprobante PDF listo para enviar</span></div>${meta}`;
+          } else {
+            const url = URL.createObjectURL(f);
+            voucherPreview.innerHTML = `<img src="${url}" alt="Vista previa del comprobante" style="max-width:100%; max-height:200px; border:1px solid var(--border); border-radius:8px; object-fit:contain;">${meta}`;
+            setTimeout(() => URL.revokeObjectURL(url), 10000);
+          }
         });
       }
 
