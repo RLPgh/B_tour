@@ -3796,6 +3796,30 @@
       return { ...user };
     },
 
+    // ¿Existe una cuenta con este correo? (para el flujo de recuperación de contraseña)
+    async accountExists(email) {
+      const state = loadState();
+      const cleanEmail = String(email || '').trim().toLowerCase();
+      if (!cleanEmail) return false;
+      return (state.usuarios || []).some((u) => u.email.toLowerCase() === cleanEmail);
+    },
+
+    // Restablece la contraseña de una cuenta existente (recuperación).
+    async resetPassword(email, newPassword) {
+      const state = loadState();
+      const cleanEmail = String(email || '').trim().toLowerCase();
+      const pass = String(newPassword || '');
+      const user = (state.usuarios || []).find((u) => u.email.toLowerCase() === cleanEmail);
+      if (!user) throw new Error('No encontramos una cuenta con ese correo.');
+      if (pass.length < 8) throw new Error('La contraseña debe tener al menos 8 caracteres.');
+      if (!/[A-Z]/.test(pass)) throw new Error('La contraseña debe incluir al menos una letra mayúscula.');
+      if (!/[0-9]/.test(pass)) throw new Error('La contraseña debe incluir al menos un número.');
+      user.password = pass;
+      pushAudit(state, `Usuario (${user.nombre || cleanEmail})`, 'Contraseña restablecida', cleanEmail);
+      saveState(state);
+      return true;
+    },
+
     async registerTraveler(data) {
       const state = loadState();
       const email = String(data.email || '').trim().toLowerCase();
