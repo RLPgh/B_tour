@@ -463,6 +463,73 @@
     return Date.now() - tMs <= days * 86400000;
   }
 
+  function paginateSlice(items, pageKey, sizeKey) {
+    const fState = appState.adminFilters;
+    const pageSize = Number(fState[sizeKey]) || 20;
+    const total = items.length;
+    const totalPages = Math.max(1, Math.ceil(total / pageSize));
+    let page = Number(fState[pageKey]) || 1;
+    if (page < 1) page = 1;
+    if (page > totalPages) page = totalPages;
+    fState[pageKey] = page;
+    fState[sizeKey] = pageSize;
+    const start = (page - 1) * pageSize;
+    return {
+      items: items.slice(start, start + pageSize),
+      page,
+      pageSize,
+      total,
+      totalPages,
+      from: total === 0 ? 0 : start + 1,
+      to: Math.min(total, start + pageSize)
+    };
+  }
+
+  function renderPaginationBar(meta, prefix) {
+    return `
+      <div class="sheet-pagination" data-pg-prefix="${escapeHtml(prefix)}">
+        <span class="field-hint" style="font-size:0.82rem;">Mostrando ${meta.from}–${meta.to} de ${meta.total}</span>
+        <div class="sheet-pagination-controls">
+          <label class="field-hint" style="font-size:0.82rem; display:inline-flex; align-items:center; gap:6px;">
+            Filas:
+            <select id="${escapeHtml(prefix)}-pg-size" class="sheet-select" style="min-height:32px; padding:2px 8px;">
+              ${[20, 50, 100].map((n) => `<option value="${n}" ${meta.pageSize === n ? 'selected' : ''}>${n}</option>`).join('')}
+            </select>
+          </label>
+          <button type="button" class="btn btn-outline btn-xs" id="${escapeHtml(prefix)}-pg-prev" ${meta.page <= 1 ? 'disabled' : ''}>&larr; Anterior</button>
+          <span class="field-hint" style="font-size:0.82rem; font-weight:700;">Pág. ${meta.page} / ${meta.totalPages}</span>
+          <button type="button" class="btn btn-outline btn-xs" id="${escapeHtml(prefix)}-pg-next" ${meta.page >= meta.totalPages ? 'disabled' : ''}>Siguiente &rarr;</button>
+        </div>
+      </div>
+    `;
+  }
+
+  function bindPaginationEvents(prefix, pageKey, sizeKey) {
+    const fState = appState.adminFilters;
+    const sizeEl = document.getElementById(`${prefix}-pg-size`);
+    const prevEl = document.getElementById(`${prefix}-pg-prev`);
+    const nextEl = document.getElementById(`${prefix}-pg-next`);
+    if (sizeEl) {
+      sizeEl.addEventListener('change', (e) => {
+        fState[sizeKey] = Number(e.target.value) || 20;
+        fState[pageKey] = 1;
+        renderAdminPanel();
+      });
+    }
+    if (prevEl) {
+      prevEl.addEventListener('click', () => {
+        fState[pageKey] = Math.max(1, (Number(fState[pageKey]) || 1) - 1);
+        renderAdminPanel();
+      });
+    }
+    if (nextEl) {
+      nextEl.addEventListener('click', () => {
+        fState[pageKey] = (Number(fState[pageKey]) || 1) + 1;
+        renderAdminPanel();
+      });
+    }
+  }
+
   function renderSvgDonutChart(segments, centerValue, centerLabel) {
     const total = segments.reduce((acc, s) => acc + (Number(s.value) || 0), 0);
     const r = 42;
@@ -743,8 +810,8 @@
       },
       {
         selector: '[data-tour="client-portada"]',
-        title: '2. Portada Destacada y Secciones',
-        desc: 'Explora la Portada Destacada de 15 días y los bloques separados de Hospedajes Destacados y Experiencias y servicios Destacados.'
+        title: '2. Portada Destacada dinámica',
+        desc: 'Explora los destinos destacados de la provincia con rotación suave y acceso directo a cada ficha comercial.'
       },
       {
         selector: '[data-tour="client-assistant"]',
@@ -753,89 +820,96 @@
       },
       {
         selector: '[data-tour="client-catalog"]',
-        title: '4. Multi-unidad, Carrito y Pago 50/50',
-        desc: 'En cada ficha puedes combinar múltiples cabañas o bloques horarios en el Carrito del Emprendimiento, iniciar sesión y abonar el 50% (Voucher 1) dentro de 15 minutos.'
+        title: '4. Ficha Única, Carrito Flotante y Formalización',
+        desc: 'En emprendimientos formalizados arma tu carrito flotante y paga con IVA 19% tras iniciar sesión; en vitrinas sin formalizar contacta directo por WhatsApp.'
       },
       {
         selector: '[data-tour="client-trust"]',
         title: '5. Asistencia oficial BioTour',
         desc: 'Si necesitas resolver dudas antes de reservar, las consultas se canalizan al WhatsApp oficial de BioTour.'
-      },
-      {
-        selector: '[data-tour="notif-preview"]',
-        title: '6. Correos y avisos automáticos',
-        desc: 'Revisa los avisos de confirmación 50/50, validación de fotos en 24 h, alertas de reseñas y solicitudes de afiliación.'
       }
     ],
     emprendedor: [
       {
         selector: '[data-tour="emp-wizard"]',
         title: '1. Personaliza tu panel en 3 pasos',
-        desc: 'Configura si ofreces hospedajes o experiencias, sincronización de agenda (según tu plan) y reglas de tarifa.'
+        desc: 'Configura si ofreces hospedajes o experiencias, sincronización de agenda y reglas de tarifa.'
       },
       {
         selector: '[data-tour="emp-today"]',
-        title: '2. Panel lateral "Hoy" y Acciones Rápidas',
-        desc: 'Visualiza pendientes por aprobar, llegadas y salidas de hoy, y registra reservas por teléfono o cierra un día completo.'
+        title: '2. Resumen "Hoy" y Acciones Rápidas',
+        desc: 'Visualiza pendientes por aprobar, llegadas y salidas de hoy, y registra bloqueos manuales o cierra un día completo.'
       },
       {
         empTab: 'calendario',
         selector: '[data-tour="emp-calendar"]',
-        title: '3. Calendario 1-Toque y Agenda del Día',
-        desc: 'Gestiona reservas por día y bloque horario. Incluye sincronización bidireccional con Google Calendar desde Plan 1 — Presencia Digital.'
+        title: '3. Calendario 1-Toque y Google Calendar',
+        desc: 'Gestiona disponibilidad por día y bloque horario, con sincronización a Google Calendar e iCal (.ics).'
       },
       {
         empTab: 'reservas',
         selector: '[data-tour="emp-reservas"]',
-        title: '4. Reservas 50/50 (Voucher 1 y Voucher 2)',
-        desc: 'Aprueba el comprobante del 50% anticipo (Voucher 1) para confirmar la fecha y registra el 50% restante (Voucher 2) al llegar el huésped.'
+        title: '4. Reservas y Vouchers (Empresas formalizadas)',
+        desc: 'Aprueba comprobantes de anticipo (Voucher 1), confirma el saldo al llegar (Voucher 2) o registra rechazos con motivo.'
       },
       {
         empTab: 'oferta',
         selector: '[data-tour="emp-ficha"]',
-        title: '5. Mi Oferta: Hospedajes, Experiencias y Servicios',
-        desc: 'Activa si ofreces hospedaje o experiencias, define tu regla de anticipo (50% o 100%) y agrega cabañas, habitaciones, sitios o turnos.'
+        title: '5. Mi Oferta y Servicios Adicionales',
+        desc: 'Administra tus modalidades de hospedaje/experiencias y extras opcionales compatibles desde una sola vista.'
       },
       {
         empTab: 'suscripcion',
         selector: '[data-tour="emp-cupones-sub"]',
-        title: '6. Plan, Cupones y Estadísticas',
-        desc: 'Revisa los beneficios de tu plan actual, solicita portada destacada, gestiona tus cupones de Hospedaje y consulta tus estadísticas de clics.'
+        title: '6. Plan, Marketing y Cupones',
+        desc: 'Revisa los beneficios de tu plan (incluyendo Producción de Video en Plan 2), solicita portada y gestiona cupones.'
+      },
+      {
+        empTab: 'configuracion',
+        selector: '[data-tour="emp-config"]',
+        title: '7. Configuración: Banco, Cancelación y Google',
+        desc: 'Edita tu cuenta bancaria para recibir pagos, tu política de cancelación, tu vinculación con Reseñas de Google y responde evaluaciones.'
       }
     ],
     admin: [
       {
         adminTab: 'hoy',
         selector: '[data-tour="admin-hoy"]',
-        title: '1. Hoy: Ingresos, Cobertura y Urgencias',
-        desc: 'Controla en 1 mirada el ingreso total BioTour (suscripciones + Portada 15d), conversión global, comunas activas y entra directo a cada bandeja operativa.'
+        title: '1. Hoy: Ingresos BioTour y Urgencias',
+        desc: 'Monitorea en 10 segundos los ingresos propios de BioTour (suscripciones + Portada 15d), cobertura de 14 comunas y la cola de urgencias activas.'
       },
       {
-        adminTab: 'catalogo',
+        adminTab: 'pymes',
+        adminSubTab: 'directorio',
+        selector: '[data-tour="admin-movimientos"]',
+        title: '2. Emprendimientos (Hoja de cálculo + Excel)',
+        desc: 'Busca, filtra, agrupa por Comuna/Plan/Tipo, gestiona solicitudes de afiliación y exporta a Excel (.csv) sin exponer montos privados de ventas.'
+      },
+      {
+        adminTab: 'calidad',
         adminSubTab: 'moderacion',
         selector: '[data-tour="admin-moderacion"]',
-        title: '2. Catálogo, Moderación 24 h y 14 Comunas',
-        desc: 'Aprueba, rechaza o elimina fotos dentro del plazo de 24 horas, publica o pausa fichas y revisa la cobertura territorial.'
+        title: '3. Calidad: Moderación 24 h, Reseñas y Lista Negra',
+        desc: 'Alterna entre vista con miniaturas o solo tabla para validar fotos en 24 h (con Deshacer), revisar alertas < 3,0★ y gestionar Lista Negra.'
       },
       {
-        adminTab: 'ventas',
-        adminSubTab: 'movimientos',
-        selector: '[data-tour="admin-movimientos"]',
-        title: '3. Ventas, Conversión y WhatsApp BioTour',
-        desc: 'Mide ventas por PYME, porcentaje de clics convertidos en reserva, consultas al WhatsApp oficial y genera reportes mensuales.'
-      },
-      {
-        adminTab: 'planes',
+        adminTab: 'comercial',
+        adminSubTab: 'suscripciones',
         selector: '[data-tour="admin-planes"]',
-        title: '4. 3 Planes Preliminares y Portada 15 días',
-        desc: 'Edita en vivo nombres, precios y capacidades de los planes, aprueba pagos, activa Portada 15 días y gestiona contenido mensual.'
+        title: '4. Comercial: Suscripciones, Portada 15d y Videos',
+        desc: 'Aprueba suscripciones, activa Portada Destacada 15d, exporta ingresos propios BioTour y gestiona entregables Plan 2, cupones y WhatsApp.'
       },
       {
-        adminTab: 'red',
-        adminSubTab: 'afiliaciones',
-        selector: '[data-tour="admin-afiliaciones"]',
-        title: '5. Red, Reseñas, Lista Negra y Cupones',
-        desc: 'Gestiona afiliaciones (auto-registro y adulto mayor con Deshacer), controla alertas de 1★, Lista Negra reversible y cupones.'
+        adminTab: 'reportes',
+        selector: '[data-tour="admin-reportes"]',
+        title: '5. Cobertura 14 Comunas y Bitácora de Auditoría',
+        desc: 'Identifica comunas con 0 cobertura para captación comercial y revisa o exporta la bitácora de auditoría por período.'
+      },
+      {
+        adminTab: 'config',
+        selector: '[data-tour="admin-config"]',
+        title: '6. Configuración Global y Cloud Supabase',
+        desc: 'Edita en un solo lugar la cuenta bancaria oficial BioTour, precios/topes de los 3 planes, categorías del portal y diagnóstico Supabase.'
       }
     ]
   };
@@ -5919,7 +5993,7 @@
     const opMode = global.BioTourFormalizacion ? global.BioTourFormalizacion.getOperatingMode(emp) : { canUseBookings: true };
 
     container.innerHTML = `
-      <div class="panel-card">
+      <div class="panel-card" data-tour="emp-config">
         <section class="panel-section-flat" style="padding-top:0;">
           <div class="item-card-head" style="margin-bottom:10px;">
             <div>
@@ -6733,7 +6807,51 @@
 
     const pending = allMedia.filter((m) => m.estado === 'pendiente' && matchesSearch(m));
     const histFilter = appState.adminFilters.modHistoryFilter;
+    const histGroup = appState.adminFilters.modHistGroupBy || 'none';
     const reviewed = allMedia.filter((m) => m.estado !== 'pendiente' && (histFilter === 'todos' || m.estado === histFilter) && matchesSearch(m));
+    const reviewedPg = paginateSlice(reviewed, 'modHistPage', 'modHistPageSize');
+    const renderRevRow = (m) => {
+      const isIdb = m.src && m.src.startsWith('idb:');
+      const attr = isIdb ? `data-idb-key="${escapeHtml(m.blobKey)}"` : `src="${escapeHtml(m.src)}"`;
+      return `
+        <tr>
+          ${
+            viewMode === 'preview'
+              ? `<td><div class="sheet-thumb" data-mod-preview="${escapeHtml(m.id)}" title="Ampliar">${
+                  m.tipo === 'video' ? `<video preload="metadata" ${attr}></video>` : `<img ${attr} alt="${escapeHtml(m.titulo)}">`
+                }</div></td>`
+              : ''
+          }
+          <td><strong>${escapeHtml(m.titulo)}</strong></td>
+          <td>${escapeHtml(getFichaName(m.fichaId))}</td>
+          <td><span class="badge badge-bosque">${escapeHtml(Store.getSeccionGaleriaLabel(m.seccionGaleria))}</span></td>
+          <td><span class="badge ${m.estado === 'aprobado' ? 'badge-ok' : 'badge-danger'}">${escapeHtml(m.estado)}</span></td>
+          <td>
+            <div class="sheet-actions">
+              <button type="button" class="btn btn-outline btn-xs" data-mod-preview="${escapeHtml(m.id)}">Ver</button>
+              <button type="button" class="btn btn-dark btn-xs" data-mod-revert="${escapeHtml(m.id)}">Revertir</button>
+              <button type="button" class="btn btn-danger btn-xs" data-mod-delete="${escapeHtml(m.id)}">Eliminar</button>
+            </div>
+          </td>
+        </tr>
+      `;
+    };
+    let reviewedTbody = '';
+    if (reviewedPg.items.length === 0) {
+      reviewedTbody = `<tr><td colspan="${viewMode === 'preview' ? 6 : 5}" class="field-hint" style="text-align:center; padding:16px;">Sin archivos revisados para este filtro.</td></tr>`;
+    } else if (histGroup === 'none') {
+      reviewedTbody = reviewedPg.items.map(renderRevRow).join('');
+    } else {
+      const rGroups = {};
+      reviewedPg.items.forEach((m) => {
+        const gk = histGroup === 'ficha' ? getFichaName(m.fichaId) : (m.estado === 'aprobado' ? 'Aprobados' : 'Rechazados');
+        if (!rGroups[gk]) rGroups[gk] = [];
+        rGroups[gk].push(m);
+      });
+      reviewedTbody = Object.entries(rGroups)
+        .map(([gl, arr]) => `<tr class="sheet-group-row"><td colspan="${viewMode === 'preview' ? 6 : 5}"><strong>${escapeHtml(gl)}</strong> <span class="field-hint">(${arr.length})</span></td></tr>` + arr.map(renderRevRow).join(''))
+        .join('');
+    }
 
     container.innerHTML = `
       <div class="panel-card" data-tour="admin-moderacion">
@@ -6802,13 +6920,20 @@
         </section>
 
         <section class="panel-section-flat">
-          <div class="item-card-head" style="margin-bottom:10px;">
+          <div class="item-card-head" style="margin-bottom:10px; gap:8px; flex-wrap:wrap;">
             <h3 style="margin:0;">Historial revisado (${reviewed.length})</h3>
-            <select id="mod-hist-filter" class="sheet-select">
-              <option value="todos" ${histFilter === 'todos' ? 'selected' : ''}>Todos los estados</option>
-              <option value="aprobado" ${histFilter === 'aprobado' ? 'selected' : ''}>Aprobados</option>
-              <option value="rechazado" ${histFilter === 'rechazado' ? 'selected' : ''}>Rechazados</option>
-            </select>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <select id="mod-hist-group" class="sheet-select" aria-label="Agrupar historial revisado">
+                <option value="none" ${histGroup === 'none' ? 'selected' : ''}>Sin agrupar</option>
+                <option value="ficha" ${histGroup === 'ficha' ? 'selected' : ''}>Agrupar por Emprendimiento</option>
+                <option value="estado" ${histGroup === 'estado' ? 'selected' : ''}>Agrupar por Estado</option>
+              </select>
+              <select id="mod-hist-filter" class="sheet-select" aria-label="Filtrar estado historial">
+                <option value="todos" ${histFilter === 'todos' ? 'selected' : ''}>Todos los estados</option>
+                <option value="aprobado" ${histFilter === 'aprobado' ? 'selected' : ''}>Aprobados</option>
+                <option value="rechazado" ${histFilter === 'rechazado' ? 'selected' : ''}>Rechazados</option>
+              </select>
+            </div>
           </div>
           <div class="table-wrap">
             <table class="sheet-table">
@@ -6822,43 +6947,10 @@
                   <th>Acciones</th>
                 </tr>
               </thead>
-              <tbody>
-                ${
-                  reviewed.length === 0
-                    ? `<tr><td colspan="${viewMode === 'preview' ? 6 : 5}" class="field-hint" style="text-align:center; padding:16px;">Sin archivos revisados para este filtro.</td></tr>`
-                    : reviewed
-                        .slice(0, 25)
-                        .map((m) => {
-                          const isIdb = m.src && m.src.startsWith('idb:');
-                          const attr = isIdb ? `data-idb-key="${escapeHtml(m.blobKey)}"` : `src="${escapeHtml(m.src)}"`;
-                          return `
-                            <tr>
-                              ${
-                                viewMode === 'preview'
-                                  ? `<td><div class="sheet-thumb" data-mod-preview="${escapeHtml(m.id)}" title="Ampliar">${
-                                      m.tipo === 'video' ? `<video preload="metadata" ${attr}></video>` : `<img ${attr} alt="${escapeHtml(m.titulo)}">`
-                                    }</div></td>`
-                                  : ''
-                              }
-                              <td><strong>${escapeHtml(m.titulo)}</strong></td>
-                              <td>${escapeHtml(getFichaName(m.fichaId))}</td>
-                              <td><span class="badge badge-bosque">${escapeHtml(Store.getSeccionGaleriaLabel(m.seccionGaleria))}</span></td>
-                              <td><span class="badge ${m.estado === 'aprobado' ? 'badge-ok' : 'badge-danger'}">${escapeHtml(m.estado)}</span></td>
-                              <td>
-                                <div class="sheet-actions">
-                                  <button type="button" class="btn btn-outline btn-xs" data-mod-preview="${escapeHtml(m.id)}">Ver</button>
-                                  <button type="button" class="btn btn-dark btn-xs" data-mod-revert="${escapeHtml(m.id)}">Revertir</button>
-                                  <button type="button" class="btn btn-danger btn-xs" data-mod-delete="${escapeHtml(m.id)}">Eliminar</button>
-                                </div>
-                              </td>
-                            </tr>
-                          `;
-                        })
-                        .join('')
-                }
-              </tbody>
+              <tbody>${reviewedTbody}</tbody>
             </table>
           </div>
+          ${renderPaginationBar(reviewedPg, 'mod-hist')}
         </section>
       </div>
     `;
@@ -6878,10 +6970,20 @@
         renderAdminPanel();
       });
     });
+    const modHistGroupEl = document.getElementById('mod-hist-group');
+    if (modHistGroupEl) {
+      modHistGroupEl.addEventListener('change', (e) => {
+        appState.adminFilters.modHistGroupBy = e.target.value;
+        appState.adminFilters.modHistPage = 1;
+        renderAdminPanel();
+      });
+    }
     document.getElementById('mod-hist-filter').addEventListener('change', (e) => {
       appState.adminFilters.modHistoryFilter = e.target.value;
+      appState.adminFilters.modHistPage = 1;
       renderAdminPanel();
     });
+    bindPaginationEvents('mod-hist', 'modHistPage', 'modHistPageSize');
     container.querySelectorAll('[data-mod-preview]').forEach((btn) => btn.addEventListener('click', () => {
       const item = allMedia.find((m) => m.id === btn.getAttribute('data-mod-preview'));
       if (item) openFilePreview(item.titulo, item);
@@ -7023,14 +7125,15 @@
       `;
     };
 
+    const dirPg = paginateSlice(filteredRows, 'dirPage', 'dirPageSize');
     let tbodyHtml = '';
-    if (filteredRows.length === 0) {
+    if (dirPg.items.length === 0) {
       tbodyHtml = `<tr><td colspan="8" style="text-align:center; padding:22px;" class="field-hint">Sin emprendimientos para los filtros actuales. <button type="button" class="link-btn" id="btn-dir-clear-filters">Limpiar filtros</button></td></tr>`;
     } else if (fGroup === 'none') {
-      tbodyHtml = filteredRows.map(renderRowHtml).join('');
+      tbodyHtml = dirPg.items.map(renderRowHtml).join('');
     } else {
       const groups = {};
-      filteredRows.forEach((r) => {
+      dirPg.items.forEach((r) => {
         const gKey = fGroup === 'comuna' ? (r.emp.comuna || 'Sin comuna') : fGroup === 'plan' ? r.plan.nombre : r.tipoLabel;
         if (!groups[gKey]) groups[gKey] = [];
         groups[gKey].push(r);
@@ -7115,16 +7218,18 @@
             <tbody>${tbodyHtml}</tbody>
           </table>
         </div>
-        <p class="field-hint" style="margin:10px 0 0; font-size:0.8rem;">Mostrando ${filteredRows.length} de ${allRows.length} emprendimientos · Privacidad garantizada: cero montos CLP de ventas privadas de terceros.</p>
+        ${renderPaginationBar(dirPg, 'dir')}
+        <p class="field-hint" style="margin:6px 0 0; font-size:0.8rem;">Privacidad garantizada: cero montos CLP de ventas privadas de terceros.</p>
       </div>
     `;
 
-    document.getElementById('dir-search').addEventListener('input', (e) => { fState.dirSearch = e.target.value; renderAdminPanel(); });
-    document.getElementById('dir-f-comuna-sel').addEventListener('change', (e) => { fState.dirComunaFilter = e.target.value; renderAdminPanel(); });
-    document.getElementById('dir-f-plan-sel').addEventListener('change', (e) => { fState.dirPlanFilter = e.target.value; renderAdminPanel(); });
-    document.getElementById('dir-f-tipo-sel').addEventListener('change', (e) => { fState.dirTipoFilter = e.target.value; renderAdminPanel(); });
-    document.getElementById('dir-group-sel').addEventListener('change', (e) => { fState.dirGroupBy = e.target.value; renderAdminPanel(); });
-    document.getElementById('dir-period-sel').addEventListener('change', (e) => { fState.dirPeriod = e.target.value; renderAdminPanel(); });
+    document.getElementById('dir-search').addEventListener('input', (e) => { fState.dirSearch = e.target.value; fState.dirPage = 1; renderAdminPanel(); });
+    document.getElementById('dir-f-comuna-sel').addEventListener('change', (e) => { fState.dirComunaFilter = e.target.value; fState.dirPage = 1; renderAdminPanel(); });
+    document.getElementById('dir-f-plan-sel').addEventListener('change', (e) => { fState.dirPlanFilter = e.target.value; fState.dirPage = 1; renderAdminPanel(); });
+    document.getElementById('dir-f-tipo-sel').addEventListener('change', (e) => { fState.dirTipoFilter = e.target.value; fState.dirPage = 1; renderAdminPanel(); });
+    document.getElementById('dir-group-sel').addEventListener('change', (e) => { fState.dirGroupBy = e.target.value; fState.dirPage = 1; renderAdminPanel(); });
+    document.getElementById('dir-period-sel').addEventListener('change', (e) => { fState.dirPeriod = e.target.value; fState.dirPage = 1; renderAdminPanel(); });
+    bindPaginationEvents('dir', 'dirPage', 'dirPageSize');
 
     const clearBtn = document.getElementById('btn-dir-clear-filters');
     if (clearBtn) {
@@ -7566,8 +7671,10 @@
       return true;
     });
 
+    const auditPg = paginateSlice(filteredAudit, 'auditPage', 'auditPageSize');
+
     container.innerHTML = `
-      <div class="panel-card">
+      <div class="panel-card" data-tour="admin-reportes">
         <section class="panel-section-flat" style="padding-top:0;">
           <div class="item-card-head" style="margin-bottom:10px;">
             <div>
@@ -7612,10 +7719,9 @@
               <thead><tr><th>Fecha / Hora</th><th>Actor</th><th>Acción</th><th>Detalle</th></tr></thead>
               <tbody>
                 ${
-                  filteredAudit.length === 0
+                  auditPg.items.length === 0
                     ? '<tr><td colspan="4" class="field-hint" style="text-align:center; padding:16px;">Sin eventos para los filtros actuales.</td></tr>'
-                    : filteredAudit
-                        .slice(0, 40)
+                    : auditPg.items
                         .map(
                           (ev) => `
                           <tr>
@@ -7631,12 +7737,14 @@
               </tbody>
             </table>
           </div>
+          ${renderPaginationBar(auditPg, 'audit')}
         </section>
       </div>
     `;
 
-    document.getElementById('audit-search').addEventListener('input', (e) => { fState.auditSearch = e.target.value; renderAdminPanel(); });
-    document.getElementById('audit-period').addEventListener('change', (e) => { fState.auditPeriod = e.target.value; renderAdminPanel(); });
+    document.getElementById('audit-search').addEventListener('input', (e) => { fState.auditSearch = e.target.value; fState.auditPage = 1; renderAdminPanel(); });
+    document.getElementById('audit-period').addEventListener('change', (e) => { fState.auditPeriod = e.target.value; fState.auditPage = 1; renderAdminPanel(); });
+    bindPaginationEvents('audit', 'auditPage', 'auditPageSize');
     document.getElementById('btn-export-cobertura-csv').addEventListener('click', () => {
       exportSheetToCsv('biotour-cobertura-14-comunas.csv', ['Comuna', 'Fichas Publicadas', 'Estado Cobertura'], comunaStats.map((c) => [c.comuna, c.fichas, c.fichas > 0 ? 'Activa' : 'Sin cobertura']));
     });
@@ -7655,7 +7763,7 @@
     const sbConfigured = Boolean(global.BioTourSupabase && global.BioTourSupabase.isConfigured());
 
     container.innerHTML = `
-      <div class="panel-card">
+      <div class="panel-card" data-tour="admin-config">
         <section class="panel-section-flat" style="padding-top:0;">
           <h3>Cuenta bancaria oficial de BioTour</h3>
           <p class="field-hint" style="margin-top:0;">Se muestra a los emprendedores para el pago de suscripciones y Portada Destacada.</p>

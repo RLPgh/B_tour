@@ -5949,6 +5949,23 @@ button.today-rail-row:hover {
   background: #d5d8cc;
 }
 
+.sheet-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid #e7eadb;
+}
+.sheet-pagination-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
 @media (max-width: 768px) {
   .admin-exec-grid {
     grid-template-columns: 1fr;
