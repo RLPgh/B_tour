@@ -183,6 +183,7 @@
     empTab: 'calendario',
     empResFilter: 'pendientes',
     empResSearch: '',
+    viajeroTab: 'reservas',
     adminTab: 'hoy',
     adminSubTab: {
       catalogo: 'moderacion',
@@ -933,7 +934,7 @@
             <svg class="lang-caret" viewBox="0 0 10 6" width="10" height="6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
           </button>
           <ul class="user-menu" id="user-menu" role="menu" aria-label="Mi cuenta" hidden>
-            ${u.rol === 'viajero' ? `<li role="none"><button type="button" role="menuitem" class="user-menu-item" id="btn-header-my-bookings">Mis reservas</button></li>` : ''}
+            ${u.rol === 'viajero' ? `<li role="none"><button type="button" role="menuitem" class="user-menu-item" id="btn-header-go-viajero">Mi Panel</button></li><li role="none"><button type="button" role="menuitem" class="user-menu-item" id="btn-header-my-bookings">Mis reservas</button></li>` : ''}
             ${u.rol === 'emprendedor' ? `<li role="none"><button type="button" role="menuitem" class="user-menu-item" id="btn-header-go-panel">Mi Panel</button></li>` : ''}
             ${u.rol === 'admin' ? `<li role="none"><button type="button" role="menuitem" class="user-menu-item" id="btn-header-go-admin">Panel Admin</button></li>` : ''}
             ${u.rol !== 'viajero' ? `<li role="none"><button type="button" role="menuitem" class="user-menu-item" id="btn-header-go-public">Ver sitio público</button></li>` : ''}
@@ -980,6 +981,8 @@
       if (goPublicBtn) goPublicBtn.addEventListener('click', () => switchRole('cliente'));
       const myBtn = document.getElementById('btn-header-my-bookings');
       if (myBtn) myBtn.addEventListener('click', openMisReservasModal);
+      const goViajeroBtn = document.getElementById('btn-header-go-viajero');
+      if (goViajeroBtn) goViajeroBtn.addEventListener('click', () => switchRole('viajero'));
       const goPanelBtn = document.getElementById('btn-header-go-panel');
       if (goPanelBtn) goPanelBtn.addEventListener('click', () => switchRole('emprendedor'));
       const goAdminBtn = document.getElementById('btn-header-go-admin');
@@ -1192,19 +1195,7 @@
           </div>
           <button type="submit" class="btn btn-forest btn-block" style="margin-top:6px;">Ingresar a BioTour</button>
         </form>
-        <div class="auth-footer-switch">
-          ¿Ofreces hospedajes o experiencias en el Biobío?
-          <button type="button" class="link-btn" id="btn-auth-open-emprende" style="margin-left:4px;">Registra tu emprendimiento &rarr;</button>
-        </div>
       `;
-
-      const openEmprendeBtn = document.getElementById('btn-auth-open-emprende');
-      if (openEmprendeBtn) {
-        openEmprendeBtn.addEventListener('click', () => {
-          closeModal('modal-auth');
-          openModal('modal-emprende');
-        });
-      }
 
       const forgotBtn = document.getElementById('btn-auth-forgot');
       if (forgotBtn) {
@@ -1757,18 +1748,28 @@
      MODAL MIS RESERVAS DEL VIAJERO + SISTEMA COMPLETO DE CALIFICACIÓN (S4, S7)
      ======================================================================== */
   async function openMisReservasModal() {
-    const u = appState.currentUser;
-    if (!u) {
+    if (!appState.currentUser) {
       openAuthModal('login', 'Inicia sesión para ver tus reservas.');
       return;
     }
+    const body = document.getElementById('mis-reservas-body');
+    await renderMisReservasInto(body);
+    openModal('modal-mis-reservas');
+  }
+
+  // Renderiza las reservas del viajero dentro de `body`. `rerender` refresca el mismo
+  // contenedor tras una acción, de modo que sirve igual para el pop-up y para el panel.
+  async function renderMisReservasInto(body, rerender) {
+    if (!body) return;
+    const reRender = rerender || (() => renderMisReservasInto(body, rerender));
+    const u = appState.currentUser;
+    if (!u) return;
     const [reservasAll, fichas, reviews] = await Promise.all([
       Store.getReservas({ clienteEmail: u.email }),
       Store.getFichas({ includePaused: true }),
       Store.getReviews()
     ]);
 
-    const body = document.getElementById('mis-reservas-body');
     const getFichaTitle = (fid) => {
       const f = fichas.find((x) => x.id === fid);
       return f ? f.titulo : fid;
@@ -1952,7 +1953,7 @@
     body.querySelectorAll('[data-mis-res-filter]').forEach((btn) => {
       btn.addEventListener('click', () => {
         appState.misResFilter = btn.getAttribute('data-mis-res-filter');
-        openMisReservasModal();
+        reRender();
       });
     });
 
@@ -2012,7 +2013,7 @@
           await Store.cancelReservaByTraveler(resId, 'Cancelación solicitada por el viajero');
           await refreshNotificationBadge();
           showToast(monto > 0 ? `Reserva cancelada. Devolución de ${pct}% en gestión.` : 'Reserva cancelada.');
-          await openMisReservasModal();
+          await reRender();
         } catch (err) {
           showToast(err.message, true);
         }
@@ -2029,7 +2030,7 @@
           await Store.requestReschedule(resId, result.fecha, result.motivo);
           await refreshNotificationBadge();
           showToast('Solicitud de reprogramación enviada al prestador.');
-          await openMisReservasModal();
+          await reRender();
         } catch (err) {
           showToast(err.message, true);
         }
@@ -2062,14 +2063,150 @@
           });
           showToast('Evaluación enviada. Pasará por el filtro de moderación de BioTour antes de publicarse.');
           await refreshNotificationBadge();
-          await openMisReservasModal();
+          await reRender();
         } catch (err) {
           showToast(err.message, true);
         }
       });
     });
+  }
 
-    openModal('modal-mis-reservas');
+  /* ========================================================================
+     PANEL DEL VIAJERO (cuenta + reservas + movimientos)
+     ======================================================================== */
+  async function renderViajeroPanel() {
+    const u = appState.currentUser;
+    if (!u || u.rol !== 'viajero') { await switchRole('cliente'); return; }
+
+    const tabs = ['reservas', 'datos', 'movimientos'];
+    if (!tabs.includes(appState.viajeroTab)) appState.viajeroTab = 'reservas';
+
+    document.querySelectorAll('#viajero-tabs [data-viajero-tab]').forEach((b) => {
+      const key = b.getAttribute('data-viajero-tab');
+      b.classList.toggle('active', key === appState.viajeroTab);
+      b.onclick = () => { appState.viajeroTab = key; renderViajeroPanel(); };
+    });
+    const explorarBtn = document.getElementById('btn-viajero-explorar');
+    if (explorarBtn) explorarBtn.onclick = () => switchRole('cliente');
+
+    const content = document.getElementById('viajero-tab-content');
+    if (!content) return;
+
+    if (appState.viajeroTab === 'reservas') {
+      const rer = () => renderMisReservasInto(content, rer);
+      await rer();
+    } else if (appState.viajeroTab === 'datos') {
+      renderViajeroDatosTab(content, u);
+    } else {
+      await renderViajeroMovimientosTab(content, u);
+    }
+  }
+
+  function renderViajeroDatosTab(content, u) {
+    content.innerHTML = `
+      <div class="panel-card">
+        <h3 style="margin-top:0;">Mis datos</h3>
+        <p class="field-hint" style="margin-top:0;">Actualiza tu información de contacto. El correo es el identificador de tu cuenta y no se puede cambiar.</p>
+        <form id="form-viajero-datos" class="form-grid-2">
+          <div class="field"><label for="vj-nombre">Nombre completo *</label><input type="text" id="vj-nombre" required value="${escapeHtml(u.nombre || '')}"></div>
+          <div class="field"><label for="vj-fono">Teléfono / WhatsApp *</label><input type="tel" id="vj-fono" required value="${escapeHtml(u.telefono || '')}"></div>
+          <div class="field"><label for="vj-email">Correo electrónico</label><input type="email" id="vj-email" value="${escapeHtml(u.email || '')}" disabled></div>
+          <div style="grid-column:1 / -1;"><button type="submit" class="btn btn-forest btn-sm">Guardar cambios</button></div>
+        </form>
+      </div>
+      <div class="panel-card">
+        <h3 style="margin-top:0;">Cambiar contraseña</h3>
+        <p class="field-hint" style="margin-top:0;">Mínimo 8 caracteres, con al menos una mayúscula y un número.</p>
+        <form id="form-viajero-pass" class="form-grid-2">
+          <div class="field"><label for="vj-pass1">Nueva contraseña *</label><input type="password" id="vj-pass1" required></div>
+          <div class="field"><label for="vj-pass2">Repetir contraseña *</label><input type="password" id="vj-pass2" required></div>
+          <div style="grid-column:1 / -1;"><button type="submit" class="btn btn-outline btn-sm">Actualizar contraseña</button></div>
+        </form>
+      </div>
+    `;
+
+    document.getElementById('form-viajero-datos').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try {
+        const updated = await Store.updateUserProfile(u.email, {
+          nombre: document.getElementById('vj-nombre').value,
+          telefono: document.getElementById('vj-fono').value
+        });
+        appState.currentUser = { ...appState.currentUser, nombre: updated.nombre, telefono: updated.telefono };
+        saveSessionUser(appState.currentUser);
+        renderHeaderAuthCluster();
+        showToast('Datos actualizados.');
+        renderViajeroPanel();
+      } catch (err) { showToast(err.message, true); }
+    });
+
+    document.getElementById('form-viajero-pass').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const p1 = document.getElementById('vj-pass1').value;
+      const p2 = document.getElementById('vj-pass2').value;
+      if (p1 !== p2) { showToast('Las contraseñas no coinciden.', true); return; }
+      try {
+        await Store.resetPassword(u.email, p1);
+        showToast('Contraseña actualizada.');
+        e.target.reset();
+      } catch (err) { showToast(err.message, true); }
+    });
+  }
+
+  async function renderViajeroMovimientosTab(content, u) {
+    const [reservas, fichas, reviews] = await Promise.all([
+      Store.getReservas({ clienteEmail: u.email }),
+      Store.getFichas({ includePaused: true }),
+      Store.getReviews()
+    ]);
+    const fichaTitle = (fid) => { const f = fichas.find((x) => x.id === fid); return f ? f.titulo : fid; };
+    const myReviews = reviews.filter((rv) => (rv.clienteEmail || '').toLowerCase() === u.email.toLowerCase());
+
+    const eventos = [];
+    reservas.forEach((r) => {
+      const base = `${r.codigo} · ${fichaTitle(r.fichaId)}`;
+      if (r.createdAt) eventos.push({ fecha: r.createdAt, icon: '📝', titulo: 'Solicitud de reserva enviada', detalle: `${base} · Total ${formatCLP(r.totalTransferir)}` });
+      if (r.voucher2ConfirmedAt) eventos.push({ fecha: r.voucher2ConfirmedAt, icon: '✅', titulo: 'Pago final confirmado', detalle: base });
+      if (r.completedAt) eventos.push({ fecha: r.completedAt, icon: '🏁', titulo: 'Estadía/experiencia completada', detalle: base });
+      if (r.fechaRechazo) eventos.push({ fecha: r.fechaRechazo, icon: '⛔', titulo: 'Reserva rechazada por el prestador', detalle: `${base}${r.motivoRechazo ? ' · ' + r.motivoRechazo : ''}` });
+      if (r.fechaCancelacion) eventos.push({ fecha: r.fechaCancelacion, icon: '❌', titulo: `Reserva cancelada${r.canceladaPor === 'prestador' ? ' por el prestador' : ''}`, detalle: base });
+      if (r.refund && r.refund.procesadoEn) eventos.push({ fecha: r.refund.procesadoEn, icon: '💸', titulo: 'Reembolso recibido', detalle: `${base} · ${formatCLP(r.refund.monto)}` });
+      if (r.reprogramacion && r.reprogramacion.solicitadaEn) eventos.push({ fecha: r.reprogramacion.solicitadaEn, icon: '🔁', titulo: 'Reprogramación solicitada', detalle: `${base} → ${formatDateLabel(r.reprogramacion.fechaPropuesta)}` });
+      if (r.reprogramacion && r.reprogramacion.resueltaEn) eventos.push({ fecha: r.reprogramacion.resueltaEn, icon: r.reprogramacion.estado === 'aceptada' ? '🔁' : '🚫', titulo: r.reprogramacion.estado === 'aceptada' ? 'Reprogramación aceptada' : 'Reprogramación rechazada', detalle: base });
+    });
+    myReviews.forEach((rv) => {
+      const when = rv.createdAt || rv.fecha;
+      if (when) eventos.push({ fecha: when, icon: '⭐', titulo: 'Evaluación enviada', detalle: `${fichaTitle(rv.fichaId)} · ${rv.calificacion}★` });
+    });
+    eventos.sort((a, b) => new Date(b.fecha) - new Date(a.fecha));
+
+    const fmt = (iso) => {
+      const d = new Date(iso);
+      if (isNaN(d.getTime())) return '';
+      return d.toLocaleDateString('es-CL', { day: '2-digit', month: 'short', year: 'numeric' }) + ' · ' + d.toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' });
+    };
+
+    content.innerHTML = `
+      <div class="panel-card">
+        <h3 style="margin-top:0;">Historial de movimientos</h3>
+        <p class="field-hint" style="margin-top:0;">Solicitudes, pagos, cancelaciones, reembolsos, reprogramaciones y evaluaciones de tu cuenta.</p>
+        ${
+          eventos.length === 0
+            ? '<div class="notice">Aún no hay movimientos registrados en tu cuenta.</div>'
+            : `<div class="item-list">${eventos
+                .map(
+                  (ev) => `
+                  <div class="item-card" style="padding:10px 12px;">
+                    <div class="item-card-head">
+                      <div><strong>${ev.icon} ${escapeHtml(ev.titulo)}</strong><div class="field-hint">${escapeHtml(ev.detalle)}</div></div>
+                      <span class="field-hint" style="white-space:nowrap;">${escapeHtml(fmt(ev.fecha))}</span>
+                    </div>
+                  </div>`
+                )
+                .join('')}</div>`
+        }
+      </div>
+    `;
   }
 
   /* ========================================================================
@@ -3727,6 +3864,22 @@
 
           <div class="payment-split-box">
             <div class="payment-split-row">
+              <span>Subtotal</span>
+              <strong>${formatCLP(payBreak.montoNeto)} CLP</strong>
+            </div>
+            <div class="payment-split-row">
+              <span>IVA (19%)</span>
+              <strong>${formatCLP(payBreak.iva)} CLP</strong>
+            </div>
+            ${
+              payBreak.comisionPasarela > 0
+                ? `<div class="payment-split-row">
+                    <span>Comisión de la pasarela (2%)</span>
+                    <strong>${formatCLP(payBreak.comisionPasarela)} CLP</strong>
+                  </div>`
+                : ''
+            }
+            <div class="payment-split-row" style="border-top:1px solid var(--borde); padding-top:6px; margin-top:4px;">
               <span><strong>Total a pagar:</strong></span>
               <strong style="font-size:1.15rem; color:var(--verde-musgo);">${formatCLP(total)} CLP</strong>
             </div>
@@ -8096,6 +8249,10 @@
       openAuthModal('login', 'Inicia sesión con tu cuenta de Emprendedor para acceder a tu panel.');
       return;
     }
+    if (role === 'viajero' && (!appState.currentUser || appState.currentUser.rol !== 'viajero')) {
+      openAuthModal('login', 'Inicia sesión con tu cuenta de Viajero para acceder a tu panel.');
+      return;
+    }
     stopActivePreviewVideo();
     stopCheckoutTimer();
     appState.activeRole = role;
@@ -8106,6 +8263,7 @@
 
     if (role === 'cliente') await renderClientCatalog();
     else if (role === 'emprendedor') await renderEmprendedorPanel();
+    else if (role === 'viajero') await renderViajeroPanel();
     else await renderAdminPanel();
 
     updateFloatingCartButton();

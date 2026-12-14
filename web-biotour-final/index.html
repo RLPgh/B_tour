@@ -268,6 +268,32 @@
     </section>
 
     <!-- =========================================================
+         PANEL DEL VIAJERO (cuenta, reservas, movimientos)
+         ========================================================= -->
+    <section id="view-viajero" class="role-view" aria-label="Panel del viajero">
+      <div class="panel-header panel-header-compact">
+        <div class="container panel-header-inner">
+          <h2 class="panel-header-title">Mi cuenta</h2>
+          <div class="panel-header-controls">
+            <div class="panel-header-buttons">
+              <button type="button" class="btn btn-outline btn-sm" id="btn-viajero-explorar">Explorar destinos</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="container">
+        <div class="panel-tabs" id="viajero-tabs" role="tablist">
+          <button type="button" class="tab-btn active" data-viajero-tab="reservas">Mis reservas</button>
+          <button type="button" class="tab-btn" data-viajero-tab="datos">Mis datos</button>
+          <button type="button" class="tab-btn" data-viajero-tab="movimientos">Movimientos</button>
+        </div>
+
+        <div id="viajero-tab-content"></div>
+      </div>
+    </section>
+
+    <!-- =========================================================
          ROL 3: PANEL ADMINISTRATIVO BIOTOUR (CATALINA CARRASCO)
          ========================================================= -->
     <section id="view-admin" class="role-view" aria-label="Panel administrativo de BioTour">

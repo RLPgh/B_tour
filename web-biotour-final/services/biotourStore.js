@@ -3820,6 +3820,25 @@
       return true;
     },
 
+    // Actualiza los datos editables del perfil (nombre y teléfono). El correo es el
+    // identificador de la cuenta y no se modifica aquí. Devuelve el usuario sin la contraseña.
+    async updateUserProfile(email, data) {
+      const state = loadState();
+      const cleanEmail = String(email || '').trim().toLowerCase();
+      const user = (state.usuarios || []).find((u) => u.email.toLowerCase() === cleanEmail);
+      if (!user) throw new Error('No encontramos una cuenta con ese correo.');
+      const nombre = String((data && data.nombre) || '').trim();
+      const telefono = String((data && data.telefono) || '').trim();
+      if (!nombre) throw new Error('El nombre no puede quedar vacío.');
+      if (!telefono) throw new Error('El teléfono no puede quedar vacío.');
+      user.nombre = nombre;
+      user.telefono = telefono;
+      pushAudit(state, `Usuario (${user.nombre})`, 'Datos de perfil actualizados', cleanEmail);
+      saveState(state);
+      const { password, ...safe } = user;
+      return safe;
+    },
+
     async registerTraveler(data) {
       const state = loadState();
       const email = String(data.email || '').trim().toLowerCase();
