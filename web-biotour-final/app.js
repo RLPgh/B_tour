@@ -4830,6 +4830,10 @@
   }
 
   async function renderEmpCalendarTab(container, emp, ficha, reservasEmpArg, caps) {
+    // Con señal débil la consulta a Google Calendar puede tardar: mostrar que está cargando
+    if (!container.querySelector('.cal-grid, .cal-agenda, .gcal-connect-card')) {
+      container.innerHTML = '<div class="panel-tab-loading" role="status">Cargando calendario…</div>';
+    }
     const disp = await Store.getDisponibilidad(ficha.id);
     const reservasEmp = reservasEmpArg || (await Store.getReservas({ emprendedorId: emp.id }));
     const gcalBackendReady = await gcalReady();
@@ -4837,6 +4841,8 @@
     if (gcalBackendReady) {
       try { gcalRealStatus = await global.BioTourGoogleCalendar.getStatus(emp.id); } catch (_) { gcalRealStatus = null; }
     }
+    // Si mientras esperábamos el usuario cambió de pestaña o de emprendimiento, no pisar la vista actual
+    if (appState.empTab !== 'calendario' || appState.empId !== emp.id) return;
     const units = Array.isArray(ficha.unidades) ? ficha.unidades : [];
     if (appState.calUnitId !== 'all' && !units.some((u) => u.id === appState.calUnitId)) {
       appState.calUnitId = 'all';
@@ -8757,6 +8763,10 @@
     initStaticClientElements();
     applyLanguageTranslations();
     bindGlobalEvents();
+    // Los botones ya responden: avisa a services/bootCheck.js que la app inició.
+    // (No espera a la primera vista, que puede depender de servicios externos lentos.)
+    global.__biotourReady = true;
+    if (typeof global.__biotourHideBootError === 'function') global.__biotourHideBootError();
     initSupabaseLiveBridge();
     await refreshNotificationBadge();
     handleGcalReturn();
