@@ -57,7 +57,47 @@
       btnLogin: 'Iniciar sesión',
       btnRegisterPyme: 'Registrar mi emprendimiento',
       footerDesc: 'Plataforma de turismo rural y experiencias de la Provincia de Biobío.',
-      footerCoverage: 'Cobertura en las 14 comunas de la Provincia de Biobío'
+      footerCoverage: 'Cobertura en las 14 comunas de la Provincia de Biobío',
+      allDistricts: 'Todas las comunas (14)',
+      allExperiences: 'Todas las experiencias y servicios',
+      featuredBadge: 'Destacado',
+      featuredBiobio: 'Destacado Biobío',
+      viewDestination: 'Ver destino →',
+      fromPriceNight: 'Desde',
+      perNight: '/ noche',
+      pay5050: 'Pago 50% anticipo + 50% al llegar',
+      pay100: 'Pago 100% al reservar (Voucher 1)',
+      backToCatalog: '← Volver al catálogo',
+      optionsTitle: 'Opciones y Unidades disponibles',
+      onlyInquiry: 'Solo consulta',
+      vitrinaBadge: 'Vitrina informativa · Sin reservas online',
+      vitrinaHeading: 'Contacto directo con el emprendedor',
+      askWhatsApp: 'Consultar por WhatsApp ↗',
+      reviewsTitle: 'Evaluaciones verificadas BioTour',
+      googleRatingTitle: 'Calificación en Google',
+      cartPayCta: 'Pagar →',
+      cartSummaryTitle: 'Resumen de tu reserva',
+      cartServiceOne: 'servicio',
+      cartServiceMany: 'servicios',
+      asistModalTitle: 'Te orientamos en 3 clics',
+      asistStep1: '1. Qué buscas',
+      asistStep2: '2. Presupuesto',
+      asistStep3: '3. Facilidades',
+      asistQ1: '¿Qué estás buscando en el Biobío?',
+      asistOptStays: 'Hospedajes (cabañas, hoteles, hostales, campings)',
+      asistOptExp: 'Todas las Experiencias y servicios',
+      asistOrCat: 'O elige una categoría de experiencia o servicio:',
+      asistQ2: '¿Cuál es tu presupuesto aproximado?',
+      asistUpTo: 'Hasta',
+      asistNoBudget: 'Sin límite de presupuesto',
+      asistBack: '← Volver',
+      asistQ3: '¿Necesitas alguna facilidad de acceso?',
+      asistQ3Hint: 'Opcional: marca una o más facilidades si las requieres.',
+      asistAcc1: 'Acceso sin escaleras',
+      asistAcc2: 'Baño accesible en el recinto',
+      asistAcc3: 'Estacionamiento cercano al recinto',
+      asistApply: 'Ver recomendaciones',
+      asistToast: 'Mostrando recomendaciones según tus preferencias.'
     },
     en: {
       tagline: '14 districts · Local tourism & real experiences',
@@ -99,7 +139,47 @@
       btnLogin: 'Sign in',
       btnRegisterPyme: 'List my business',
       footerDesc: 'Rural tourism & experiences platform for Biobío Province, Chile.',
-      footerCoverage: 'Coverage across all 14 districts of Biobío Province'
+      footerCoverage: 'Coverage across all 14 districts of Biobío Province',
+      allDistricts: 'All districts (14)',
+      allExperiences: 'All experiences & services',
+      featuredBadge: 'Featured',
+      featuredBiobio: 'Featured Biobío',
+      viewDestination: 'View destination →',
+      fromPriceNight: 'From',
+      perNight: '/ night',
+      pay5050: '50% deposit + 50% on arrival',
+      pay100: '100% upfront on booking',
+      backToCatalog: '← Back to catalog',
+      optionsTitle: 'Available options & units',
+      onlyInquiry: 'Inquiry only',
+      vitrinaBadge: 'Showcase listing · No online booking',
+      vitrinaHeading: 'Direct contact with host',
+      askWhatsApp: 'Contact via WhatsApp ↗',
+      reviewsTitle: 'Verified BioTour Reviews',
+      googleRatingTitle: 'Google Rating',
+      cartPayCta: 'Checkout →',
+      cartSummaryTitle: 'Your booking summary',
+      cartServiceOne: 'item',
+      cartServiceMany: 'items',
+      asistModalTitle: 'Find your match in 3 clicks',
+      asistStep1: '1. What you need',
+      asistStep2: '2. Budget',
+      asistStep3: '3. Accessibility',
+      asistQ1: 'What are you looking for in Biobío?',
+      asistOptStays: 'Stays (cabins, lodges, hostels, camping)',
+      asistOptExp: 'All Experiences & Services',
+      asistOrCat: 'Or pick an experience or service category:',
+      asistQ2: 'What is your approximate budget?',
+      asistUpTo: 'Up to',
+      asistNoBudget: 'No budget limit',
+      asistBack: '← Back',
+      asistQ3: 'Do you need any accessibility features?',
+      asistQ3Hint: 'Optional: select one or more features if needed.',
+      asistAcc1: 'Step-free access',
+      asistAcc2: 'Accessible restroom on site',
+      asistAcc3: 'Nearby parking on site',
+      asistApply: 'Show recommendations',
+      asistToast: 'Showing recommendations based on your preferences.'
     },
     pt: {
       tagline: '14 comunas · Turismo rural e experiências reais',
@@ -141,7 +221,47 @@
       btnLogin: 'Entrar',
       btnRegisterPyme: 'Cadastrar meu negócio',
       footerDesc: 'Plataforma de turismo rural e experiências da Província de Biobío.',
-      footerCoverage: 'Cobertura nas 14 comunas da Província de Biobío'
+      footerCoverage: 'Cobertura nas 14 comunas da Província de Biobío',
+      allDistricts: 'Todas as comunas (14)',
+      allExperiences: 'Todas as experiências e serviços',
+      featuredBadge: 'Destaque',
+      featuredBiobio: 'Destaque Biobío',
+      viewDestination: 'Ver destino →',
+      fromPriceNight: 'A partir de',
+      perNight: '/ noite',
+      pay5050: 'Sinal de 50% + 50% na chegada',
+      pay100: 'Pagamento 100% na reserva',
+      backToCatalog: '← Voltar ao catálogo',
+      optionsTitle: 'Opções e unidades disponíveis',
+      onlyInquiry: 'Apenas consulta',
+      vitrinaBadge: 'Vitrine informativa · Sem reserva online',
+      vitrinaHeading: 'Contato direto com o anfitrião',
+      askWhatsApp: 'Consultar pelo WhatsApp ↗',
+      reviewsTitle: 'Avaliações verificadas BioTour',
+      googleRatingTitle: 'Avaliação no Google',
+      cartPayCta: 'Pagar →',
+      cartSummaryTitle: 'Resumo da sua reserva',
+      cartServiceOne: 'serviço',
+      cartServiceMany: 'serviços',
+      asistModalTitle: 'Orientamos você em 3 cliques',
+      asistStep1: '1. O que busca',
+      asistStep2: '2. Orçamento',
+      asistStep3: '3. Acessibilidade',
+      asistQ1: 'O que você está procurando no Biobío?',
+      asistOptStays: 'Hospedagens (cabanas, hotéis, pousadas, campings)',
+      asistOptExp: 'Todas as Experiências e Serviços',
+      asistOrCat: 'Ou escolha uma categoria de experiência ou serviço:',
+      asistQ2: 'Qual é o seu orçamento aproximado?',
+      asistUpTo: 'Até',
+      asistNoBudget: 'Sem limite de orçamento',
+      asistBack: '← Voltar',
+      asistQ3: 'Precisa de alguma facilidade de acesso?',
+      asistQ3Hint: 'Opcional: marque uma ou mais opções se precisar.',
+      asistAcc1: 'Acesso sem escadas',
+      asistAcc2: 'Banheiro acessível no local',
+      asistAcc3: 'Estacionamento próximo no local',
+      asistApply: 'Ver recomendações',
+      asistToast: 'Mostrando recomendações conforme suas preferências.'
     }
   };
 
@@ -1216,6 +1336,12 @@
     setTxt('footer-desc', 'footerDesc');
     setTxt('footer-coverage-title', 'footerCoverage');
     setTxt('btn-footer-affiliate', 'btnRegisterPyme');
+    const optAllAloj = document.querySelector('#filter-comuna-aloj option[value="Todas"]');
+    const optAllExp = document.querySelector('#filter-comuna-evento option[value="Todas"]');
+    if (optAllAloj) optAllAloj.textContent = t('allDistricts');
+    if (optAllExp) optAllExp.textContent = t('allDistricts');
+    const cartTitle = document.getElementById('booking-cart-title');
+    if (cartTitle) cartTitle.textContent = t('cartSummaryTitle');
 
     renderHeaderAuthCluster();
   }
@@ -2058,7 +2184,7 @@
      ======================================================================== */
   function initStaticClientElements() {
     const comunaOptions =
-      `<option value="Todas">Todas las comunas (14)</option>` +
+      `<option value="Todas">${escapeHtml(t('allDistricts'))}</option>` +
       Store.COMUNAS_BIOBIO.map((c) => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
 
     document.getElementById('filter-comuna-aloj').innerHTML = comunaOptions;
@@ -2139,20 +2265,20 @@
               <article class="portada-card portada-spotlight-card ${idx === 0 ? 'is-featured-slide' : ''}" data-slide-idx="${idx}">
                 <div class="portada-card-media" style="cursor:pointer;" data-open-ficha="${escapeHtml(ficha.id)}">
                   <img src="${escapeHtml(getFichaCoverSrc(ficha))}" alt="${escapeHtml(ficha.titulo)}">
-                  <span class="portada-floating-star">&#9733; Destacado</span>
+                  <span class="portada-floating-star">&#9733; ${escapeHtml(t('featuredBadge'))}</span>
                 </div>
                 <div class="portada-card-body">
                   <div>
                     <div class="ficha-card-meta-badges">
-                      <span class="badge badge-cupon">&#9733; Destacado</span>
+                      <span class="badge badge-cupon">&#9733; ${escapeHtml(t('featuredBadge'))}</span>
                       <span class="badge badge-comuna">${escapeHtml(ficha.comuna)}</span>
                     </div>
                     <h3 style="margin:6px 0 4px; cursor:pointer;" data-open-ficha="${escapeHtml(ficha.id)}">${escapeHtml(ficha.titulo)}</h3>
                     <p class="ficha-sub">${escapeHtml(p.subtitulo || ficha.subtitulo)}</p>
                   </div>
                   <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-top:8px;">
-                    <strong>Desde ${formatCLP(ficha.tarifaBaja)} / noche</strong>
-                    <button type="button" class="btn btn-primary btn-sm" data-open-ficha="${escapeHtml(ficha.id)}">Ver destino &rarr;</button>
+                    <strong>${escapeHtml(t('fromPriceNight'))} ${formatCLP(ficha.tarifaBaja)} ${escapeHtml(t('perNight'))}</strong>
+                    <button type="button" class="btn btn-primary btn-sm" data-open-ficha="${escapeHtml(ficha.id)}">${escapeHtml(t('viewDestination'))}</button>
                   </div>
                 </div>
               </article>
@@ -2385,7 +2511,7 @@
             <div class="ficha-body">
               <div class="ficha-card-meta-badges">
                 <span class="badge badge-comuna">${escapeHtml(f.comuna)}</span>
-                ${f.destacado ? `<span class="badge badge-bosque">Destacado Biobío</span>` : ''}
+                ${f.destacado ? `<span class="badge badge-bosque">${escapeHtml(t('featuredBiobio'))}</span>` : ''}
                 ${activeCoupon ? `<span class="badge badge-cupon">Cupón: ${escapeHtml(activeCoupon.codigo)}</span>` : ''}
               </div>
               <div>
@@ -2409,8 +2535,8 @@
                 <span style="font-size:0.88rem; color:var(--texto-suave);">
                   ${
                     !(f.modalidades || []).includes('alojamiento') && Number(f.porcentajeAnticipoExperiencia) === 100
-                      ? 'Pago 100% al reservar (Voucher 1)'
-                      : 'Pago 50% anticipo + 50% al llegar'
+                      ? escapeHtml(t('pay100'))
+                      : escapeHtml(t('pay5050'))
                   }
                 </span>
                 <button type="button" class="btn btn-primary" data-open-ficha="${escapeHtml(f.id)}">
@@ -2549,6 +2675,8 @@
   /* ---------- Orientación en 3 Clics ---------- */
   function openAssistantModal() {
     appState.assistant = { step: 1, modalidad: 'alojamiento', tipoEvento: 'Todos', categoria: 'Todas', presupuestoMax: 0, accesibilidad: [] };
+    const titleEl = document.getElementById('assistant-title');
+    if (titleEl) titleEl.textContent = t('asistModalTitle');
     renderAssistantStep();
     openModal('modal-assistant');
   }
@@ -2559,21 +2687,21 @@
     if (!Array.isArray(st.accesibilidad)) st.accesibilidad = [];
     const stepperHtml = `
       <div class="stepper">
-        <div class="step-pill ${st.step === 1 ? 'active' : st.step > 1 ? 'done' : ''}">1. Qué buscas</div>
-        <div class="step-pill ${st.step === 2 ? 'active' : st.step > 2 ? 'done' : ''}">2. Presupuesto</div>
-        <div class="step-pill ${st.step === 3 ? 'active' : ''}">3. Facilidades</div>
+        <div class="step-pill ${st.step === 1 ? 'active' : st.step > 1 ? 'done' : ''}">${escapeHtml(t('asistStep1'))}</div>
+        <div class="step-pill ${st.step === 2 ? 'active' : st.step > 2 ? 'done' : ''}">${escapeHtml(t('asistStep2'))}</div>
+        <div class="step-pill ${st.step === 3 ? 'active' : ''}">${escapeHtml(t('asistStep3'))}</div>
       </div>
     `;
 
     if (st.step === 1) {
       body.innerHTML = `
         ${stepperHtml}
-        <h3 style="margin-bottom:10px;">¿Qué estás buscando en el Biobío?</h3>
+        <h3 style="margin-bottom:10px;">${escapeHtml(t('asistQ1'))}</h3>
         <div class="item-list" style="margin-bottom:14px;">
-          <button type="button" class="btn btn-outline btn-block" data-asist-pick="hospedaje">Hospedajes (cabañas, hoteles, hostales, campings)</button>
-          <button type="button" class="btn btn-outline btn-block" data-asist-pick="experiencias">Todas las Experiencias y servicios</button>
+          <button type="button" class="btn btn-outline btn-block" data-asist-pick="hospedaje">${escapeHtml(t('asistOptStays'))}</button>
+          <button type="button" class="btn btn-outline btn-block" data-asist-pick="experiencias">${escapeHtml(t('asistOptExp'))}</button>
         </div>
-        <div style="font-size:0.84rem; font-weight:700; color:var(--texto-suave); margin-bottom:8px;">O elige una categoría de experiencia o servicio:</div>
+        <div style="font-size:0.84rem; font-weight:700; color:var(--texto-suave); margin-bottom:8px;">${escapeHtml(t('asistOrCat'))}</div>
         <div style="display:flex; flex-wrap:wrap; gap:8px;">
           ${Store.TIPOS_EVENTO_DIA.map(
             (cat) => `<button type="button" class="chip chip-cat" data-asist-exp-cat="${escapeHtml(cat)}">${escapeHtml(cat)}</button>`
@@ -2603,18 +2731,18 @@
       const isExp = st.modalidad === 'evento_dia';
       const options = isExp
         ? [
-            { val: 25000, label: 'Hasta $25.000' },
-            { val: 50000, label: 'Hasta $50.000' },
-            { val: 0, label: 'Sin límite de presupuesto' }
+            { val: 25000, label: `${t('asistUpTo')} $25.000` },
+            { val: 50000, label: `${t('asistUpTo')} $50.000` },
+            { val: 0, label: t('asistNoBudget') }
           ]
         : [
-            { val: 65000, label: 'Hasta $65.000' },
-            { val: 95000, label: 'Hasta $95.000' },
-            { val: 0, label: 'Sin límite de presupuesto' }
+            { val: 65000, label: `${t('asistUpTo')} $65.000` },
+            { val: 95000, label: `${t('asistUpTo')} $95.000` },
+            { val: 0, label: t('asistNoBudget') }
           ];
       body.innerHTML = `
         ${stepperHtml}
-        <h3 style="margin-bottom:10px;">¿Cuál es tu presupuesto aproximado?</h3>
+        <h3 style="margin-bottom:10px;">${escapeHtml(t('asistQ2'))}</h3>
         <div class="item-list">
           ${options
             .map(
@@ -2624,7 +2752,7 @@
             .join('')}
         </div>
         <div style="margin-top:14px;">
-          <button type="button" class="btn btn-sm btn-outline" id="asist-back-1">&larr; Volver</button>
+          <button type="button" class="btn btn-sm btn-outline" id="asist-back-1">${escapeHtml(t('asistBack'))}</button>
         </div>
       `;
       body.querySelectorAll('[data-asist-budget]').forEach((b) => {
@@ -2640,14 +2768,14 @@
       });
     } else {
       const options = [
-        { val: 'Acceso sin escaleras', label: 'Acceso sin escaleras' },
-        { val: 'Baño accesible', label: 'Baño accesible en el recinto' },
-        { val: 'Estacionamiento', label: 'Estacionamiento cercano al recinto' }
+        { val: 'Acceso sin escaleras', label: t('asistAcc1') },
+        { val: 'Baño accesible', label: t('asistAcc2') },
+        { val: 'Estacionamiento', label: t('asistAcc3') }
       ];
       body.innerHTML = `
         ${stepperHtml}
-        <h3 style="margin-bottom:6px;">¿Necesitas alguna facilidad de acceso?</h3>
-        <p class="field-hint" style="margin-top:0; margin-bottom:12px;">Opcional: marca una o más facilidades si las requieres.</p>
+        <h3 style="margin-bottom:6px;">${escapeHtml(t('asistQ3'))}</h3>
+        <p class="field-hint" style="margin-top:0; margin-bottom:12px;">${escapeHtml(t('asistQ3Hint'))}</p>
         <div class="item-list" style="margin-bottom:16px;">
           ${options
             .map(
@@ -2661,8 +2789,8 @@
             .join('')}
         </div>
         <div style="display:flex; gap:10px; align-items:center; justify-content:space-between;">
-          <button type="button" class="btn btn-sm btn-outline" id="asist-back-2">&larr; Volver</button>
-          <button type="button" class="btn btn-primary" id="asist-apply-btn" style="flex:1;">Ver recomendaciones</button>
+          <button type="button" class="btn btn-sm btn-outline" id="asist-back-2">${escapeHtml(t('asistBack'))}</button>
+          <button type="button" class="btn btn-primary" id="asist-apply-btn" style="flex:1;">${escapeHtml(t('asistApply'))}</button>
         </div>
       `;
       document.getElementById('asist-apply-btn').addEventListener('click', async () => {
@@ -2685,7 +2813,7 @@
         closeModal('modal-assistant');
         await renderClientCatalog();
         document.getElementById('catalogo-experiencias').scrollIntoView({ behavior: 'smooth' });
-        showToast('Mostrando recomendaciones según tus preferencias.');
+        showToast(t('asistToast'));
       });
       document.getElementById('asist-back-2').addEventListener('click', () => {
         st.step = 2;
@@ -3098,7 +3226,7 @@
     container.innerHTML = `
       <div class="ficha-detail-topbar">
         <div class="container ficha-detail-topbar-inner">
-          <button type="button" class="btn btn-outline btn-sm" id="btn-back-to-catalog">&larr; Volver al catálogo</button>
+          <button type="button" class="btn btn-outline btn-sm" id="btn-back-to-catalog">${escapeHtml(t('backToCatalog'))}</button>
           <span class="ficha-breadcrumb">Provincia de Biobío · ${escapeHtml(ficha.comuna)} · ${escapeHtml(ficha.titulo)}</span>
         </div>
       </div>
@@ -3147,7 +3275,7 @@
           <div class="ficha-detail-main">
             <!-- S3: Opciones y Unidades disponibles (Booking-style, sin carditis) -->
             <section style="margin-bottom:6px;">
-              <h3 style="margin-bottom:12px;">Opciones y Unidades disponibles</h3>
+              <h3 style="margin-bottom:12px;">${escapeHtml(t('optionsTitle'))}</h3>
               <div class="units-list">
                 ${units
                   .map((u) => {
@@ -3205,7 +3333,7 @@
                                       </div>`
                                 }
                               </div>`
-                            : `<div class="unit-controls"><span class="badge badge-cielo">Solo consulta</span></div>`
+                            : `<div class="unit-controls"><span class="badge badge-cielo">${escapeHtml(t('onlyInquiry'))}</span></div>`
                         }
                       </div>
                     `;
@@ -3499,8 +3627,10 @@
     const itemCount = b.cartItems.reduce((acc, it) => acc + (Number(it.cantidad) || 1), 0) + (b.selectedAddons ? b.selectedAddons.length : 0);
     const countEl = document.getElementById('floating-cart-count');
     const totalEl = document.getElementById('floating-cart-total');
-    if (countEl) countEl.textContent = `${itemCount} ${itemCount === 1 ? 'servicio' : 'servicios'}`;
+    const ctaEl = btn.querySelector('.floating-cart-cta');
+    if (countEl) countEl.textContent = `${itemCount} ${itemCount === 1 ? t('cartServiceOne') : t('cartServiceMany')}`;
     if (totalEl) totalEl.textContent = formatCLP(pricing.precioBruto || 0);
+    if (ctaEl) ctaEl.textContent = t('cartPayCta');
     btn.hidden = false;
   }
 
@@ -3555,11 +3685,11 @@
       const waDigits = String((emp && (emp.whatsapp || emp.telefono)) || '56982004410').replace(/\D/g, '');
       return `
         <div class="vitrina-only-card">
-          <span class="badge badge-cielo" style="margin-bottom:8px;">Vitrina informativa · Sin reservas online</span>
-          <h3 style="margin:4px 0 8px;">Contacto directo con el emprendedor</h3>
+          <span class="badge badge-cielo" style="margin-bottom:8px;">${escapeHtml(t('vitrinaBadge'))}</span>
+          <h3 style="margin:4px 0 8px;">${escapeHtml(t('vitrinaHeading'))}</h3>
           <p class="field-hint" style="margin:0 0 12px;">${escapeHtml(opMode.legalNotice)}</p>
           <a href="https://wa.me/${escapeHtml(waDigits)}?text=${waMsg}" target="_blank" rel="noopener noreferrer" class="btn btn-whatsapp" style="width:100%;">
-            Consultar por WhatsApp &nearr;
+            ${escapeHtml(t('askWhatsApp'))}
           </a>
         </div>
       `;
