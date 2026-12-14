@@ -26,6 +26,14 @@
         <button type="button" class="header-nav-link" data-header-nav="emprende">Emprende con nosotros</button>
       </nav>
       <div class="header-right-cluster">
+        <!-- Carrito de reserva: ícono en la cabecera con desplegable (hover/click) -->
+        <div class="header-cart" id="header-cart" hidden>
+          <button type="button" class="header-cart-btn" id="header-cart-btn" aria-haspopup="true" aria-expanded="false" aria-controls="header-cart-dropdown" aria-label="Ver carrito de reserva">
+            <span class="header-cart-icon" aria-hidden="true">&#128722;</span>
+            <span class="header-cart-badge" id="header-cart-badge">0</span>
+          </button>
+          <div class="header-cart-dropdown" id="header-cart-dropdown" role="region" aria-label="Resumen del carrito"></div>
+        </div>
         <div class="lang-switcher" id="lang-switcher">
           <button type="button" class="lang-toggle" id="lang-toggle" aria-haspopup="true" aria-expanded="false" aria-controls="lang-menu" aria-label="Idioma: Español">
             <img class="lang-flag" id="lang-toggle-flag" src="./assets/flags/cl.svg" alt="" width="22" height="15">
@@ -561,16 +569,6 @@
 
   <!-- Notificaciones Toast -->
   <div class="toast-container" id="toast-container" aria-live="polite"></div>
-
-  <!-- Botón flotante de Carrito de Reserva (solo visible cuando el viajero agrega servicios) -->
-  <button type="button" class="floating-cart-btn" id="floating-cart-btn" hidden aria-label="Ver carrito de reserva">
-    <span class="floating-cart-icon" aria-hidden="true">&#128722;</span>
-    <span class="floating-cart-text">
-      <strong id="floating-cart-count">0</strong>
-      <span id="floating-cart-total">$0</span>
-    </span>
-    <span class="floating-cart-cta">Pagar &rarr;</span>
-  </button>
 
   <!-- Modal / Drawer de Resumen de Carrito y Pago -->
   <div class="modal-backdrop" id="modal-booking-cart" role="dialog" aria-modal="true" aria-labelledby="booking-cart-title">
