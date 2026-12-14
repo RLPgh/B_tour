@@ -3616,7 +3616,7 @@
     const stepperHtml = `
       <div class="stepper" style="margin-bottom:14px;">
         <div class="step-pill ${b.step === 1 ? 'active' : b.step > 1 ? 'done' : ''}">1. Carrito</div>
-        <div class="step-pill ${b.step === 2 ? 'active' : b.step > 2 ? 'done' : ''}">2. ${pctAnticipo === 100 ? 'Pago 100%' : 'Pago 50/50'}</div>
+        <div class="step-pill ${b.step === 2 ? 'active' : b.step > 2 ? 'done' : ''}">2. Pago en línea</div>
         <div class="step-pill ${b.step === 3 ? 'active' : ''}">3. Solicitud</div>
       </div>
     `;
@@ -3706,13 +3706,10 @@
                 : ''
             }
             <div class="payment-split-row" style="border-top:1px solid var(--borde); padding-top:6px; margin-top:4px;">
-              <span>${lblVoucher1}</span>
-              <strong style="color:var(--verde-musgo);">${formatCLP(anticipo50)} CLP</strong>
+              <span>Total a pagar en línea</span>
+              <strong style="color:var(--verde-musgo);">${formatCLP(total)} CLP</strong>
             </div>
-            <div class="payment-split-row">
-              <span>${lblVoucher2}</span>
-              <strong>${formatCLP(saldo50)} CLP</strong>
-            </div>
+            <div class="field-hint" style="margin-top:4px;">El pago se realiza en línea al confirmar, directo al emprendedor.</div>
           </div>
 
           <button type="button" class="btn btn-primary btn-block" id="btn-goto-step2" ${cartPricing.items.length === 0 ? 'disabled' : ''}>
@@ -3723,56 +3720,25 @@
     }
 
     if (b.step === 2) {
-      const remSec = b.expiraTransferenciaEn ? Math.max(0, Math.floor((b.expiraTransferenciaEn - Date.now()) / 1000)) : 900;
-      const expired = remSec <= 0;
-      const mins = String(Math.floor(remSec / 60)).padStart(2, '0');
-      const secs = String(remSec % 60).padStart(2, '0');
-
       return `
         <div>
-          <h3 style="margin:0 0 8px;">${pctAnticipo === 100 ? 'Pago 100% y Comprobante' : 'Pago 50/50 y Comprobante'}</h3>
+          <h3 style="margin:0 0 8px;">Pago en línea</h3>
           ${stepperHtml}
-
-          <div class="countdown-box">
-            <div>
-              <strong>Tiempo para transferir anticipo:</strong>
-              <div style="font-size:0.82rem;">Sin comprobante (Voucher 1) la fecha no queda reservada.</div>
-            </div>
-            <span class="countdown-clock" id="checkout-countdown-clock">${mins}:${secs}</span>
-          </div>
-
-          ${
-            expired
-              ? `<div class="notice notice-warn">
-                  El tiempo de 15 minutos expiró. Reinicia tu reserva para confirmar disponibilidad.
-                  <div style="margin-top:8px;">
-                    <button type="button" class="btn btn-primary btn-sm" id="btn-reset-15m">Reiniciar 15:00</button>
-                  </div>
-                </div>`
-              : ''
-          }
 
           <div class="payment-split-box">
             <div class="payment-split-row">
-              <span><strong>${lblVoucher1}:</strong></span>
-              <strong style="font-size:1.1rem; color:var(--verde-musgo);">${formatCLP(anticipo50)} CLP</strong>
-            </div>
-            <div class="payment-split-row">
-              <span>${lblVoucher2}:</span>
-              <strong>${formatCLP(saldo50)} CLP</strong>
+              <span><strong>Total a pagar:</strong></span>
+              <strong style="font-size:1.15rem; color:var(--verde-musgo);">${formatCLP(total)} CLP</strong>
             </div>
             <div class="field-hint" style="margin-top:4px;">Política de Cancelación: <strong>${escapeHtml(policy.nombre)}</strong> — ${escapeHtml(policy.resumen)}</div>
           </div>
 
-          <div class="bank-card" style="padding:12px 14px; font-size:0.88rem;">
-            <strong style="display:block; margin-bottom:4px;">Cuenta del recinto (${escapeHtml(emp.nombreComercial)})</strong>
-            <div><strong>Banco:</strong> ${escapeHtml(emp.banco.institucion)} (${escapeHtml(emp.banco.tipoCuenta)})</div>
-            <div><strong>Cuenta:</strong> ${escapeHtml(emp.banco.numero)} · <strong>RUT:</strong> ${escapeHtml(emp.banco.rut)}</div>
-            <div><strong>Titular:</strong> ${escapeHtml(emp.banco.titular)}</div>
-            <div><strong>Correo:</strong> ${escapeHtml(emp.banco.correoComprobante)}</div>
+          <div class="notice" style="border:1px solid var(--borde); border-radius:10px; padding:12px 14px; margin-bottom:12px;">
+            <strong style="display:block; margin-bottom:2px;">Pago en línea (directo al emprendedor)</strong>
+            <p class="field-hint" style="margin:0;">El cobro se realiza con tarjeta o débito y va directo a la cuenta de <strong>${escapeHtml(emp.nombreComercial)}</strong>. BioTour no recibe ni administra estos fondos.</p>
           </div>
 
-          <form id="form-voucher1">
+          <form id="form-pago-online">
             <div class="field">
               <label for="bk-nombre">Nombre completo *</label>
               <input type="text" id="bk-nombre" required value="${escapeHtml(b.clienteNombre)}">
@@ -3789,11 +3755,6 @@
               <label for="bk-notas">Comentarios (opcional)</label>
               <input type="text" id="bk-notas" value="${escapeHtml(b.notas)}" placeholder="Ej: Llegamos a las 16:00">
             </div>
-            <div class="field">
-              <label for="bk-voucher-file">Comprobante de ${pctAnticipo === 100 ? 'pago 100%' : 'anticipo 50%'} (Voucher 1) *</label>
-              <input type="file" id="bk-voucher-file" accept="image/*,application/pdf" required ${expired ? 'disabled' : ''}>
-              <div id="bk-voucher-preview" style="margin-top:8px;"></div>
-            </div>
 
             <label class="terms-check-row">
               <input type="checkbox" id="bk-accept-terms" ${b.aceptoTerminos ? 'checked' : ''} required>
@@ -3802,11 +3763,17 @@
               </span>
             </label>
 
-            <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;">
+            <div style="margin-top:12px;">
+              <strong style="display:block; margin-bottom:6px; font-size:0.9rem;">Elige tu medio de pago</strong>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button type="button" class="btn btn-primary" style="flex:1; min-width:150px;" data-pay-gateway="mercadopago">Pagar con Mercado Pago</button>
+                <button type="button" class="btn btn-dark" style="flex:1; min-width:150px;" data-pay-gateway="kushki">Pagar con Kushki / Webpay</button>
+              </div>
+              <div class="field-hint" style="margin-top:8px;">⚙ Integración de pago en preparación: los medios en línea se habilitarán próximamente.</div>
+            </div>
+
+            <div style="margin-top:12px;">
               <button type="button" class="btn btn-outline btn-sm" id="btn-back-step1">Volver al carrito</button>
-              <button type="submit" class="btn btn-primary" style="flex:1;" ${expired ? 'disabled' : ''}>
-                Enviar solicitud y Voucher 1
-              </button>
             </div>
           </form>
         </div>
@@ -3944,32 +3911,6 @@
     }
 
     if (b.step === 2) {
-      if (!b.expiraTransferenciaEn) {
-        b.expiraTransferenciaEn = Date.now() + Store.TRANSFER_HOLD_MINUTES * 60 * 1000;
-      }
-
-      const tickClock = () => {
-        const clockEl = document.getElementById('checkout-countdown-clock');
-        if (!clockEl || !b.expiraTransferenciaEn) return;
-        const rem = Math.max(0, Math.floor((b.expiraTransferenciaEn - Date.now()) / 1000));
-        const mins = String(Math.floor(rem / 60)).padStart(2, '0');
-        const secs = String(rem % 60).padStart(2, '0');
-        clockEl.textContent = `${mins}:${secs}`;
-        if (rem <= 0) {
-          stopCheckoutTimer();
-          renderFichaDetailView();
-        }
-      };
-      checkoutTimerHandle = setInterval(tickClock, 1000);
-
-      const reset15Btn = document.getElementById('btn-reset-15m');
-      if (reset15Btn) {
-        reset15Btn.addEventListener('click', () => {
-          b.expiraTransferenciaEn = Date.now() + Store.TRANSFER_HOLD_MINUTES * 60 * 1000;
-          renderFichaDetailView();
-        });
-      }
-
       const termsBtn = document.getElementById('btn-open-terms-inline');
       if (termsBtn) {
         termsBtn.addEventListener('click', (e) => {
@@ -4001,71 +3942,32 @@
         });
       }
 
-      const voucherInput = document.getElementById('bk-voucher-file');
-      const voucherPreview = document.getElementById('bk-voucher-preview');
-      if (voucherInput && voucherPreview) {
-        voucherInput.addEventListener('change', () => {
-          const f = voucherInput.files && voucherInput.files[0];
-          if (!f) { voucherPreview.innerHTML = ''; return; }
-          const okTipo = f.type.startsWith('image/') || f.type === 'application/pdf';
-          const okSize = f.size <= 5 * 1024 * 1024;
-          const kb = (f.size / 1024).toFixed(0);
-          if (!okTipo) { voucherPreview.innerHTML = `<div class="field-error-inline" style="color:#b42318; font-size:0.82rem;">El comprobante debe ser una imagen (JPG/PNG) o PDF.</div>`; return; }
-          if (!okSize) { voucherPreview.innerHTML = `<div class="field-error-inline" style="color:#b42318; font-size:0.82rem;">El comprobante supera el límite de 5 MB (${kb} KB).</div>`; return; }
-          const meta = `<div class="field-hint" style="margin-top:4px; font-size:0.8rem;">✓ ${escapeHtml(f.name)} · ${kb} KB</div>`;
-          if (f.type === 'application/pdf') {
-            voucherPreview.innerHTML = `<div style="display:flex; align-items:center; gap:8px; padding:8px 10px; border:1px solid var(--border); border-radius:8px; background:#fafafa;"><span style="font-size:1.4rem;">📄</span><span style="font-size:0.85rem;">Comprobante PDF listo para enviar</span></div>${meta}`;
-          } else {
-            const url = URL.createObjectURL(f);
-            voucherPreview.innerHTML = `<img src="${url}" alt="Vista previa del comprobante" style="max-width:100%; max-height:200px; border:1px solid var(--border); border-radius:8px; object-fit:contain;">${meta}`;
-            setTimeout(() => URL.revokeObjectURL(url), 10000);
-          }
-        });
-      }
-
-      const form = document.getElementById('form-voucher1');
-      if (form) {
-        form.addEventListener('submit', async (ev) => {
-          ev.preventDefault();
+      // Pasarela de pago: el cobro va directo al emprendedor, no a BioTour.
+      // Hoy es un placeholder (sin API). Cuando se configuren los endpoints en
+      // BioTourPayments.GATEWAY_CONFIG, aquí se inicia el checkout real (redirección / SDK)
+      // de Mercado Pago o Kushki y, al confirmar el pago, se crea la reserva pagada en línea.
+      container.querySelectorAll('[data-pay-gateway]').forEach((btn) => {
+        btn.addEventListener('click', () => {
           syncStep2();
-          const fileInput = document.getElementById('bk-voucher-file');
-          const file = fileInput && fileInput.files && fileInput.files[0];
-          try {
-            const created = await Store.createReserva(
-              {
-                fichaId: ficha.id,
-                items: b.cartItems,
-                serviciosAdicionales: b.selectedAddons || [],
-                clienteNombre: b.clienteNombre,
-                clienteEmail: b.clienteEmail,
-                clienteTelefono: b.clienteTelefono,
-                fechaInicio: b.fechaInicio,
-                fechaFin: b.fechaFin,
-                cuponCodigo: b.cuponResult && b.cuponResult.valid ? b.cuponResult.coupon.codigo : null,
-                notas: b.notas,
-                aceptoTerminos: b.aceptoTerminos,
-                expiraTransferenciaEn: b.expiraTransferenciaEn
-              },
-              file
-            );
-            stopCheckoutTimer();
-            if (global.BioTourSupabase && global.BioTourSupabase.isConfigured() && global.BioTourSupabase.getSession()) {
-              await global.BioTourSupabase.syncReservaPago(created, b.metodoPago || 'kushki');
-            }
-            b.createdReserva = created;
-            b.step = 3;
-            showToast(`Solicitud ${created.codigo} registrada.`);
-            await refreshNotificationBadge();
-            await renderFichaDetailView();
-            const cartModal = document.getElementById('modal-booking-cart');
-            if (cartModal && cartModal.classList.contains('open')) {
-              await openBookingCartModal();
-            }
-          } catch (err) {
-            showToast(err.message || 'Error al registrar reserva.', true);
+          const metodo = btn.getAttribute('data-pay-gateway');
+          b.metodoPago = metodo;
+          const label = metodo === 'mercadopago' ? 'Mercado Pago' : 'Kushki / Webpay';
+          if (!b.aceptoTerminos) {
+            showToast('Debes aceptar los Términos y Condiciones antes de pagar.', true);
+            return;
           }
+          const cfg = (global.BioTourPayments && global.BioTourPayments.GATEWAY_CONFIG) || {};
+          const endpoint = metodo === 'mercadopago' ? cfg.mercadoPagoEndpoint : cfg.kushkiEndpoint;
+          if (!endpoint) {
+            showToast(`Pago con ${label} aún no está habilitado; se conectará próximamente.`, true);
+            return;
+          }
+          // TODO(pasarela): iniciar aquí el checkout de ${label} con el cobro dirigido
+          // a la cuenta del emprendedor; al confirmar el pago, crear la reserva (pagada en línea)
+          // y avanzar a b.step = 3.
         });
-      }
+      });
+
       return;
     }
 
