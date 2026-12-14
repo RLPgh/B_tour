@@ -3248,6 +3248,26 @@
       ? reviewsAll.reduce((acc, r) => acc + (Number(r.calificacion) || 0), 0) / reviewsAll.length
       : null;
     const ratingInfo = Store.getRatingRangeInfo(avgPublic, reviewsAll.length);
+
+    // El botón "Calificar" solo aparece si el viajero realmente participó: debe tener
+    // una reserva Completada para esta ficha, dentro de la ventana de evaluación y sin reseña previa.
+    let canRateThisFicha = false;
+    if (appState.currentUser) {
+      const [misReservas, misReviews] = await Promise.all([
+        Store.getReservas({ clienteEmail: appState.currentUser.email }),
+        Store.getReviews()
+      ]);
+      const ventanaResenaDias = (Store.REFUND_SLAS && Store.REFUND_SLAS.ventanaEvaluacionDias) || 30;
+      canRateThisFicha = misReservas.some((r) => {
+        if (r.fichaId !== ficha.id || r.estado !== 'Completada') return false;
+        const finIso = r.fechaFin || r.fechaInicio;
+        if (!finIso) return false;
+        const diasDesdeFin = Math.round((Date.now() - new Date(finIso + 'T23:59:59').getTime()) / 86400000);
+        if (diasDesdeFin < 0 || diasDesdeFin > ventanaResenaDias) return false;
+        return !misReviews.some((rv) => rv.reservaId === r.id);
+      });
+    }
+
     const stickyHtml = await buildPropertyCartAndCheckoutHtml(ficha, emp, disp, coupons, policy);
 
     const container = document.getElementById('view-ficha-detalle');
@@ -3458,7 +3478,7 @@
                       : `<div class="field-hint" style="margin-top:2px;"><strong>★ ${escapeHtml(ratingInfo.promedioTexto)} · ${escapeHtml(ratingInfo.etiqueta)}</strong> — ${escapeHtml(ratingInfo.descripcion)}</div>`
                   }
                 </div>
-                <button type="button" class="btn btn-outline btn-sm" id="btn-open-rate-from-ficha">${(ficha.modalidades || []).includes('alojamiento') ? 'Calificar estadía' : 'Calificar experiencia'}</button>
+                ${canRateThisFicha ? `<button type="button" class="btn btn-outline btn-sm" id="btn-open-rate-from-ficha">${(ficha.modalidades || []).includes('alojamiento') ? 'Calificar estadía' : 'Calificar experiencia'}</button>` : ''}
               </div>
               ${
                 reviewsAll.length === 0
@@ -3617,13 +3637,16 @@
       });
     });
 
-    document.getElementById('btn-open-rate-from-ficha').addEventListener('click', () => {
-      if (!appState.currentUser) {
-        openAuthModal('login', 'Inicia sesión como Viajero con tu reserva confirmada para calificar.');
-      } else {
-        openMisReservasModal();
-      }
-    });
+    const btnRateFromFicha = document.getElementById('btn-open-rate-from-ficha');
+    if (btnRateFromFicha) {
+      btnRateFromFicha.addEventListener('click', () => {
+        if (!appState.currentUser) {
+          openAuthModal('login', 'Inicia sesión como Viajero con tu reserva confirmada para calificar.');
+        } else {
+          openMisReservasModal();
+        }
+      });
+    }
 
     bindStickyBookingEvents(container, ficha, emp, disp);
     bindDirectContactButtons(container);
