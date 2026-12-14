@@ -576,6 +576,13 @@
     </div>
   </div>
 
+  <div id="boot-error" class="boot-error" role="alert" hidden>
+    <strong>No pudimos cargar BioTour por completo</strong>
+    <p id="boot-error-detail">Parte del sitio no se pudo descargar, probablemente por una conexión inestable.</p>
+    <button type="button" id="boot-error-retry">Reintentar</button>
+  </div>
+
+  <script src="./services/bootCheck.js"></script>
   <script src="./services/terminosLegales.js"></script>
   <script src="./services/formalizacionAdapter.js"></script>
   <script src="./services/paymentGatewayAdapter.js"></script>

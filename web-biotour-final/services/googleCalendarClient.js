@@ -22,8 +22,24 @@
 
   let _availability = null; // Promise<boolean> cacheada
 
+  // Tiempo máximo por petición: con señal débil una petición colgada dejaba
+  // el calendario del panel en blanco indefinidamente.
+  const REQUEST_TIMEOUT_MS = 8000;
+
   async function fetchJson(url, options) {
-    const resp = await fetch(url, options);
+    const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = ctrl ? setTimeout(() => ctrl.abort(), REQUEST_TIMEOUT_MS) : null;
+    let resp;
+    try {
+      resp = await fetch(url, Object.assign({}, options, ctrl ? { signal: ctrl.signal } : {}));
+    } catch (err) {
+      if (err && err.name === 'AbortError') {
+        throw new Error('Google Calendar no respondió a tiempo. Revisa tu conexión e inténtalo de nuevo.');
+      }
+      throw err;
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
     const data = await resp.json().catch(() => ({}));
     if (!resp.ok) {
       const msg = (data && data.error) || `Error ${resp.status}`;
