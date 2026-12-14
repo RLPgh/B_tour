@@ -3654,33 +3654,65 @@
   }
 
   async function updateFloatingCartButton(fichaArg, empArg) {
-    const btn = document.getElementById('floating-cart-btn');
-    if (!btn) return;
+    const wrap = document.getElementById('header-cart');
+    if (!wrap) return;
+    const hideCart = () => {
+      wrap.hidden = true;
+      wrap.classList.remove('open');
+      const b2 = document.getElementById('header-cart-btn');
+      if (b2) b2.setAttribute('aria-expanded', 'false');
+    };
     const isClientContext = appState.activeRole === 'cliente' || document.getElementById('view-ficha-detalle').classList.contains('active');
     const b = appState.booking;
     if (!isClientContext || !b || !b.fichaId || !Array.isArray(b.cartItems) || b.cartItems.length === 0) {
-      btn.hidden = true;
+      hideCart();
       return;
     }
     const ficha = fichaArg || (await Store.getFichaById(b.fichaId));
     if (!ficha) {
-      btn.hidden = true;
+      hideCart();
       return;
     }
     const emps = empArg ? [empArg] : await Store.getEmprendedores();
     const emp = empArg || emps.find((e) => e.id === ficha.emprendedorId);
     const opMode = global.BioTourFormalizacion ? global.BioTourFormalizacion.getOperatingMode(emp) : { canUseBookings: true };
     if (!opMode.canUseBookings) {
-      btn.hidden = true;
+      hideCart();
       return;
     }
     const pricing = Store.calculateCartPricing(ficha, b.cartItems, b.fechaInicio, b.fechaFin, b.selectedAddons || []);
     const itemCount = b.cartItems.reduce((acc, it) => acc + (Number(it.cantidad) || 1), 0) + (b.selectedAddons ? b.selectedAddons.length : 0);
-    const countEl = document.getElementById('floating-cart-count');
-    const totalEl = document.getElementById('floating-cart-total');
-    if (countEl) countEl.textContent = `${itemCount} ${itemCount === 1 ? 'servicio' : 'servicios'}`;
-    if (totalEl) totalEl.textContent = formatCLP(pricing.precioBruto || 0);
-    btn.hidden = false;
+    const badgeEl = document.getElementById('header-cart-badge');
+    if (badgeEl) badgeEl.textContent = itemCount;
+
+    const dd = document.getElementById('header-cart-dropdown');
+    if (dd) {
+      const lineasHtml = (pricing.desgloseLineas || [])
+        .map(
+          (l) =>
+            `<div class="hc-line"><span>${escapeHtml(l.etiqueta)}</span><span>${formatCLP(l.monto || 0)}</span></div>`
+        )
+        .join('');
+      dd.innerHTML = `
+        <div class="hc-head">
+          <strong>Tu carrito</strong>
+          <span class="hc-sub">${escapeHtml(ficha.titulo)} · ${escapeHtml(ficha.comuna)}</span>
+        </div>
+        <div class="hc-lines">${lineasHtml || '<div class="header-cart-empty">Tu carrito está vacío.</div>'}</div>
+        <div class="hc-total"><span>Total</span><strong>${formatCLP(pricing.precioBruto || 0)}</strong></div>
+        <button type="button" class="btn btn-primary hc-pay" id="header-cart-pay">Ir a pagar &rarr;</button>
+      `;
+      const payBtn = document.getElementById('header-cart-pay');
+      if (payBtn) {
+        payBtn.addEventListener('click', () => {
+          wrap.classList.remove('open');
+          const trigger = document.getElementById('header-cart-btn');
+          if (trigger) trigger.setAttribute('aria-expanded', 'false');
+          openBookingCartModal();
+        });
+      }
+    }
+    wrap.hidden = false;
   }
 
   async function openBookingCartModal() {
@@ -8620,10 +8652,29 @@
       if (trigger) openModal('modal-emprende');
     });
 
-    // Botón flotante de Carrito -> abre resumen o redirige a login si corresponde
-    const floatingCartBtn = document.getElementById('floating-cart-btn');
-    if (floatingCartBtn) {
-      floatingCartBtn.addEventListener('click', () => openBookingCartModal());
+    // Carrito en cabecera -> el ícono abre/cierra el desplegable (hover lo maneja el CSS)
+    const headerCart = document.getElementById('header-cart');
+    const headerCartBtn = document.getElementById('header-cart-btn');
+    if (headerCart && headerCartBtn) {
+      headerCartBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const isOpen = headerCart.classList.toggle('open');
+        headerCartBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+      });
+      // Cerrar al hacer clic fuera del carrito
+      document.addEventListener('click', (e) => {
+        if (!headerCart.contains(e.target)) {
+          headerCart.classList.remove('open');
+          headerCartBtn.setAttribute('aria-expanded', 'false');
+        }
+      });
+      // Cerrar con Escape
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && headerCart.classList.contains('open')) {
+          headerCart.classList.remove('open');
+          headerCartBtn.setAttribute('aria-expanded', 'false');
+        }
+      });
     }
 
     document.querySelectorAll('[data-search-mode]').forEach((btn) => {
