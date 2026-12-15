@@ -74,8 +74,8 @@
       aboutP2: 'Buscamos promover y visibilizar los destinos de la región, poniendo en valor su riqueza natural, cultural y humana, con una proyección clara de expansión hacia otros destinos del país. Nuestro propósito es crecer, conectar territorios y, a largo plazo, posicionar a Chile como un destino atractivo a nivel internacional.',
       aboutP3: 'Aspiramos a convertirnos en una agencia de turismo de alcance nacional e internacional, capaz de conectar a viajeros de todo el mundo con la diversidad natural y turística de Chile, y al mismo tiempo acompañar a los chilenos a descubrir nuevos destinos fuera del país, siempre bajo una guía cercana, profesional y con identidad.',
       searchPlaceholder: 'Buscar por nombre de emprendimiento, comuna o servicio (ej: Huicaleifu, tinaja, Salto del Laja)...',
-      pay5050: 'Pago 50% anticipo + 50% al llegar',
-      pay100: 'Pago 100% al reservar (Voucher 1)',
+      pay5050: 'Pago 100% al reservar',
+      pay100: 'Pago 100% al reservar',
       backToCatalog: '← Volver al catálogo',
       optionsTitle: 'Opciones y Unidades disponibles',
       onlyInquiry: 'Solo consulta',
@@ -113,7 +113,7 @@
       heroEyebrow: 'Biobío Province · Andes, Rivers & Countryside',
       heroTitle: 'Discover cabins, hot tubs & experiences in Biobío',
       heroSubtitle:
-        'Explore verified stays and day experiences across 14 districts and book with a 50% deposit.',
+        'Explore verified stays and day experiences across 14 districts and book directly with local hosts.',
       assistantBtn: 'Not sure where to go? Find your match in 3 clicks',
       exploreBtn: 'Explore destinations',
       tabAloj: 'Stays',
@@ -165,7 +165,7 @@
       aboutP2: 'We seek to promote and showcase the region’s destinations, highlighting its natural, cultural, and human richness with a clear vision to expand across Chile. Our purpose is to grow, connect territories, and position Chile as an attractive international destination.',
       aboutP3: 'We aspire to become a national and international travel agency connecting travelers from around the world with Chile’s natural and cultural diversity, while also guiding Chileans to discover new destinations abroad with warmth, professionalism, and local identity.',
       searchPlaceholder: 'Search by business name, district, or service (e.g. Huicaleifu, hot tub, Salto del Laja)...',
-      pay5050: '50% deposit + 50% on arrival',
+      pay5050: '100% payment on booking',
       pay100: '100% upfront on booking',
       backToCatalog: '← Back to catalog',
       optionsTitle: 'Available options & units',
@@ -204,7 +204,7 @@
       heroEyebrow: 'Província de Biobío · Cordilheira, Rios e Campo',
       heroTitle: 'Descubra cabanas, tinajas e experiências no Biobío',
       heroSubtitle:
-        'Explore hospedagens e passeios diários nas 14 comunas e reserve com sinal de 50%.',
+        'Explore hospedagens e passeios diários nas 14 comunas e reserve direto com empreendedores locais.',
       assistantBtn: 'Não sabe onde ir? Orientamos você em 3 cliques',
       exploreBtn: 'Explorar destinos',
       tabAloj: 'Hospedagens',
@@ -256,7 +256,7 @@
       aboutP2: 'Buscamos promover e dar visibilidade aos destinos da região, valorizando sua riqueza natural, cultural e humana, com uma clara projeção de expansão para outros destinos do país. Nosso propósito é crescer, conectar territórios e posicionar o Chile como um destino atraente internacionalmente.',
       aboutP3: 'Aspiramos a nos tornar uma agência de turismo de alcance nacional e internacional, capaz de conectar viajantes do mundo todo à diversidade natural e turística do Chile, acompanhando também os chilenos na descoberta de novos destinos no exterior com proximidade, profissionalismo e identidade.',
       searchPlaceholder: 'Buscar por nome do empreendimento, comuna ou serviço (ex: Huicaleifu, ofurô, Salto del Laja)...',
-      pay5050: 'Sinal de 50% + 50% na chegada',
+      pay5050: 'Pagamento 100% na reserva',
       pay100: 'Pagamento 100% na reserva',
       backToCatalog: '← Voltar ao catálogo',
       optionsTitle: 'Opções e unidades disponíveis',
@@ -796,9 +796,9 @@
   // Rechazo de una reserva pendiente: exige confirmar y elegir un motivo, que se informa al viajero.
   // Devuelve Promise<string|null> con el motivo (null si se cancela).
   const MOTIVOS_RECHAZO = [
-    'No recibí la transferencia del anticipo',
+    'No recibí la transferencia del pago',
     'El comprobante no corresponde o es ilegible',
-    'El monto transferido no coincide con el anticipo',
+    'El monto transferido no coincide con el total de la reserva',
     'Sin disponibilidad real para esas fechas'
   ];
   function showRejectReservaDialog(reserva) {
@@ -1005,7 +1005,7 @@
         empTab: 'reservas',
         selector: '[data-tour="emp-reservas"]',
         title: '4. Reservas y Vouchers (Empresas formalizadas)',
-        desc: 'Aprueba comprobantes de anticipo (Voucher 1), confirma el saldo al llegar (Voucher 2) o registra rechazos con motivo.'
+        desc: 'Aprueba comprobantes de pago, marca estadías o experiencias completadas y gestiona eventuales rechazos con motivo.'
       },
       {
         empTab: 'oferta',
@@ -2071,8 +2071,7 @@
                       rateNote = `El plazo de ${ventanaResenaDias} días corridos para evaluar esta reserva ya venció.`;
                     }
                   }
-                  const anticipo = r.montoAnticipo50 != null ? r.montoAnticipo50 : Math.round(r.totalTransferir * 0.5);
-                  const saldo = r.saldoPendiente50 != null ? r.saldoPendiente50 : r.totalTransferir - anticipo;
+                  const totalPagado = r.totalTransferir || 0;
                   const addonsTxt = Array.isArray(r.serviciosAdicionales) && r.serviciosAdicionales.length > 0
                     ? ` · Adicionales: ${r.serviciosAdicionales.map((a) => a.nombre).join(', ')}`
                     : '';
@@ -2083,7 +2082,7 @@
                   const cancelBlock = esCancelable
                     ? `<div class="cancel-res-box" style="margin-top:8px; border-top:1px dashed #e0e0e0; padding-top:8px;">
                         <div class="field-hint" style="margin:0 0 6px;">
-                          Política <strong>${escapeHtml(polLabel)}</strong>. Si cancelas ahora: <strong>${refundPrev.pct}% de devolución</strong> (${formatCLP(refundPrev.montoDevolucion)} sobre el anticipo pagado) · <em>${escapeHtml(refundPrev.tramoLabel)}</em>.
+                          Política <strong>${escapeHtml(polLabel)}</strong>. Si cancelas ahora: <strong>${refundPrev.pct}% de devolución</strong> (${formatCLP(refundPrev.montoDevolucion)} sobre el total pagado) · <em>${escapeHtml(refundPrev.tramoLabel)}</em>.
                         </div>
                         <button type="button" class="btn btn-outline btn-sm" data-cancel-res="${escapeHtml(r.id)}" data-cancel-pct="${refundPrev.pct}" data-cancel-monto="${refundPrev.montoDevolucion}">Cancelar reserva</button>
                       </div>`
@@ -2113,9 +2112,8 @@
                         <span class="badge ${r.estado === 'Reservado' || r.estado === 'Completada' ? 'badge-ok' : r.estado === 'Pendiente' ? 'badge-warn' : 'badge-danger'}">${escapeHtml(r.estado)}</span>
                       </div>
                       <div style="font-size:0.9rem;">
-                        <strong>Total:</strong> ${formatCLP(r.totalTransferir)} ·
-                        <strong>Voucher 1 (50%):</strong> ${formatCLP(anticipo)} ·
-                        <strong>Voucher 2 al llegar (50%):</strong> ${formatCLP(saldo)} (${r.voucher2Recibido ? 'Pagado' : 'Pendiente al llegar'})
+                        <strong>Total pagado (100%):</strong> ${formatCLP(totalPagado)} CLP ·
+                        <span class="field-hint">Sin saldo pendiente al llegar</span>
                       </div>
                       ${cancelBlock}
                       ${
@@ -3663,22 +3661,52 @@
               </div>
               ${
                 ratingInfo.sinEvaluaciones
-                  ? `<div class="reviews-hero-summary"><span class="badge badge-cielo">Nuevo en BioTour</span><span class="field-hint">Aún sin evaluaciones verificadas. Sé el primero en calificar tras tu estadía.</span></div>`
-                  : `<div class="reviews-hero-summary">
-                      <div class="reviews-hero-score">
-                        <span class="reviews-hero-star" aria-hidden="true">&#9733;</span>
-                        <span>${escapeHtml(ratingInfo.promedioTexto)}</span>
-                      </div>
-                      <div class="reviews-hero-meta">
-                        <span class="reviews-hero-label">${escapeHtml(ratingInfo.etiqueta)}</span>
-                        <span class="field-hint" style="font-size:0.86rem;">Basado en <strong>${reviewsAll.length}</strong> ${reviewsAll.length === 1 ? 'evaluación verificada' : 'evaluaciones verificadas'} · ${escapeHtml(ratingInfo.descripcion)}</span>
-                      </div>
-                    </div>`
+                  ? `<div class="reviews-hero-summary" style="grid-template-columns:1fr;"><span class="badge badge-cielo">Nuevo en BioTour</span><span class="field-hint">Aún sin evaluaciones verificadas. Sé el primero en calificar tras tu estadía.</span></div>`
+                  : (() => {
+                      const starCounts = [5, 4, 3, 2, 1].map((s) => {
+                        const c = reviewsAll.filter((rv) => Number(rv.calificacion) === s).length;
+                        const pct = reviewsAll.length > 0 ? Math.round((c / reviewsAll.length) * 100) : 0;
+                        return { s, c, pct };
+                      });
+                      return `
+                        <div class="reviews-hero-summary">
+                          <div class="reviews-hero-left">
+                            <div class="reviews-hero-score">
+                              <span class="reviews-hero-star" aria-hidden="true">&#9733;</span>
+                              <span>${escapeHtml(ratingInfo.promedioTexto)}</span>
+                            </div>
+                            <span class="reviews-hero-label">${escapeHtml(ratingInfo.etiqueta)}</span>
+                            <span class="field-hint" style="font-size:0.82rem;"><strong>${reviewsAll.length}</strong> ${reviewsAll.length === 1 ? 'evaluación verificada' : 'evaluaciones verificadas'}</span>
+                          </div>
+                          <div class="reviews-bars-list" aria-label="Distribución de calificaciones">
+                            ${starCounts
+                              .map(
+                                (row) => `
+                                <div class="reviews-bar-row">
+                                  <span>${row.s} ★</span>
+                                  <div class="reviews-bar-track"><div class="reviews-bar-fill" style="width:${row.pct}%;"></div></div>
+                                  <span style="text-align:right;">${row.c}</span>
+                                </div>
+                              `
+                              )
+                              .join('')}
+                          </div>
+                        </div>
+                      `;
+                    })()
               }
               ${
                 reviewsAll.length === 0
                   ? ''
                   : (() => {
+                      const getInitials = (name) =>
+                        String(name || 'V')
+                          .trim()
+                          .split(/\s+/)
+                          .slice(0, 2)
+                          .map((p) => p[0] || '')
+                          .join('')
+                          .toUpperCase();
                       const renderCleanReview = (rv) => {
                         const critObj = rv.criteriosEspecificos || {};
                         const critChips = Store.CRITERIOS_ESPECIFICOS.filter((c) => critObj[c.key])
@@ -3687,10 +3715,16 @@
                         return `
                           <article class="review-card-clean">
                             <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
-                              <strong>${escapeHtml(rv.clienteNombre)}</strong>
+                              <div class="review-author-row">
+                                <span class="review-avatar" aria-hidden="true">${escapeHtml(getInitials(rv.clienteNombre))}</span>
+                                <div>
+                                  <strong style="display:block; line-height:1.2;">${escapeHtml(rv.clienteNombre)}</strong>
+                                  <span class="field-hint" style="font-size:0.76rem;">Estadía verificada</span>
+                                </div>
+                              </div>
                               <span class="star-rating" aria-label="${rv.calificacion} de 5 estrellas">${'★'.repeat(rv.calificacion)}<span class="star-empty">${'☆'.repeat(5 - rv.calificacion)}</span></span>
                             </div>
-                            ${rv.comentario ? `<p style="margin:6px 0 0; font-size:0.94rem; line-height:1.5;">${escapeHtml(rv.comentario)}</p>` : ''}
+                            ${rv.comentario ? `<p style="margin:8px 0 0; font-size:0.94rem; line-height:1.55; color:var(--texto);">${escapeHtml(rv.comentario)}</p>` : ''}
                             ${
                               critChips
                                 ? `<details class="review-criteria-details">
@@ -3730,17 +3764,17 @@
             ${
               ficha.googleReviews && ficha.googleReviews.conectado && ficha.googleReviews.promedio != null && !ficha.googleReviews.pendienteVerificacion
                 ? `<div class="panel-card google-reviews-card" style="margin-bottom:0;">
-                    <div class="item-card-head" style="margin-bottom:8px;">
-                      <div>
-                        <span class="badge badge-comuna" style="margin-bottom:4px;">Referencia externa · Google</span>
-                        <h3 style="margin:0;">Calificación en Google</h3>
-                      </div>
-                      <div style="text-align:right;">
-                        <div style="font-size:1.25rem; font-weight:800; color:var(--verde-bosque);">
-                          ★ ${Number(ficha.googleReviews.promedio || 0).toFixed(1).replace('.', ',')} / 5,0
+                    <div class="item-card-head" style="margin-bottom:10px; align-items:center;">
+                      <div class="google-header-brand">
+                        <span class="google-g-badge" aria-hidden="true">
+                          <svg width="20" height="20" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47a5.53 5.53 0 0 1-2.4 3.63v3h3.88c2.27-2.09 3.54-5.17 3.54-8.87z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.09A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.28 14.29A7.21 7.21 0 0 1 4.9 12c0-.79.14-1.56.38-2.29V6.62H1.29A12 12 0 0 0 0 12c0 1.94.46 3.77 1.29 5.38l3.99-3.09z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.29 6.62l3.99 3.09c.95-2.85 3.6-4.96 6.72-4.96z"/></svg>
+                        </span>
+                        <div>
+                          <h3 style="margin:0; font-size:1.05rem;">Reseñas en Google</h3>
+                          <span class="field-hint" style="font-size:0.8rem;">Referencia externa · ${Number(ficha.googleReviews.totalResenas || 0)} opiniones en Google</span>
                         </div>
-                        <div class="field-hint" style="font-size:0.8rem;">${Number(ficha.googleReviews.totalResenas || 0)} reseñas en Google</div>
                       </div>
+                      <span class="google-score-pill">&#9733; ${Number(ficha.googleReviews.promedio || 0).toFixed(1).replace('.', ',')} / 5,0</span>
                     </div>
                     ${
                       Array.isArray(ficha.googleReviews.resenasDestacadas) && ficha.googleReviews.resenasDestacadas.length > 0
@@ -4010,11 +4044,10 @@
     const total = montoBaseConIva + recargoPasarela;
     const hasAloj = cartPricing.items.some((i) => i.tipo === 'alojamiento');
     const isOnlyExp = cartPricing.items.length > 0 && !hasAloj;
-    const pctAnticipo = isOnlyExp && Number(ficha.porcentajeAnticipoExperiencia) === 100 ? 100 : 50;
-    const anticipo50 = pctAnticipo === 100 ? total : Math.round(total * 0.5);
-    const saldo50 = Math.max(0, total - anticipo50);
-    const lblVoucher1 = pctAnticipo === 100 ? '100% pago al reservar (Voucher 1)' : '50% anticipo ahora (Voucher 1)';
-    const lblVoucher2 = pctAnticipo === 100 ? 'Saldo al llegar al recinto' : '50% al llegar al recinto (Voucher 2)';
+    const pctAnticipo = 100;
+    const anticipo50 = total;
+    const saldo50 = 0;
+    const lblVoucher1 = 'Total a pagar al reservar (100%)';
 
     const stepperHtml = `
       <div class="stepper" style="margin-bottom:14px;">
@@ -4109,12 +4142,8 @@
                 : ''
             }
             <div class="payment-split-row" style="border-top:1px solid var(--borde); padding-top:6px; margin-top:4px;">
-              <span>${lblVoucher1}</span>
-              <strong style="color:var(--verde-musgo);">${formatCLP(anticipo50)} CLP</strong>
-            </div>
-            <div class="payment-split-row">
-              <span>${lblVoucher2}</span>
-              <strong>${formatCLP(saldo50)} CLP</strong>
+              <span><strong>${lblVoucher1}</strong></span>
+              <strong style="color:var(--verde-musgo); font-size:1.05rem;">${formatCLP(anticipo50)} CLP</strong>
             </div>
           </div>
 
@@ -4134,7 +4163,7 @@
       const isOnlinePay = b.metodoPago === 'kushki' || b.metodoPago === 'mercadopago';
       return `
         <div>
-          <h3 style="margin:0 0 8px;">${isOnlinePay ? 'Pago en línea' : pctAnticipo === 100 ? 'Pago 100% y Comprobante' : 'Pago y Comprobante (50/50)'}</h3>
+          <h3 style="margin:0 0 8px;">${isOnlinePay ? 'Pago en línea (100%)' : 'Pago total y Comprobante'}</h3>
           ${stepperHtml}
 
           ${
@@ -4142,15 +4171,15 @@
               ? ''
               : `<div class="countdown-box">
                   <div>
-                    <strong>Tiempo para transferir anticipo:</strong>
-                    <div style="font-size:0.82rem;">Sin comprobante (Voucher 1) la fecha no queda reservada.</div>
+                    <strong>Tiempo para transferir el pago:</strong>
+                    <div style="font-size:0.82rem;">Sin comprobante de transferencia la fecha no queda reservada.</div>
                   </div>
                   <span class="countdown-clock" id="checkout-countdown-clock">${mins}:${secs}</span>
                 </div>`
           }
 
           ${
-            expired
+            !isOnlinePay && expired
               ? `<div class="notice notice-warn">
                   El tiempo de 15 minutos expiró. Reinicia tu reserva para confirmar disponibilidad.
                   <div style="margin-top:8px;">
@@ -4185,10 +4214,6 @@
             <div class="payment-split-row">
               <span><strong>${lblVoucher1}:</strong></span>
               <strong style="font-size:1.1rem; color:var(--verde-musgo);">${formatCLP(anticipo50)} CLP</strong>
-            </div>
-            <div class="payment-split-row">
-              <span>${lblVoucher2}:</span>
-              <strong>${formatCLP(saldo50)} CLP</strong>
             </div>
             <div class="field-hint" style="margin-top:4px;">Política de Cancelación: <strong>${escapeHtml(policy.nombre)}</strong> — ${escapeHtml(policy.resumen)}</div>
           </div>
@@ -4229,7 +4254,7 @@
               b.metodoPago === 'kushki' || b.metodoPago === 'mercadopago'
                 ? ''
                 : `<div class="field">
-                    <label for="bk-voucher-file">Comprobante de ${pctAnticipo === 100 ? 'pago 100%' : 'anticipo 50%'} (Voucher 1) *</label>
+                    <label for="bk-voucher-file">Comprobante de pago total (100%) *</label>
                     <input type="file" id="bk-voucher-file" accept="image/*,application/pdf" required ${expired ? 'disabled' : ''}>
                   </div>`
             }
@@ -4244,7 +4269,7 @@
             <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;">
               <button type="button" class="btn btn-outline btn-sm" id="btn-back-step1">Volver al carrito</button>
               <button type="submit" class="btn btn-primary" style="flex:1;" ${expired && b.metodoPago === 'transferencia' ? 'disabled' : ''}>
-                ${b.metodoPago === 'kushki' ? 'Pagar ahora con Kushki' : b.metodoPago === 'mercadopago' ? 'Pagar ahora con Mercado Pago' : 'Enviar solicitud y Voucher 1'}
+                ${b.metodoPago === 'kushki' ? 'Pagar ahora con Kushki' : b.metodoPago === 'mercadopago' ? 'Pagar ahora con Mercado Pago' : 'Enviar solicitud y comprobante'}
               </button>
             </div>
           </form>
@@ -4254,23 +4279,26 @@
 
     if (b.step === 3 && b.createdReserva) {
       const r = b.createdReserva;
+      const isOnlineConfirmed = r.metodoPago === 'kushki' || r.metodoPago === 'mercadopago';
       return `
         <div>
-          <h3 style="margin:0 0 8px;">Solicitud enviada</h3>
+          <h3 style="margin:0 0 8px;">${isOnlineConfirmed ? 'Reserva confirmada' : 'Solicitud enviada'}</h3>
           ${stepperHtml}
           <div style="text-align:center; padding:6px 0 12px;">
-            <span class="badge badge-warn" style="padding:7px 14px;">Pendiente de confirmación PYME</span>
+            <span class="badge ${isOnlineConfirmed ? 'badge-ok' : 'badge-warn'}" style="padding:7px 14px;">${isOnlineConfirmed ? 'Pago en línea validado · Confirmada' : 'Pendiente de confirmación PYME'}</span>
             <h3 style="font-size:1.6rem; margin:12px 0 6px;">${escapeHtml(r.codigo)}</h3>
             <p style="margin:0; font-size:0.92rem;">
-              Tu comprobante (Voucher 1) fue enviado a <strong>${escapeHtml(emp.nombreComercial)}</strong>. Al validar el abono, la reserva quedará confirmada.
+              ${
+                isOnlineConfirmed
+                  ? `Tu pago en línea (100%) en <strong>${escapeHtml(emp.nombreComercial)}</strong> fue validado inmediatamente. ¡Te esperamos!`
+                  : `Tu comprobante de pago fue enviado a <strong>${escapeHtml(emp.nombreComercial)}</strong>. Al validar el pago, la reserva quedará confirmada.`
+              }
             </p>
           </div>
           <div class="summary-box" style="padding:12px 14px; font-size:0.9rem;">
             <div class="summary-row"><span>Recinto</span><strong>${escapeHtml(ficha.titulo)}</strong></div>
             <div class="summary-row"><span>Unidades</span><strong>${escapeHtml(r.tarifaTipo)}</strong></div>
-            <div class="summary-row"><span>${r.saldoPendiente50 === 0 ? 'Pago 100% al reservar (Voucher 1)' : '50% Anticipo (Voucher 1)'}</span><strong>${formatCLP(r.montoAnticipo50)}</strong></div>
-            ${r.saldoPendiente50 > 0 ? `<div class="summary-row"><span>50% al llegar (Voucher 2)</span><strong>${formatCLP(r.saldoPendiente50)}</strong></div>` : '<div class="summary-row"><span>Saldo al llegar</span><strong>$0 (Pagado 100%)</strong></div>'}
-            <div class="summary-row total"><span>Total reserva</span><span>${formatCLP(r.totalTransferir)} CLP</span></div>
+            <div class="summary-row total"><span>Total pagado (100%)</span><span>${formatCLP(r.totalTransferir)} CLP</span></div>
           </div>
           <div style="display:flex; flex-direction:column; gap:8px;">
             <button type="button" class="btn btn-forest btn-block" id="btn-close-done">Volver al catálogo</button>
@@ -5214,25 +5242,25 @@
 
   function renderAgendaBookingMiniRow(r) {
     const isPend = r.estado === 'Pendiente';
-    const anticipo = r.montoAnticipo50 != null ? r.montoAnticipo50 : Math.round(r.totalTransferir * 0.5);
+    const totalRes = r.totalTransferir || 0;
     return `
       <div class="day-booking-item ${isPend ? 'is-pending' : 'is-confirmed'}">
         <div class="day-booking-info">
           <div class="day-booking-top">
             <strong>${escapeHtml(r.clienteNombre)}</strong>
             <span class="badge badge-comuna">${escapeHtml(r.codigo)}</span>
-            <span class="badge ${isPend ? 'badge-pendiente' : 'badge-aprobado'}">${isPend ? 'Pendiente Voucher 1' : 'Confirmada'}</span>
+            <span class="badge ${isPend ? 'badge-pendiente' : 'badge-aprobado'}">${isPend ? 'Pendiente de pago' : 'Confirmada'}</span>
           </div>
           <div class="day-booking-meta">
             <span>${escapeHtml(r.stayRole)}</span>
-            <span>· <strong>Anticipo 50%: ${formatCLP(anticipo)}</strong> / Total ${formatCLP(r.totalTransferir)}</span>
+            <span>· <strong>Total pagado (100%): ${formatCLP(totalRes)}</strong></span>
           </div>
         </div>
         <div class="day-booking-actions">
-          ${r.voucher1 ? `<button type="button" class="btn btn-outline btn-xs" data-cal-view-v1="${escapeHtml(r.id)}">Voucher 1</button>` : ''}
+          ${r.voucher1 ? `<button type="button" class="btn btn-outline btn-xs" data-cal-view-v1="${escapeHtml(r.id)}">Comprobante</button>` : ''}
           ${
             isPend
-              ? `<button type="button" class="btn btn-primary btn-xs" data-cal-approve="${escapeHtml(r.id)}" data-cal-amount="${anticipo}">✓ Aprobar</button>
+              ? `<button type="button" class="btn btn-primary btn-xs" data-cal-approve="${escapeHtml(r.id)}" data-cal-amount="${totalRes}">✓ Aprobar</button>
                  <button type="button" class="btn btn-danger btn-xs" data-cal-reject="${escapeHtml(r.id)}" data-cal-name="${escapeHtml(r.clienteNombre || '')}" data-cal-code="${escapeHtml(r.codigo || '')}">Rechazar</button>`
               : ''
           }
@@ -5850,8 +5878,8 @@
     container.querySelectorAll('[data-slot-manual-date]').forEach((b) => b.addEventListener('click', () => openEmpQuickManualModal(emp, ficha, b.getAttribute('data-slot-manual-date'), b.getAttribute('data-slot-manual-name'), b.getAttribute('data-slot-unit-id') || null)));
     container.querySelectorAll('[data-day-close]').forEach((b) => b.addEventListener('click', async () => { try { await Store.blockFullDay(ficha.id, b.getAttribute('data-day-close'), 'Día cerrado completo', b.getAttribute('data-slot-unit-id') || null); showToast('Día cerrado.'); await renderEmprendedorPanel(); } catch (err) { showToast(err.message, true); } }));
     container.querySelectorAll('[data-day-reopen]').forEach((b) => b.addEventListener('click', async () => { try { await Store.reopenFullDay(ficha.id, b.getAttribute('data-day-reopen'), b.getAttribute('data-slot-unit-id') || null); showToast('Día reabierto.'); await renderEmprendedorPanel(); } catch (err) { showToast(err.message, true); } }));
-    container.querySelectorAll('[data-cal-view-v1]').forEach((b) => b.addEventListener('click', () => { const r = reservasEmp.find((x) => x.id === b.getAttribute('data-cal-view-v1')); if (r && r.voucher1) openFilePreview(`Voucher 1 — ${r.codigo}`, r.voucher1); }));
-    container.querySelectorAll('[data-cal-approve]').forEach((b) => b.addEventListener('click', async () => { try { const updated = await Store.approveVoucher1(b.getAttribute('data-cal-approve'), b.getAttribute('data-cal-amount')); showToast('Voucher 1 aprobado -> Reservado.'); pushReservaToGoogle(emp.id, updated); await renderEmprendedorPanel(); } catch (err) { showToast(err.message, true); } }));
+    container.querySelectorAll('[data-cal-view-v1]').forEach((b) => b.addEventListener('click', () => { const r = reservasEmp.find((x) => x.id === b.getAttribute('data-cal-view-v1')); if (r && r.voucher1) openFilePreview(`Comprobante — ${r.codigo}`, r.voucher1); }));
+    container.querySelectorAll('[data-cal-approve]').forEach((b) => b.addEventListener('click', async () => { try { const updated = await Store.approveVoucher1(b.getAttribute('data-cal-approve'), b.getAttribute('data-cal-amount')); showToast('Pago aprobado -> Reservado.'); pushReservaToGoogle(emp.id, updated); await renderEmprendedorPanel(); } catch (err) { showToast(err.message, true); } }));
     container.querySelectorAll('[data-cal-reject]').forEach((b) => b.addEventListener('click', async () => {
       const motivo = await showRejectReservaDialog({ clienteNombre: b.getAttribute('data-cal-name'), codigo: b.getAttribute('data-cal-code') });
       if (motivo === null) return;
@@ -5867,7 +5895,7 @@
     const reservas = await Store.getReservas({ emprendedorId: emp.id });
     const cls = classifyEmpReservas(reservas);
     const tabs = [
-      { key: 'pendientes', label: 'Pendientes Voucher 1', list: cls.pendientes },
+      { key: 'pendientes', label: 'Pendientes de pago', list: cls.pendientes },
       { key: 'proximas', label: 'Próximas', list: cls.proximas },
       { key: 'en_curso', label: 'En curso hoy', list: cls.enCurso },
       { key: 'historial', label: 'Historial', list: cls.historial },
@@ -5901,8 +5929,7 @@
       wrap.innerHTML = `<div class="item-list">
         ${filtered
           .map((r) => {
-            const anticipo = r.montoAnticipo50 != null ? r.montoAnticipo50 : Math.round(r.totalTransferir * 0.5);
-            const saldo = r.saldoPendiente50 != null ? r.saldoPendiente50 : Math.max(0, r.totalTransferir - anticipo);
+            const totalRes = r.totalTransferir || 0;
             return `
               <article class="res-card ${r.porVencer24h ? 'item-card-alert' : ''}">
                 <div class="item-card-head">
@@ -5921,28 +5948,22 @@
                 </div>
 
                 <div class="res-amount-row">
-                  <span class="res-amount-direct">${saldo === 0 ? 'Pago 100% al reservar (Voucher 1)' : 'Anticipo 50% (Voucher 1)'}: ${formatCLP(anticipo)}</span>
-                  <span class="res-amount-sub">${
-                    saldo === 0
-                      ? `Sin saldo al llegar · Total ${formatCLP(r.totalTransferir)}`
-                      : `Saldo al llegar 50% (Voucher 2): ${formatCLP(saldo)} (${r.voucher2Recibido ? '✓ Recibido' : 'Pendiente al llegar'}) · Total ${formatCLP(r.totalTransferir)}`
-                  }</span>
+                  <span class="res-amount-direct">Pago total (100%): ${formatCLP(totalRes)} CLP</span>
+                  <span class="res-amount-sub">Sin saldo pendiente al llegar</span>
                 </div>
 
                 <div class="res-actions">
-                  <button type="button" class="btn btn-outline btn-sm" data-view-v1="${escapeHtml(r.id)}">Ver Voucher 1</button>
+                  <button type="button" class="btn btn-outline btn-sm" data-view-v1="${escapeHtml(r.id)}">Ver comprobante</button>
                   ${
                     r.estado === 'Pendiente'
                       ? `<div class="res-monto-field">
-                          <label for="monto-${escapeHtml(r.id)}">${saldo === 0 ? 'Pago recibido ($)' : 'Anticipo recibido ($)'}</label>
-                          <input type="number" id="monto-${escapeHtml(r.id)}" value="${anticipo}" min="0" step="100">
+                          <label for="monto-${escapeHtml(r.id)}">Pago recibido ($)</label>
+                          <input type="number" id="monto-${escapeHtml(r.id)}" value="${totalRes}" min="0" step="100">
                         </div>
-                        <button type="button" class="btn btn-forest btn-sm" data-approve-res="${escapeHtml(r.id)}">✓ Aprobar Voucher 1</button>
+                        <button type="button" class="btn btn-forest btn-sm" data-approve-res="${escapeHtml(r.id)}">✓ Aprobar pago</button>
                         <button type="button" class="btn btn-danger btn-sm" data-reject-res="${escapeHtml(r.id)}">Rechazar</button>`
-                      : (r.estado === 'Reservado' || r.estado === 'Completada') && !r.voucher2Recibido && saldo > 0
-                      ? `<button type="button" class="btn btn-primary btn-sm" data-confirm-v2="${escapeHtml(r.id)}">Confirmar Voucher 2 (50% al llegar)</button>`
-                      : (r.estado === 'Reservado' && saldo === 0 && !r.voucher2Recibido)
-                      ? `<button type="button" class="btn btn-primary btn-sm" data-confirm-v2="${escapeHtml(r.id)}">Marcar experiencia realizada</button>`
+                      : r.estado === 'Reservado' && !r.voucher2Recibido
+                      ? `<button type="button" class="btn btn-primary btn-sm" data-confirm-v2="${escapeHtml(r.id)}">Marcar estadía / experiencia completada</button>`
                       : ''
                   }
                   ${r.estado === 'Reservado' ? `<button type="button" class="btn btn-danger btn-sm" data-provider-cancel="${escapeHtml(r.id)}">Cancelar (devolver 100%)</button>` : ''}
@@ -5964,7 +5985,7 @@
         const mEl = document.getElementById('monto-' + id);
         try {
           const updated = await Store.approveVoucher1(id, mEl ? mEl.value : 0);
-          showToast('Voucher 1 aprobado -> Reservado.');
+          showToast('Pago aprobado -> Reserva confirmada.');
           pushReservaToGoogle(emp.id, updated);
           renderEmprendedorPanel();
         } catch (err) { showToast(err.message, true); }
@@ -5972,7 +5993,7 @@
       wrap.querySelectorAll('[data-confirm-v2]').forEach((btn) => btn.addEventListener('click', async () => {
         try {
           await Store.confirmVoucher2(btn.getAttribute('data-confirm-v2'));
-          showToast('Voucher 2 (50% al llegar) confirmado.');
+          showToast('Estadía / experiencia marcada como completada.');
           renderEmprendedorPanel();
         } catch (err) { showToast(err.message, true); }
       }));
@@ -6043,17 +6064,6 @@
             </label>
           </div>
           <div style="display:flex; flex-wrap:wrap; gap:12px; align-items:flex-end;">
-            ${
-              hasExp
-                ? `<div class="field" style="flex:1; min-width:260px; max-width:460px; margin-bottom:0;">
-                    <label for="offer-pct-exp">Anticipo en Experiencias y servicios (Voucher 1)</label>
-                    <select id="offer-pct-exp">
-                      <option value="50" ${Number(ficha.porcentajeAnticipoExperiencia) !== 100 ? 'selected' : ''}>50% al reservar + 50% al llegar (Voucher 1 y 2)</option>
-                      <option value="100" ${Number(ficha.porcentajeAnticipoExperiencia) === 100 ? 'selected' : ''}>100% al reservar (solo Voucher 1)</option>
-                    </select>
-                  </div>`
-                : ''
-            }
             <button type="submit" class="btn btn-forest btn-sm">Guardar tipo de oferta</button>
           </div>
         </form>
@@ -9364,18 +9374,17 @@
       ],
       cliente: [
         {
-          shortLabel: 'Confirmación reserva 50/50',
-          trigger: 'Al enviar comprobante Voucher 1 y al confirmar la PYME',
+          shortLabel: 'Confirmación de reserva',
+          trigger: 'Al enviar pago total (100%) y al confirmar la PYME',
           from: 'reservas@biotourbiobio.cl',
           to: sampleRes ? sampleRes.clienteEmail : 'viajero@biotour.cl',
-          subject: `Confirmación reserva 50/50 (${sampleRes ? sampleRes.codigo : 'BT-2026-4155'})`,
-          heading: 'Resumen de tu reserva 50/50 en BioTour',
+          subject: `Confirmación de reserva (${sampleRes ? sampleRes.codigo : 'BT-2026-4155'})`,
+          heading: 'Resumen de tu reserva en BioTour',
           bodyHtml: `
             <p>Hola <strong>${escapeHtml(sampleRes ? sampleRes.clienteNombre : 'Viajero')}</strong>,</p>
             <div class="email-detail-box is-ok">
               <div><strong>Código:</strong> ${escapeHtml(sampleRes ? sampleRes.codigo : 'BT-2026-4155')}</div>
-              <div><strong>50% Anticipo (Voucher 1):</strong> ${formatCLP(anticipo)}</div>
-              <div><strong>50% Saldo al llegar (Voucher 2):</strong> ${formatCLP(saldo)}</div>
+              <div><strong>Total pagado (100%):</strong> ${formatCLP(sampleRes ? sampleRes.totalTransferir : 105400)} CLP</div>
               <div><strong>Política de Cancelación:</strong> ${escapeHtml(Store.getCancellationPolicyInfo(sampleRes && sampleRes.politicaCancelacion).nombre)}</div>
             </div>
           `,
@@ -9385,21 +9394,20 @@
       ],
       emprendedor: [
         {
-          shortLabel: 'Reserva 50/50 recibida',
-          trigger: 'Inmediato cuando el viajero sube Voucher 1',
+          shortLabel: 'Nueva reserva recibida',
+          trigger: 'Inmediato cuando el viajero envía su pago total',
           from: 'avisos@biotourbiobio.cl',
           to: currentEmp.correo,
-          subject: `Nueva reserva 50/50 por confirmar — ${sampleRes ? sampleRes.codigo : 'BT-2026-4155'}`,
-          heading: 'Confirma el anticipo del 50% (Voucher 1)',
+          subject: `Nueva reserva por confirmar — ${sampleRes ? sampleRes.codigo : 'BT-2026-4155'}`,
+          heading: 'Confirma el pago total recibido',
           bodyHtml: `
             <p>Hola <strong>${escapeHtml(currentEmp.titular)}</strong>,</p>
             <div class="email-detail-box">
-              <div><strong>50% Anticipo (Voucher 1):</strong> ${formatCLP(anticipo)}</div>
-              <div><strong>50% al llegar (Voucher 2):</strong> ${formatCLP(saldo)}</div>
+              <div><strong>Total pagado (100%):</strong> ${formatCLP(sampleRes ? sampleRes.totalTransferir : 105400)} CLP</div>
             </div>
-            <p>Sin comprobante aprobado la fecha no queda reservada. Confirma el abono en tu cuenta bancaria editable.</p>
+            <p>Sin comprobante aprobado la fecha no queda reservada. Confirma el pago en tu cuenta bancaria.</p>
           `,
-          ctaLabel: 'Ir a Reservas 50/50',
+          ctaLabel: 'Ir a Reservas',
           ctaAction: { role: 'emprendedor', tab: 'reservas' }
         }
       ]

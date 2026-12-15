@@ -7,7 +7,7 @@
 (function (global) {
   'use strict';
 
-  const STATE_KEY = 'biotour_state_v12';
+  const STATE_KEY = 'biotour_state_v13';
   const DB_NAME = 'biotour_media_db';
   const DB_VERSION = 1;
   const BLOB_STORE = 'media_blobs';
@@ -327,9 +327,9 @@
     const horas = isNaN(start.getTime()) ? 0 : (start - now) / 3600000;
 
     const base = Number(
-      reserva && reserva.montoRealRecibido != null ? reserva.montoRealRecibido
-      : reserva && reserva.montoAnticipo50 != null ? reserva.montoAnticipo50
-      : Math.round(((reserva && reserva.totalTransferir) || 0) * 0.5)
+      reserva && reserva.montoRealRecibido != null
+        ? reserva.montoRealRecibido
+        : (reserva && reserva.totalTransferir) || 0
     );
 
     let pct = 0;
@@ -3724,10 +3724,10 @@
         },
         {
           id: 'not-4',
-          tipo: 'reserva_50_50',
+          tipo: 'reserva_nueva',
           destinatarioRol: 'emprendedor',
-          titulo: 'Nueva reserva 50/50 pendiente (BT-2026-4155)',
-          detalle: 'Rodrigo Sandoval adjuntó Voucher 1 (50% anticipo). Saldo 50% al llegar.',
+          titulo: 'Nueva reserva pendiente (BT-2026-4155)',
+          detalle: 'Rodrigo Sandoval adjuntó comprobante de pago total (100%).',
           leida: false,
           createdAt: hoursAgoIso(2)
         }
@@ -3746,14 +3746,14 @@
           id: 'aud-1',
           fecha: isoDateOffset(-1) + 'T19:22:00Z',
           actor: 'Viajero (Andrea Valenzuela)',
-          accion: 'Solicitud de reserva 50/50',
-          detalle: 'Código BT-2026-4108 en Complejo Turístico Huicaleifu (Voucher 1 adjunto).'
+          accion: 'Solicitud de reserva',
+          detalle: 'Código BT-2026-4108 en Complejo Turístico Huicaleifu (comprobante de pago total adjunto).'
         },
         {
           id: 'aud-2',
           fecha: isoDateOffset(-3) + 'T12:15:00Z',
           actor: 'Emprendedor (Parcela Familiar Río Biobío)',
-          accion: 'Voucher 1 aprobado',
+          accion: 'Pago aprobado',
           detalle: 'Reserva BT-2026-3912 pasó a estado Reservado.'
         },
         {
@@ -3799,12 +3799,28 @@
   }
 
   /* ---------- Carga y guardado de estado ---------- */
+  function normalizeFullPaymentModel(state) {
+    if (!state || !Array.isArray(state.reservas)) return;
+    state.reservas.forEach((r) => {
+      const total = Number(r.totalTransferir) || 0;
+      r.montoAnticipo50 = total;
+      r.saldoPendiente50 = 0;
+      if (r.montoRealRecibido != null && Number(r.montoRealRecibido) > 0 && Number(r.montoRealRecibido) < total) {
+        r.montoRealRecibido = total;
+      }
+      if (r.voucher2Nota && /50%|al llegar|recepción|parcela/i.test(r.voucher2Nota)) {
+        r.voucher2Nota = 'Estadía / experiencia completada';
+      }
+    });
+  }
+
   function loadState() {
     try {
       const raw = global.localStorage && global.localStorage.getItem(STATE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
         if (parsed && parsed.version === 7 && parsed.fichas && parsed.emprendedores) {
+          normalizeFullPaymentModel(parsed);
           if (syncReservationLifecycle(parsed)) {
             saveState(parsed);
           }
@@ -3815,6 +3831,7 @@
       // fallback a datos semilla
     }
     const seed = buildSeedState();
+    normalizeFullPaymentModel(seed);
     syncReservationLifecycle(seed);
     saveState(seed);
     return seed;
@@ -5659,7 +5676,7 @@
         : 'transferencia';
       const isOnlineGateway = metodoPagoPre === 'kushki' || metodoPagoPre === 'mercadopago';
       if (!isOnlineGateway && !voucherFile) {
-        throw new Error('Sin comprobante (Voucher 1) la fecha no queda reservada.');
+        throw new Error('Sin comprobante de pago la fecha no queda reservada.');
       }
       if (!payload.aceptoTerminos) {
         throw new Error('Debes aceptar los Términos y Condiciones para enviar tu solicitud.');
@@ -5785,10 +5802,9 @@
       const baseConIva = Math.max(0, cartPricing.precioBruto - descuento);
       const recargoPasarela = metodoPago === 'kushki' || metodoPago === 'mercadopago' ? Math.round(baseConIva * 0.02) : 0;
       const totalFinal = baseConIva + recargoPasarela;
-      const isOnlyExperience = cartPricing.items.length > 0 && cartPricing.items.every((it) => it.tipo === 'experiencia');
-      const pctAnticipo = isOnlyExperience && Number(ficha.porcentajeAnticipoExperiencia) === 100 ? 100 : 50;
-      const montoAnticipo50 = pctAnticipo === 100 ? totalFinal : Math.round(totalFinal * 0.5);
-      const saldoPendiente50 = Math.max(0, totalFinal - montoAnticipo50);
+      const pctAnticipo = 100;
+      const montoAnticipo50 = totalFinal;
+      const saldoPendiente50 = 0;
 
       const reserva = {
         id: generateId('res'),
@@ -5818,8 +5834,8 @@
         totalTransferir: totalFinal,
         montoAnticipo50,
         saldoPendiente50,
-        montoRealRecibido: null,
-        estado: 'Pendiente',
+        montoRealRecibido: isOnlineGateway ? totalFinal : null,
+        estado: isOnlineGateway ? 'Reservado' : 'Pendiente',
         porVencer24h: false,
         expiraTransferenciaEn: payload.expiraTransferenciaEn || null,
         voucher1: voucherFile
@@ -5879,7 +5895,7 @@
       if (!res) throw new Error('Reserva no encontrada.');
       const monto = Number(montoReal);
       if (isNaN(monto) || monto <= 0) {
-        throw new Error('Ingresa el monto real recibido del anticipo (Voucher 1).');
+        throw new Error('Ingresa el monto real recibido del pago.');
       }
       res.montoRealRecibido = monto;
       res.estado = 'Reservado';
@@ -5905,33 +5921,34 @@
 
       pushNotification(
         state,
-        'reserva_50_50',
+        'reserva_confirmada',
         'cliente',
         `Reserva confirmada (${res.codigo})`,
-        `Voucher 1 validado ($${monto.toLocaleString('es-CL')}). Saldo 50% al llegar al recinto.`
+        `Pago total validado ($${monto.toLocaleString('es-CL')}). ¡Tu reserva está 100% confirmada!`
       );
       pushAudit(
         state,
         'Emprendedor (PYME)',
-        'Voucher 1 aprobado -> Reservado',
-        `Reserva ${res.codigo} confirmada (Anticipo $${monto.toLocaleString('es-CL')}).`
+        'Pago aprobado -> Reservado',
+        `Reserva ${res.codigo} confirmada (Pago total $${monto.toLocaleString('es-CL')}).`
       );
       saveState(state);
       return res;
     },
 
-    async confirmVoucher2(reservaId, nota = 'Saldo 50% recibido al llegar al recinto') {
+    async confirmVoucher2(reservaId, nota = 'Estadía / experiencia completada') {
       const state = loadState();
       const res = state.reservas.find((r) => r.id === reservaId);
       if (!res) throw new Error('Reserva no encontrada.');
       res.voucher2Recibido = true;
-      res.voucher2Nota = String(nota || 'Saldo 50% recibido al llegar').trim();
+      res.voucher2Nota = String(nota || 'Estadía / experiencia completada').trim();
       res.voucher2ConfirmedAt = new Date().toISOString();
+      res.estado = 'Completada';
       pushAudit(
         state,
         'Emprendedor (PYME)',
-        'Voucher 2 (50% al llegar) confirmado',
-        `Reserva ${res.codigo} completó el 100% del pago ($${Number(res.totalTransferir).toLocaleString('es-CL')}).`
+        'Estadía / experiencia completada',
+        `Reserva ${res.codigo} marcada como completada (Total pagado 100%: $${Number(res.totalTransferir).toLocaleString('es-CL')}).`
       );
       saveState(state);
       return res;
