@@ -4060,10 +4060,9 @@
             <label class="terms-check-row">
               <input type="checkbox" id="bk-accept-terms" ${b.aceptoTerminos ? 'checked' : ''} required>
               <span>
-                Acepto los <button type="button" class="link-btn" id="btn-open-terms-inline" aria-expanded="false">Términos y Condiciones</button> y la Política de Cancelación (${escapeHtml(policy.nombre)}).
+                Acepto los <button type="button" class="link-btn" id="btn-open-terms-inline">Términos y Condiciones</button> y la Política de Cancelación (${escapeHtml(policy.nombre)}).
               </span>
             </label>
-            <div id="inline-terms-box" class="inline-terms-box" hidden></div>
 
             <div style="margin-top:12px;">
               <strong style="display:block; margin-bottom:6px; font-size:0.9rem;">Elige tu medio de pago</strong>
@@ -4226,21 +4225,12 @@
         if (tm) b.aceptoTerminos = tm.checked;
       };
 
-      // #5: al pinchar "Términos y Condiciones" se muestran los términos en la misma sección (inline).
+      // Al pinchar "Términos y Condiciones" se abre el pop-up con la información completa.
       const termsBtn = document.getElementById('btn-open-terms-inline');
-      const termsBox = document.getElementById('inline-terms-box');
-      if (termsBtn && termsBox) {
+      if (termsBtn) {
         termsBtn.addEventListener('click', (e) => {
           e.preventDefault();
-          const willShow = termsBox.hidden;
-          if (willShow && !termsBox.dataset.loaded) {
-            termsBox.innerHTML = buildInlineTermsHtml(ficha.politicaCancelacion);
-            termsBox.dataset.loaded = '1';
-            const fullBtn = termsBox.querySelector('#btn-open-terms-full');
-            if (fullBtn) fullBtn.addEventListener('click', () => openTermsModal(ficha.politicaCancelacion));
-          }
-          termsBox.hidden = !willShow;
-          termsBtn.setAttribute('aria-expanded', willShow ? 'true' : 'false');
+          openTermsModal(ficha.politicaCancelacion);
         });
       }
 
@@ -4306,31 +4296,6 @@
       const myBtn = document.getElementById('btn-view-my-bookings-after');
       if (myBtn) myBtn.addEventListener('click', openMisReservasModal);
     }
-  }
-
-  // Términos inline para el checkout (#5): versión breve con el link al detalle completo.
-  function buildInlineTermsHtml(activePolicyKey) {
-    const legal = global.BioTourTerminos || null;
-    const doc = legal ? legal.viajeros : null;
-    const clauses = (doc && Array.isArray(doc.clausulas)) ? doc.clausulas : [];
-    const policy = Store.getCancellationPolicyInfo(activePolicyKey);
-    const clausesHtml = clauses.length
-      ? `<ol class="inline-terms-list">${clauses
-          .map((c) => {
-            const cuerpo = Array.isArray(c.parrafos) ? c.parrafos.join(' ') : (c.texto || '');
-            return `<li><strong>${escapeHtml(c.titulo || '')}</strong>${cuerpo ? ` ${escapeHtml(cuerpo)}` : ''}</li>`;
-          })
-          .join('')}</ol>`
-      : '<p class="field-hint">No fue posible cargar el detalle de los términos. Intenta nuevamente.</p>';
-    return `
-      <div class="inline-terms-inner">
-        <strong>${escapeHtml(doc ? doc.titulo : 'Términos y Condiciones BioTour')}</strong>
-        <span class="field-hint"> · Versión ${escapeHtml(legal ? legal.version : '1.0')}</span>
-        <div class="field-hint" style="margin:6px 0 8px;">Política de cancelación vigente en este recinto: <strong>${escapeHtml(policy.nombre)}</strong> — ${escapeHtml(policy.resumen || policy.descripcion || '')}</div>
-        ${clausesHtml}
-        <button type="button" class="link-btn" id="btn-open-terms-full">Ver términos completos (viajeros y prestadores) →</button>
-      </div>
-    `;
   }
 
   // #6: pop-up "próximamente" al elegir medio de pago.
