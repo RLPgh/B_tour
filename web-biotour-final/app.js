@@ -3797,21 +3797,12 @@
     const lblVoucher1 = pctAnticipo === 100 ? '100% pago al reservar (Voucher 1)' : '50% anticipo ahora (Voucher 1)';
     const lblVoucher2 = pctAnticipo === 100 ? 'Saldo al llegar al recinto' : '50% al llegar al recinto (Voucher 2)';
 
-    const stepperHtml = `
-      <div class="stepper" style="margin-bottom:14px;">
-        <div class="step-pill ${b.step === 1 ? 'active' : b.step > 1 ? 'done' : ''}">1. Carrito</div>
-        <div class="step-pill ${b.step === 2 ? 'active' : b.step > 2 ? 'done' : ''}">2. Pago en línea</div>
-        <div class="step-pill ${b.step === 3 ? 'active' : ''}">3. Solicitud</div>
-      </div>
-    `;
-
     const fichaHasAloj = Array.isArray(ficha.modalidades) && ficha.modalidades.includes('alojamiento');
 
     if (b.step === 1) {
       return `
         <div>
           <h3 style="margin:0 0 8px;">Carrito del Emprendimiento</h3>
-          ${stepperHtml}
           <div class="form-grid-2">
             <div class="field">
               <label for="bk-inicio">${hasAloj || (b.cartItems.length === 0 && fichaHasAloj) ? 'Fecha ingreso' : 'Fecha'}</label>
@@ -3907,7 +3898,6 @@
       return `
         <div>
           <h3 style="margin:0 0 8px;">Pago en línea</h3>
-          ${stepperHtml}
 
           <div class="payment-split-box">
             <div class="payment-split-row">
@@ -3985,7 +3975,6 @@
       return `
         <div>
           <h3 style="margin:0 0 8px;">Solicitud enviada</h3>
-          ${stepperHtml}
           <div style="text-align:center; padding:6px 0 12px;">
             <span class="badge badge-warn" style="padding:7px 14px;">Pendiente de confirmación PYME</span>
             <h3 style="font-size:1.6rem; margin:12px 0 6px;">${escapeHtml(r.codigo)}</h3>
