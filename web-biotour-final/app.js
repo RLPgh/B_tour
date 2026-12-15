@@ -946,7 +946,7 @@
       {
         selector: '[data-tour="client-catalog"]',
         title: '4. Ficha Única, Carrito Flotante y Formalización',
-        desc: 'En emprendimientos formalizados arma tu carrito flotante y paga con IVA 19% tras iniciar sesión; en vitrinas sin formalizar contacta directo por WhatsApp.'
+        desc: 'En emprendimientos formalizados arma tu carrito flotante con IVA 19% incluido (transferencia 0% recargo o pasarela +2%) tras iniciar sesión; en vitrinas sin formalizar contacta directo por WhatsApp.'
       },
       {
         selector: '[data-tour="client-trust"]',
@@ -1014,8 +1014,8 @@
         adminTab: 'calidad',
         adminSubTab: 'moderacion',
         selector: '[data-tour="admin-moderacion"]',
-        title: '3. Calidad: Moderación 24 h, Reseñas y Lista Negra',
-        desc: 'Alterna entre vista con miniaturas o solo tabla para validar fotos en 24 h (con Deshacer), revisar alertas < 3,0★ y gestionar Lista Negra.'
+        title: '3. Calidad: Moderación 24 h, Permanencia y Evaluaciones',
+        desc: 'Alterna entre vista con miniaturas o solo tabla para validar fotos en 24 h (con Deshacer), suspende o reactiva negocios con aviso automático por correo, y filtra/agrupa evaluaciones y Lista Negra con paginación.'
       },
       {
         adminTab: 'comercial',
