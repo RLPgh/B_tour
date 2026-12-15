@@ -66,6 +66,14 @@
       fromPriceNight: 'Desde',
       perNight: '/ noche',
       perDay: '/ día',
+      navAbout: 'Nosotros',
+      aboutTitle: 'Sobre BioTour',
+      aboutSub: 'Santa Bárbara & Provincia de Biobío · Nuestra identidad',
+      aboutBadge: 'Región del Biobío · Chile',
+      aboutP1: 'BioTour nace en la Región del Biobío, a orillas del río que le da nombre. Este territorio, y en particular la comuna de Santa Bárbara, es nuestra raíz y el punto de partida de este proyecto; el lugar que impulsó la creación de BioTour y que forma parte esencial de su identidad.',
+      aboutP2: 'Buscamos promover y visibilizar los destinos de la región, poniendo en valor su riqueza natural, cultural y humana, con una proyección clara de expansión hacia otros destinos del país. Nuestro propósito es crecer, conectar territorios y, a largo plazo, posicionar a Chile como un destino atractivo a nivel internacional.',
+      aboutP3: 'Aspiramos a convertirnos en una agencia de turismo de alcance nacional e internacional, capaz de conectar a viajeros de todo el mundo con la diversidad natural y turística de Chile, y al mismo tiempo acompañar a los chilenos a descubrir nuevos destinos fuera del país, siempre bajo una guía cercana, profesional y con identidad.',
+      searchPlaceholder: 'Buscar por nombre de emprendimiento, comuna o servicio (ej: Huicaleifu, tinaja, Salto del Laja)...',
       pay5050: 'Pago 50% anticipo + 50% al llegar',
       pay100: 'Pago 100% al reservar (Voucher 1)',
       backToCatalog: '← Volver al catálogo',
@@ -149,6 +157,14 @@
       fromPriceNight: 'From',
       perNight: '/ night',
       perDay: '/ day',
+      navAbout: 'About us',
+      aboutTitle: 'About BioTour',
+      aboutSub: 'Santa Bárbara & Biobío Province · Our identity',
+      aboutBadge: 'Biobío Region · Chile',
+      aboutP1: 'BioTour was born in the Biobío Region, along the banks of the river that gives it its name. This territory, and in particular the district of Santa Bárbara, is our root and starting point; the place that inspired BioTour and forms an essential part of its identity.',
+      aboutP2: 'We seek to promote and showcase the region’s destinations, highlighting its natural, cultural, and human richness with a clear vision to expand across Chile. Our purpose is to grow, connect territories, and position Chile as an attractive international destination.',
+      aboutP3: 'We aspire to become a national and international travel agency connecting travelers from around the world with Chile’s natural and cultural diversity, while also guiding Chileans to discover new destinations abroad with warmth, professionalism, and local identity.',
+      searchPlaceholder: 'Search by business name, district, or service (e.g. Huicaleifu, hot tub, Salto del Laja)...',
       pay5050: '50% deposit + 50% on arrival',
       pay100: '100% upfront on booking',
       backToCatalog: '← Back to catalog',
@@ -232,6 +248,14 @@
       fromPriceNight: 'A partir de',
       perNight: '/ noite',
       perDay: '/ dia',
+      navAbout: 'Sobre nós',
+      aboutTitle: 'Sobre a BioTour',
+      aboutSub: 'Santa Bárbara & Província de Biobío · Nossa identidade',
+      aboutBadge: 'Região de Biobío · Chile',
+      aboutP1: 'A BioTour nasce na Região de Biobío, às margens do rio que lhe dá nome. Este território, e em especial a comuna de Santa Bárbara, é a nossa raiz e o ponto de partida deste projeto; o lugar que impulsionou a criação da BioTour e faz parte essencial da sua identidade.',
+      aboutP2: 'Buscamos promover e dar visibilidade aos destinos da região, valorizando sua riqueza natural, cultural e humana, com uma clara projeção de expansão para outros destinos do país. Nosso propósito é crescer, conectar territórios e posicionar o Chile como um destino atraente internacionalmente.',
+      aboutP3: 'Aspiramos a nos tornar uma agência de turismo de alcance nacional e internacional, capaz de conectar viajantes do mundo todo à diversidade natural e turística do Chile, acompanhando também os chilenos na descoberta de novos destinos no exterior com proximidade, profissionalismo e identidade.',
+      searchPlaceholder: 'Buscar por nome do empreendimento, comuna ou serviço (ex: Huicaleifu, ofurô, Salto del Laja)...',
       pay5050: 'Sinal de 50% + 50% na chegada',
       pay100: 'Pagamento 100% na reserva',
       backToCatalog: '← Voltar ao catálogo',
@@ -1321,10 +1345,21 @@
     setTxt('tab-search-exp', 'tabExp');
     const navAloj = document.querySelector('[data-header-nav="alojamiento"]');
     const navExp = document.querySelector('[data-header-nav="evento_dia"]');
+    const navAbout = document.querySelector('[data-header-nav="nosotros"]');
     const navEmp = document.querySelector('[data-header-nav="emprende"]');
     if (navAloj) navAloj.textContent = t('tabAloj');
     if (navExp) navExp.textContent = t('tabExp');
+    if (navAbout) navAbout.textContent = t('navAbout');
     if (navEmp) navEmp.textContent = appState.lang === 'en' ? 'Partner with us' : appState.lang === 'pt' ? 'Empreenda conosco' : 'Emprende con nosotros';
+    setTxt('btn-footer-about', 'aboutTitle');
+    setTxt('about-biotour-heading', 'aboutTitle');
+    setTxt('about-biotour-sub', 'aboutSub');
+    setTxt('about-biotour-badge', 'aboutBadge');
+    setTxt('about-biotour-p1', 'aboutP1');
+    setTxt('about-biotour-p2', 'aboutP2');
+    setTxt('about-biotour-p3', 'aboutP3');
+    const searchInputEl = document.getElementById('catalog-text-search');
+    if (searchInputEl) searchInputEl.placeholder = t('searchPlaceholder');
     setTxt('lbl-comuna-aloj', 'lblComuna');
     setTxt('lbl-fecha-inicio', 'lblFechaIni');
     setTxt('lbl-fecha-fin', 'lblFechaFin');
@@ -2569,14 +2604,16 @@
           ? `<div class="ficha-rating-row"><span class="badge badge-cielo">Nuevo en BioTour</span><span class="field-hint" style="font-size:0.82rem;">Sin evaluaciones todavía</span></div>`
           : `<div class="ficha-rating-row"><span class="star-pill star-pill-${escapeHtml(ratingInfo.bandKey || 'excelente')}">★ ${escapeHtml(ratingInfo.promedioTexto)} · ${escapeHtml(ratingInfo.etiqueta)}</span><span class="field-hint" style="font-size:0.82rem;">· ${ratingInfo.total} ${ratingInfo.total === 1 ? 'evaluación' : 'evaluaciones'}</span></div>`;
 
-        const headlinePriceHtml = isEvento
+        const fichaIsOnlyExp = Array.isArray(f.modalidades) && !f.modalidades.includes('alojamiento');
+        const showAsExp = isEvento || fichaIsOnlyExp;
+        const headlinePriceHtml = showAsExp
           ? `
             <span class="headline-price-main">Desde ${formatCLP(f.tarifaDiaPersona || f.tarifaBaja)} / persona</span>
             <span class="headline-price-note">${escapeHtml(f.horarioDia || 'Por horario')} · ${escapeHtml(unitCountLabel)}</span>
           `
           : `
-            <span class="headline-price-main">Desde ${formatCLP(f.tarifaParejas || f.tarifaBaja)} / noche</span>
-            <span class="headline-price-note">Mín. ${f.minNoches} noche(s) · ${escapeHtml(unitCountLabel)}</span>
+            <span class="headline-price-main">Desde ${formatCLP(f.tarifaParejas || f.tarifaBaja)}</span>
+            <span class="headline-price-note">Tarifa referencial · ${escapeHtml(unitCountLabel || `Mín. ${f.minNoches} noche(s)`)}</span>
           `;
 
         const dotsHtml =
@@ -2649,13 +2686,7 @@
                     `;
                   }
                   return `
-                    <span style="font-size:0.88rem; color:var(--texto-suave);">
-                      ${
-                        !(f.modalidades || []).includes('alojamiento') && Number(f.porcentajeAnticipoExperiencia) === 100
-                          ? escapeHtml(t('pay100'))
-                          : escapeHtml(t('pay5050'))
-                      }
-                    </span>
+                    <span class="badge badge-ok" style="font-size:0.78rem;">Reserva online</span>
                     <button type="button" class="btn btn-primary" data-open-ficha="${escapeHtml(f.id)}">
                       ${escapeHtml(t('btnViewBook'))}
                     </button>
@@ -2669,6 +2700,14 @@
       .join('');
 
     await hydrateIdbMedia(grid);
+    grid.querySelectorAll('img.ficha-media-img').forEach((img) => {
+      img.addEventListener('error', () => {
+        if (!img.dataset.fallbackApplied) {
+          img.dataset.fallbackApplied = '1';
+          img.src = './assets/hero.jpg';
+        }
+      });
+    });
 
     const updateCardSlide = async (fichaId, nextIdx) => {
       const slides = fichaSlidesMap.get(fichaId);
@@ -9420,6 +9459,10 @@
       navBtn.addEventListener('click', async () => {
         const target = navBtn.getAttribute('data-header-nav');
         document.querySelectorAll('[data-header-nav]').forEach((b) => b.classList.toggle('active', b === navBtn));
+        if (target === 'nosotros') {
+          openModal('modal-sobre-biotour');
+          return;
+        }
         if (target === 'emprende' || target === 'planes') {
           openModal('modal-emprende');
           return;
@@ -9439,6 +9482,9 @@
         if (catEl) catEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
       });
     });
+
+    const btnFooterAbout = document.getElementById('btn-footer-about');
+    if (btnFooterAbout) btnFooterAbout.addEventListener('click', () => openModal('modal-sobre-biotour'));
 
     const btnEmprendeFormal = document.getElementById('btn-emprende-formal');
     if (btnEmprendeFormal) {

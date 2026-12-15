@@ -23,6 +23,7 @@
       <nav class="header-nav" aria-label="Navegación principal">
         <button type="button" class="header-nav-link active" data-header-nav="alojamiento">Hospedajes</button>
         <button type="button" class="header-nav-link" data-header-nav="evento_dia">Experiencias y servicios</button>
+        <button type="button" class="header-nav-link" data-header-nav="nosotros">Nosotros</button>
         <button type="button" class="header-nav-link" data-header-nav="emprende">Emprende con nosotros</button>
       </nav>
       <div class="header-right-cluster">
@@ -219,23 +220,6 @@
             <p id="trust-3-desc">¿Tienes dudas antes de reservar? Escribe directo al WhatsApp oficial de BioTour.</p>
           </div>
         </div>
-
-        <!-- SECCIÓN D: SOBRE BIOTOUR (Identidad oficial de marca) -->
-        <section class="about-biotour-card" id="sobre-biotour-section" aria-labelledby="about-biotour-heading">
-          <div class="about-biotour-content">
-            <span class="badge badge-comuna" style="margin-bottom:8px;">Nuestra identidad · Santa Bárbara &amp; Biobío</span>
-            <h2 id="about-biotour-heading">Sobre BioTour</h2>
-            <p>
-              <strong>BioTour</strong> nace en la Región del Biobío, a orillas del río que le da nombre. Este territorio, y en particular la comuna de <strong>Santa Bárbara</strong>, es nuestra raíz y el punto de partida de este proyecto; el lugar que impulsó la creación de BioTour y que forma parte esencial de su identidad.
-            </p>
-            <p>
-              Buscamos promover y visibilizar los destinos de la región, poniendo en valor su riqueza natural, cultural y humana, con una proyección clara de expansión hacia otros destinos del país. Nuestro propósito es crecer, conectar territorios y, a largo plazo, posicionar a Chile como un destino atractivo a nivel internacional.
-            </p>
-            <p style="margin-bottom:0;">
-              Aspiramos a convertirnos en una agencia de turismo de alcance nacional e internacional, capaz de conectar a viajeros de todo el mundo con la diversidad natural y turística de Chile, y al mismo tiempo acompañar a los chilenos a descubrir nuevos destinos fuera del país, siempre bajo una guía cercana, profesional y con identidad.
-            </p>
-          </div>
-        </section>
       </div>
     </section>
 
@@ -347,6 +331,7 @@
           Contacto comercial: hola@biotourbiobio.cl · WhatsApp BioTour: +56 9 8200 4410
         </p>
         <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-outline btn-sm" id="btn-footer-about" style="min-height:40px;">Sobre BioTour</button>
           <button type="button" class="btn btn-outline btn-sm" id="btn-footer-terms" style="min-height:40px;">Términos y Condiciones</button>
           <button type="button" class="btn btn-primary btn-sm" id="btn-footer-affiliate" style="min-height:40px;">Registrar mi emprendimiento</button>
         </div>
@@ -357,6 +342,35 @@
       </div>
     </div>
   </footer>
+
+  <!-- Modal: Sobre BioTour (Identidad oficial de marca) -->
+  <div class="modal-backdrop" id="modal-sobre-biotour" role="dialog" aria-modal="true" aria-labelledby="about-biotour-heading">
+    <div class="modal-box" style="max-width:720px;">
+      <div class="modal-head">
+        <div>
+          <h2 id="about-biotour-heading">Sobre BioTour</h2>
+          <p class="field-hint" id="about-biotour-sub" style="margin:4px 0 0;">Santa Bárbara &amp; Provincia de Biobío · Nuestra identidad</p>
+        </div>
+        <button type="button" class="modal-close" data-close-modal="modal-sobre-biotour" aria-label="Cerrar">&times;</button>
+      </div>
+      <div class="modal-body" style="padding:18px;">
+        <div class="about-biotour-card" id="sobre-biotour-section" style="margin-top:0;">
+          <div class="about-biotour-content">
+            <span class="badge badge-comuna" id="about-biotour-badge" style="margin-bottom:10px;">Región del Biobío · Chile</span>
+            <p id="about-biotour-p1">
+              BioTour nace en la Región del Biobío, a orillas del río que le da nombre. Este territorio, y en particular la comuna de Santa Bárbara, es nuestra raíz y el punto de partida de este proyecto; el lugar que impulsó la creación de BioTour y que forma parte esencial de su identidad.
+            </p>
+            <p id="about-biotour-p2">
+              Buscamos promover y visibilizar los destinos de la región, poniendo en valor su riqueza natural, cultural y humana, con una proyección clara de expansión hacia otros destinos del país. Nuestro propósito es crecer, conectar territorios y, a largo plazo, posicionar a Chile como un destino atractivo a nivel internacional.
+            </p>
+            <p id="about-biotour-p3" style="margin-bottom:0;">
+              Aspiramos a convertirnos en una agencia de turismo de alcance nacional e internacional, capaz de conectar a viajeros de todo el mundo con la diversidad natural y turística de Chile, y al mismo tiempo acompañar a los chilenos a descubrir nuevos destinos fuera del país, siempre bajo una guía cercana, profesional y con identidad.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <!-- MODAL 1: ORIENTACIÓN EN 3 CLICS -->
   <div class="modal-backdrop" id="modal-assistant" role="dialog" aria-modal="true" aria-labelledby="assistant-title">
