@@ -9402,7 +9402,13 @@
     document.getElementById('btn-ver-mas-aloj').addEventListener('click', async () => {
       appState.filters.modalidad = 'alojamiento';
       appState.filters.categoria = 'Todas';
+      appState.filters.tipoEvento = 'Todos';
+      appState.filters.chipSelected = 'Hospedajes';
+      appState.filters.texto = '';
+      appState.filters.catalogPage = 1;
       appState.filters.fromAssistant = false;
+      const ts = document.getElementById('catalog-text-search');
+      if (ts) ts.value = '';
       await renderClientCatalog();
       document.getElementById('catalogo-experiencias').scrollIntoView({ behavior: 'smooth' });
     });
@@ -9410,7 +9416,13 @@
     document.getElementById('btn-ver-mas-exp').addEventListener('click', async () => {
       appState.filters.modalidad = 'evento_dia';
       appState.filters.categoria = 'Todas';
+      appState.filters.tipoEvento = 'Todos';
+      appState.filters.chipSelected = 'Todas';
+      appState.filters.texto = '';
+      appState.filters.catalogPage = 1;
       appState.filters.fromAssistant = false;
+      const ts = document.getElementById('catalog-text-search');
+      if (ts) ts.value = '';
       await renderClientCatalog();
       document.getElementById('catalogo-experiencias').scrollIntoView({ behavior: 'smooth' });
     });
