@@ -422,6 +422,60 @@
     return isSlotEntryBlocked(wholeDay);
   }
 
+  // --- Cupos: lo que queda de una unidad en una fecha y horario ---
+  const ESTADOS_LIBERAN = ['Cancelada', 'Rechazada'];
+  const horarioDe = (s) => (s && s !== 'Día completo' && s !== 'all' ? s : null);
+
+  function cuposDe(unit, slot) {
+    const propio = horarioDe(slot) && unit.cuposHorario ? Number(unit.cuposHorario[slot]) : 0;
+    if (propio > 0) return propio;
+    const stock = Math.max(1, Number(unit.stock) || 1);
+    return unit.porPersona ? stock * Math.max(1, Number(unit.capacidad) || 1) : stock;
+  }
+
+  function cuposDisponibles(state, ficha, unit, fecha, slot = null, excluirId = null) {
+    const disp = state.disponibilidad[ficha.id] || {};
+    const hora = horarioDe(slot);
+    const cerrado = [fecha, makeAvailabilityKey(fecha, null, unit.id), makeAvailabilityKey(fecha, hora, unit.id)]
+      .some((k) => disp[k] && disp[k].estado === 'manual');
+    if (cerrado) return 0;
+    const total = cuposDe(unit, hora);
+    if (total === 1 && isDateOrSlotBlocked(disp, fecha, hora, unit.id)) return 0;
+    let usados = 0;
+    state.reservas.forEach((r) => {
+      if (r.fichaId !== ficha.id || r.id === excluirId || ESTADOS_LIBERAN.includes(r.estado)) return;
+      (r.items || []).forEach((it) => {
+        if (it.unidadId !== unit.id) return;
+        if (it.tipo === 'alojamiento') {
+          if (!datesBetween(r.fechaInicio, r.fechaFin).includes(fecha)) return;
+        } else {
+          if (r.fechaInicio !== fecha) return;
+          const otra = horarioDe(it.bloqueHorario);
+          if (hora && otra && hora !== otra) return;
+        }
+        usados += Math.max(1, Number(unit.porPersona ? it.personas : it.cantidad) || 1);
+      });
+    });
+    return Math.max(0, total - usados);
+  }
+
+  // Lanza un error si algún ítem del carrito pide más de lo que queda.
+  function exigirCupos(state, ficha, items, fechaInicio, fechaFin, excluirId = null) {
+    items.forEach((it) => {
+      const unit = (ficha.unidades || []).find((u) => u.id === it.unidadId);
+      if (!unit) return;
+      const pide = Math.max(1, Number(unit.porPersona ? it.personas : it.cantidad) || 1);
+      const dias = it.tipo === 'alojamiento' ? datesBetween(fechaInicio, fechaFin) : [fechaInicio];
+      dias.forEach((d) => {
+        const quedan = cuposDisponibles(state, ficha, unit, d, it.bloqueHorario, excluirId);
+        if (pide > quedan) {
+          const hora = horarioDe(it.bloqueHorario);
+          throw new Error(`"${it.nombre}" no tiene cupo para el ${d}${hora ? ` (${hora})` : ''}: quedan ${quedan}.`);
+        }
+      });
+    });
+  }
+
   function getNormalizedReglasPrecio(ficha) {
     if (Array.isArray(ficha && ficha.reglasPrecio)) {
       return ficha.reglasPrecio;
@@ -4835,7 +4889,7 @@
       return ficha.unidades;
     },
 
-    async updateUnitHorarios(fichaId, unitId, bloquesHorarios) {
+    async updateUnitHorarios(fichaId, unitId, bloquesHorarios, cupos = {}) {
       const state = loadState();
       const ficha = state.fichas.find((f) => f.id === fichaId);
       if (!ficha) throw new Error('Ficha no encontrada.');
@@ -4845,6 +4899,8 @@
         ? bloquesHorarios.map((s) => String(s || '').trim()).filter(Boolean)
         : [];
       unit.bloquesHorarios = cleanSlots;
+      unit.cuposHorario = {};
+      cleanSlots.forEach((s) => { if (Number(cupos[s]) > 0) unit.cuposHorario[s] = Math.floor(Number(cupos[s])); });
       if (cleanSlots.length > 0) {
         const union = new Set(Array.isArray(ficha.bloquesHorarios) ? ficha.bloquesHorarios.filter((x) => x !== 'Día completo') : []);
         cleanSlots.forEach((s) => union.add(s));
@@ -5085,6 +5141,15 @@
     },
 
     /* ---------- Disponibilidad 1-Toque (por Unidad o Ficha) ---------- */
+    cuposDe,
+
+    // Función de consulta de cupos para una ficha (para pintar calendario y horarios).
+    async getCupos(fichaId) {
+      const state = loadState();
+      const ficha = state.fichas.find((f) => f.id === fichaId);
+      return (unit, fecha, slot = null) => (ficha ? cuposDisponibles(state, ficha, unit, fecha, slot) : 0);
+    },
+
     async getDisponibilidad(fichaId) {
       return loadState().disponibilidad[fichaId] || {};
     },
@@ -5420,24 +5485,7 @@
         ? expItem.bloqueHorario
         : null;
 
-      const disp = state.disponibilidad[ficha.id] || {};
-      for (const it of cartPricing.items) {
-        const itSlot = it.tipo === 'experiencia' && it.bloqueHorario && it.bloqueHorario !== 'Día completo' ? it.bloqueHorario : null;
-        const itDias = it.tipo === 'alojamiento' ? datesBetween(payload.fechaInicio, fechaFinFinal) : [payload.fechaInicio];
-        const unitDef = (ficha.unidades || []).find((u) => u.id === it.unidadId);
-        const stockTotal = unitDef ? Math.max(1, Number(unitDef.stock) || 1) : 1;
-        for (const d of itDias) {
-          if (stockTotal <= 1 && isDateOrSlotBlocked(disp, d, itSlot, it.unidadId || null)) {
-            throw new Error(`"${it.nombre}" no está disponible para el ${d}${itSlot ? ` (${itSlot})` : ''}.`);
-          }
-          if (stockTotal > 1) {
-            const unitWhole = disp[makeAvailabilityKey(d, itSlot, it.unidadId || null)];
-            if (unitWhole && unitWhole.estado === 'manual') {
-              throw new Error(`"${it.nombre}" está cerrado manualmente para el ${d}.`);
-            }
-          }
-        }
-      }
+      exigirCupos(state, ficha, cartPricing.items, payload.fechaInicio, fechaFinFinal);
 
       const blobKey = generateId('blob-v1');
       await saveBlobToIDB(blobKey, voucherFile, { name: voucherFile.name, type: voucherFile.type });
@@ -5863,33 +5911,19 @@
       const ownBackup = {};
       ownKeys.forEach((k) => { ownBackup[k] = disp[k]; delete disp[k]; });
 
-      const nuevasEntradas = [];
-      let conflicto = null;
-      for (const it of (res.items || [])) {
-        const itSlot = it.tipo === 'experiencia' && it.bloqueHorario && it.bloqueHorario !== 'Día completo' ? it.bloqueHorario : null;
-        const itDias = it.tipo === 'alojamiento' ? datesBetween(nuevaInicio, nuevaFin) : [nuevaInicio];
-        const unitDef = (ficha.unidades || []).find((u) => u.id === it.unidadId);
-        const stockTotal = unitDef ? Math.max(1, Number(unitDef.stock) || 1) : 1;
-        for (const d of itDias) {
-          if (stockTotal <= 1 && isDateOrSlotBlocked(disp, d, itSlot, it.unidadId || null)) {
-            conflicto = d;
-            break;
-          }
-          const unitWhole = disp[makeAvailabilityKey(d, itSlot, it.unidadId || null)];
-          if (stockTotal > 1 && unitWhole && unitWhole.estado === 'manual') {
-            conflicto = d;
-            break;
-          }
-          nuevasEntradas.push({ key: makeAvailabilityKey(d, itSlot, it.unidadId || null), unitId: it.unidadId || null });
-        }
-        if (conflicto) break;
-      }
-
-      if (conflicto) {
+      try {
+        exigirCupos(state, ficha, res.items || [], nuevaInicio, nuevaFin, res.id);
+      } catch (err) {
         // Revertir la liberación y abortar sin cambios.
         Object.keys(ownBackup).forEach((k) => { disp[k] = ownBackup[k]; });
-        throw new Error(`La nueva fecha (${conflicto}) no está disponible: hay un bloqueo u otra reserva. Pide al viajero otra fecha o recházala.`);
+        throw new Error(`No se puede mover la reserva. ${err.message} Pide al viajero otra fecha o recházala.`);
       }
+      const nuevasEntradas = [];
+      (res.items || []).forEach((it) => {
+        const itSlot = it.tipo === 'experiencia' && it.bloqueHorario && it.bloqueHorario !== 'Día completo' ? it.bloqueHorario : null;
+        const itDias = it.tipo === 'alojamiento' ? datesBetween(nuevaInicio, nuevaFin) : [nuevaInicio];
+        itDias.forEach((d) => nuevasEntradas.push({ key: makeAvailabilityKey(d, itSlot, it.unidadId || null), unitId: it.unidadId || null }));
+      });
 
       const estadoDisp = res.estado === 'Reservado' ? 'ocupado' : 'pendiente';
       nuevasEntradas.forEach((ne) => {

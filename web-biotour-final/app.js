@@ -3189,12 +3189,13 @@
       return;
     }
 
-    const [emps, media, disp, couponsAll, reviewsAll] = await Promise.all([
+    const [emps, media, disp, couponsAll, reviewsAll, cupos] = await Promise.all([
       Store.getEmprendedores(),
       Store.getMediaByFicha(ficha.id, false),
       Store.getDisponibilidad(ficha.id),
       Store.getCoupons(),
-      Store.getReviews({ fichaId: ficha.id, onlyPublic: true })
+      Store.getReviews({ fichaId: ficha.id, onlyPublic: true }),
+      Store.getCupos(ficha.id)
     ]);
 
     const emp = emps.find((e) => e.id === ficha.emprendedorId);
@@ -3335,7 +3336,12 @@
                     const cartEntry = b.cartItems.find((c) => c.unidadId === u.id);
                     const qty = cartEntry ? cartEntry.cantidad : 0;
                     const isExp = u.tipo === 'experiencia';
-                    const slotVal = (cartEntry && cartEntry.bloqueHorario) || b.unitSlotDraft[u.id] || (u.bloquesHorarios && u.bloquesHorarios[0]) || '';
+                    let slotVal = (cartEntry && cartEntry.bloqueHorario) || b.unitSlotDraft[u.id] || (u.bloquesHorarios && u.bloquesHorarios[0]) || '';
+                    // Si el horario quedó agotado para la fecha elegida, pasa al primero con cupo.
+                    if (!cartEntry && isExp && b.fechaInicio && slotVal && cupos(u, b.fechaInicio, slotVal) === 0) {
+                      slotVal = (u.bloquesHorarios || []).find((sl) => cupos(u, b.fechaInicio, sl) > 0) || slotVal;
+                      b.unitSlotDraft[u.id] = slotVal;
+                    }
                     const paxVal = (cartEntry && cartEntry.personas) || b.unitPaxDraft[u.id] || 2;
                     return `
                       <div class="unit-row ${qty > 0 ? 'in-cart' : ''}">
@@ -3353,15 +3359,6 @@
                             opMode.canUseBookings && isExp && ((Array.isArray(u.bloquesHorarios) && u.bloquesHorarios.length > 0) || u.porPersona)
                               ? `<div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;">
                                   ${
-                                    Array.isArray(u.bloquesHorarios) && u.bloquesHorarios.length > 0
-                                      ? `<select data-unit-slot="${escapeHtml(u.id)}" aria-label="Horario ${escapeHtml(u.nombre)}" style="min-height:38px; padding:4px 8px; border-radius:8px; border:1px solid #b8c29c; font-size:0.86rem;">
-                                          ${u.bloquesHorarios
-                                            .map((sl) => `<option value="${escapeHtml(sl)}" ${slotVal === sl ? 'selected' : ''}>${escapeHtml(sl)}</option>`)
-                                            .join('')}
-                                        </select>`
-                                      : ''
-                                  }
-                                  ${
                                     u.porPersona
                                       ? `<label style="font-size:0.84rem; display:inline-flex; align-items:center; gap:4px;">
                                           Personas:
@@ -3369,6 +3366,25 @@
                                         </label>`
                                       : ''
                                   }
+                                </div>`
+                              : ''
+                          }
+                          ${
+                            opMode.canUseBookings && isExp && Array.isArray(u.bloquesHorarios) && u.bloquesHorarios.length > 0
+                              ? `<div class="rsv-horas" role="group" aria-label="Horario ${escapeHtml(u.nombre)}">
+                                  ${u.bloquesHorarios
+                                    .map((sl) => {
+                                      const h = parseSlotToInputs(sl);
+                                      const n = b.fechaInicio ? cupos(u, b.fechaInicio, sl) : Store.cuposDe(u, sl);
+                                      const que = u.porPersona ? (n === 1 ? 'cupo' : 'cupos') : (n === 1 ? 'disponible' : 'disponibles');
+                                      const texto = !b.fechaInicio ? `${n} ${que}` : n === 0 ? 'Agotado' : `${n === 1 ? 'Queda' : 'Quedan'} ${n} ${que}`;
+                                      return `<button type="button" class="rsv-hora ${slotVal === sl ? 'activa' : ''}" data-unit-slot="${escapeHtml(u.id)}" data-slot="${escapeHtml(sl)}" aria-pressed="${slotVal === sl}" ${n === 0 ? 'disabled' : ''}>
+                                        <b>${escapeHtml(h.inicio ? `${h.inicio}–${h.fin}` : sl)}</b>
+                                        <small>${escapeHtml(h.inicio ? h.nombre : '')}</small>
+                                        <small>${texto}</small>
+                                      </button>`;
+                                    })
+                                    .join('')}
                                 </div>`
                               : ''
                           }
@@ -3573,14 +3589,12 @@
 
     // Multi-unit handlers
     container.querySelectorAll('[data-unit-slot]').forEach((sel) => {
-      sel.addEventListener('change', () => {
+      sel.addEventListener('click', () => {
         const uid = sel.getAttribute('data-unit-slot');
-        b.unitSlotDraft[uid] = sel.value;
+        b.unitSlotDraft[uid] = sel.getAttribute('data-slot');
         const entry = b.cartItems.find((c) => c.unidadId === uid);
-        if (entry) {
-          entry.bloqueHorario = sel.value;
-          renderFichaDetailView();
-        }
+        if (entry) entry.bloqueHorario = b.unitSlotDraft[uid];
+        renderFichaDetailView();
       });
     });
 
@@ -3640,7 +3654,7 @@
       });
     }
 
-    bindStickyBookingEvents(container, ficha, emp, disp);
+    bindStickyBookingEvents(container, ficha, emp, disp, cupos);
     bindDirectContactButtons(container);
     updateFloatingCartButton(ficha, emp);
   }
@@ -3812,20 +3826,9 @@
         <div>
           <h3 style="margin:0 0 8px;">Carrito del Emprendimiento</h3>
           ${stepperHtml}
-          <div class="form-grid-2">
-            <div class="field">
-              <label for="bk-inicio">${hasAloj || (b.cartItems.length === 0 && fichaHasAloj) ? 'Fecha ingreso' : 'Fecha'}</label>
-              <input type="date" id="bk-inicio" value="${escapeHtml(b.fechaInicio)}">
-            </div>
-            ${
-              hasAloj || (b.cartItems.length === 0 && fichaHasAloj)
-                ? `<div class="field">
-                    <label for="bk-fin">Fecha salida</label>
-                    <input type="date" id="bk-fin" value="${escapeHtml(b.fechaFin)}">
-                  </div>`
-                : ''
-            }
-          </div>
+          <input type="hidden" id="bk-inicio" value="${escapeHtml(b.fechaInicio)}">
+          ${hasAloj || (b.cartItems.length === 0 && fichaHasAloj) ? `<input type="hidden" id="bk-fin" value="${escapeHtml(b.fechaFin)}">` : ''}
+          <div id="bk-calendario" style="margin-bottom:12px;"></div>
 
           ${
             cartPricing.items.length === 0
@@ -4011,7 +4014,7 @@
     return '';
   }
 
-  function bindStickyBookingEvents(container, ficha, _emp, disp) {
+  function bindStickyBookingEvents(container, ficha, _emp, disp, cupos) {
     const b = appState.booking;
     const card = container.querySelector('#sticky-booking-card');
     if (!card) return;
@@ -4037,6 +4040,38 @@
           b.cartItems = b.cartItems.filter((c) => c.unidadId !== uid);
           renderFichaDetailView();
         });
+      });
+
+      // Calendario: un día está ocupado si no queda cupo para lo que hay en el carrito.
+      const unidades = (ficha.unidades || []).filter((u) => u.activa !== false && u.activo !== false);
+      const rango = b.cartItems.length
+        ? b.cartItems.some((c) => c.tipo === 'alojamiento')
+        : Array.isArray(ficha.modalidades) && ficha.modalidades.includes('alojamiento');
+      const hayPara = (u, fecha, pide) =>
+        (u.tipo === 'experiencia' && u.bloquesHorarios && u.bloquesHorarios.length ? u.bloquesHorarios : [null])
+          .some((sl) => cupos(u, fecha, sl) >= pide);
+      const ocupada = (fecha) => {
+        if (b.cartItems.length) {
+          return b.cartItems.some((c) => {
+            const u = unidades.find((x) => x.id === c.unidadId);
+            return u && !hayPara(u, fecha, u.porPersona ? (c.personas || 1) * (c.cantidad || 1) : c.cantidad || 1);
+          });
+        }
+        const candidatas = unidades.filter((u) => (u.tipo === 'alojamiento') === rango);
+        return candidatas.length > 0 && !candidatas.some((u) => hayPara(u, fecha, 1));
+      };
+      if (!b.calVista || b.calVista.fichaId !== ficha.id) b.calVista = { fichaId: ficha.id };
+      if (cupos) window.BioTourCalendario.montar(container.querySelector('#bk-calendario'), {
+        rango,
+        inicio: b.fechaInicio,
+        fin: rango ? b.fechaFin : '',
+        ocupada,
+        vista: b.calVista,
+        onElegir: (ini, fin) => {
+          b.fechaInicio = ini;
+          b.fechaFin = fin;
+          renderFichaDetailView();
+        }
       });
 
       const applyCouponNow = async (code) => {
@@ -4074,6 +4109,16 @@
             return;
           }
           const hasAloj = b.cartItems.some((c) => c.tipo === 'alojamiento');
+          for (const c of b.cartItems) {
+            const u = (ficha.unidades || []).find((x) => x.id === c.unidadId);
+            if (!u) continue;
+            const pide = u.porPersona ? (c.personas || 1) * (c.cantidad || 1) : c.cantidad || 1;
+            const quedan = cupos ? cupos(u, b.fechaInicio, c.bloqueHorario) : pide;
+            if (pide > quedan) {
+              showToast(`"${c.nombre}": quedan ${quedan} para esa fecha u horario.`, true);
+              return;
+            }
+          }
           if (hasAloj) {
             if (!b.fechaFin || b.fechaFin <= b.fechaInicio) {
               showToast('La fecha de salida debe ser posterior al ingreso.', true);
@@ -5121,7 +5166,7 @@
           <div class="gcal-horarios-head">
             <div>
               <strong>Horarios personalizados — ${escapeHtml(activeUnit.nombre)}</strong>
-              <div class="field-hint" style="margin:0;">Define turnos por horario (ej. tinajas, rafting, piscina) o déjalo por noche/día completo.</div>
+              <div class="field-hint" style="margin:0;">Define cada turno con su hora de inicio, término y cupos, o déjalo por noche/día completo.</div>
             </div>
             <button type="button" class="btn btn-outline btn-xs" id="btn-close-horarios-editor">Cerrar</button>
           </div>
@@ -5133,11 +5178,12 @@
           <div class="gcal-slot-edit-list" id="gcal-slot-edit-list">
             ${parsedRows
               .map(
-                (row) => `
+                (row, idx) => `
                 <div class="gcal-slot-edit-row">
                   <input type="text" class="gcal-slot-name" value="${escapeHtml(row.nombre)}" placeholder="Nombre (ej: Atardecer)">
                   <input type="time" class="gcal-slot-start" value="${escapeHtml(row.inicio)}">
                   <input type="time" class="gcal-slot-end" value="${escapeHtml(row.fin)}">
+                  <input type="number" min="1" class="gcal-slot-cupos" aria-label="Cupos" title="Cupos" value="${(activeUnit.cuposHorario && activeUnit.cuposHorario[currentSlots[idx]]) || Store.cuposDe(activeUnit, null)}">
                   <button type="button" class="btn btn-outline btn-xs gcal-slot-del">✕</button>
                 </div>
               `
@@ -5459,6 +5505,7 @@
           <input type="text" class="gcal-slot-name" value="${escapeHtml(nombre)}" placeholder="Nombre">
           <input type="time" class="gcal-slot-start" value="${escapeHtml(inicio)}">
           <input type="time" class="gcal-slot-end" value="${escapeHtml(fin)}">
+          <input type="number" min="1" class="gcal-slot-cupos" aria-label="Cupos" title="Cupos" value="${Store.cuposDe(activeUnit, null)}">
           <button type="button" class="btn btn-outline btn-xs gcal-slot-del">✕</button>
         `;
         listEl.appendChild(div);
@@ -5488,16 +5535,19 @@
         saveHorBtn.addEventListener('click', async () => {
           try {
             const rows = Array.from(listEl.querySelectorAll('.gcal-slot-edit-row'));
+            const cupos = {};
             const slots = rows
               .map((row) => {
                 const n = (row.querySelector('.gcal-slot-name').value || '').trim();
                 const s = (row.querySelector('.gcal-slot-start').value || '').trim();
                 const e = (row.querySelector('.gcal-slot-end').value || '').trim();
                 if (!s || !e) return '';
-                return n ? `${n} (${s}–${e})` : `${s}–${e}`;
+                const label = n ? `${n} (${s}–${e})` : `${s}–${e}`;
+                cupos[label] = row.querySelector('.gcal-slot-cupos').value;
+                return label;
               })
               .filter(Boolean);
-            await Store.updateUnitHorarios(ficha.id, activeUnit.id, slots);
+            await Store.updateUnitHorarios(ficha.id, activeUnit.id, slots, cupos);
             appState.calShowHorariosEditor = false;
             appState.calSlot = 'Día completo';
             showToast(slots.length > 0 ? `Horarios de "${activeUnit.nombre}" guardados.` : `"${activeUnit.nombre}" quedó por noche / día completo.`);
