@@ -1648,10 +1648,12 @@
   /* ========================================================================
      MODAL TÉRMINOS Y CONDICIONES v1.0 (VIAJEROS 35 + PRESTADORES 29) (S2, S8)
      ======================================================================== */
-  async function openTermsModal(activePolicyKey = null, initialTab = 'viajeros') {
+  async function openTermsModal(activePolicyKey = null, initialTab = 'viajeros', options = {}) {
     const body = document.getElementById('terminos-modal-body');
     const legal = global.BioTourTerminos || null;
-    let currentTab = initialTab === 'prestadores' ? 'prestadores' : 'viajeros';
+    // onlyTab limita el modal a un solo público (p. ej. desde el carrito, sólo "viajeros").
+    const onlyTab = options.onlyTab === 'viajeros' || options.onlyTab === 'prestadores' ? options.onlyTab : null;
+    let currentTab = onlyTab || (initialTab === 'prestadores' ? 'prestadores' : 'viajeros');
 
     const renderTermsContent = () => {
       const doc = legal ? (currentTab === 'prestadores' ? legal.prestadores : legal.viajeros) : null;
@@ -1659,12 +1661,20 @@
 
       body.innerHTML = `
         <div class="terms-tabs-bar" role="tablist">
-          <button type="button" class="terms-tab-btn ${currentTab === 'viajeros' ? 'active' : ''}" data-terms-tab="viajeros">
+          ${
+            onlyTab === 'prestadores'
+              ? ''
+              : `<button type="button" class="terms-tab-btn ${currentTab === 'viajeros' ? 'active' : ''}" data-terms-tab="viajeros">
             Términos para Viajeros (${legal && legal.viajeros ? legal.viajeros.totalClausulas : 35} cláusulas)
-          </button>
-          <button type="button" class="terms-tab-btn ${currentTab === 'prestadores' ? 'active' : ''}" data-terms-tab="prestadores">
+          </button>`
+          }
+          ${
+            onlyTab === 'viajeros'
+              ? ''
+              : `<button type="button" class="terms-tab-btn ${currentTab === 'prestadores' ? 'active' : ''}" data-terms-tab="prestadores">
             Términos para Prestadores (${legal && legal.prestadores ? legal.prestadores.totalClausulas : 29} cláusulas)
-          </button>
+          </button>`
+          }
         </div>
 
         <div class="notice notice-info" style="margin-bottom:12px;">
@@ -1802,8 +1812,6 @@
                       rateNote = `El plazo de ${ventanaResenaDias} días corridos para evaluar esta reserva ya venció.`;
                     }
                   }
-                  const anticipo = r.montoAnticipo50 != null ? r.montoAnticipo50 : Math.round(r.totalTransferir * 0.5);
-                  const saldo = r.saldoPendiente50 != null ? r.saldoPendiente50 : r.totalTransferir - anticipo;
                   const addonsTxt = Array.isArray(r.serviciosAdicionales) && r.serviciosAdicionales.length > 0
                     ? ` · Adicionales: ${r.serviciosAdicionales.map((a) => a.nombre).join(', ')}`
                     : '';
@@ -1815,7 +1823,7 @@
                   const cancelBlock = esCancelable
                     ? `<div class="cancel-res-box" style="margin-top:8px; border-top:1px dashed #e0e0e0; padding-top:8px;">
                         <div class="field-hint" style="margin:0 0 6px;">
-                          Política <strong>${escapeHtml(polLabel)}</strong>. Si cancelas ahora: <strong>${refundPrev.pct}% de devolución</strong> (${formatCLP(refundPrev.montoDevolucion)} sobre el anticipo pagado) · <em>${escapeHtml(refundPrev.tramoLabel)}</em>.
+                          Política <strong>${escapeHtml(polLabel)}</strong>. Si cancelas ahora: <strong>${refundPrev.pct}% de devolución</strong> (${formatCLP(refundPrev.montoDevolucion)} sobre el total pagado) · <em>${escapeHtml(refundPrev.tramoLabel)}</em>.
                         </div>
                         <div style="display:flex; gap:8px; flex-wrap:wrap;">
                           <button type="button" class="btn btn-outline btn-sm" data-cancel-res="${escapeHtml(r.id)}" data-cancel-pct="${refundPrev.pct}" data-cancel-monto="${refundPrev.montoDevolucion}">Cancelar reserva</button>
@@ -1855,11 +1863,8 @@
                         <span class="badge ${r.estado === 'Reservado' || r.estado === 'Completada' ? 'badge-ok' : r.estado === 'Pendiente' ? 'badge-warn' : 'badge-danger'}">${escapeHtml(r.estado)}</span>
                       </div>
                       <div style="font-size:0.9rem;">
-                        <strong>Total:</strong> ${formatCLP(r.totalTransferir)} ·
-                        <strong>Voucher 1 (50%):</strong> ${formatCLP(anticipo)} ·
-                        <strong>Voucher 2 al llegar (50%):</strong> ${formatCLP(saldo)} (${r.voucher2Recibido ? 'Pagado' : 'Pendiente al llegar'})
+                        <strong>Total:</strong> ${formatCLP(r.totalTransferir)} <span class="field-hint">· Pago en línea${r.estado === 'Pendiente' ? ' (por confirmar con el emprendedor)' : ''}</span>
                       </div>
-                      ${r.voucher1 ? `<div style="margin-top:6px;"><button type="button" class="btn btn-outline btn-sm" data-mi-voucher="${escapeHtml(r.id)}">Ver mi comprobante (Voucher 1)</button></div>` : ''}
                       ${cancelBlock}
                       ${
                         canRate
@@ -3740,10 +3745,12 @@
         `;
         const exBtn = document.getElementById('header-cart-explore');
         if (exBtn) {
-          exBtn.addEventListener('click', () => {
+          exBtn.addEventListener('click', async () => {
             wrap.classList.remove('open');
             setExpanded(false);
-            goToCatalog();
+            await goToCatalog();
+            const catEl = document.getElementById('catalogo-experiencias');
+            if (catEl) catEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
           });
         }
       }
@@ -4294,7 +4301,7 @@
       if (termsBtn) {
         termsBtn.addEventListener('click', (e) => {
           e.preventDefault();
-          openTermsModal(ficha.politicaCancelacion);
+          openTermsModal(ficha.politicaCancelacion, 'viajeros', { onlyTab: 'viajeros' });
         });
       }
 

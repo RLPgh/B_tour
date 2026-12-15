@@ -5755,7 +5755,10 @@ button.today-rail-row:hover {
   font-size: 0.86rem;
   color: var(--texto-suave, #6b6b5f);
   text-align: center;
-  padding: 8px 0;
+  padding: 8px 2px 12px;
+  white-space: normal;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
 }
 
 /* Botones deshabilitados (p. ej. medios de pago sin aceptar T&C) */
