@@ -2563,8 +2563,28 @@
       const accLbl = Array.isArray(appState.filters.accesibilidad)
         ? (appState.filters.accesibilidad.length > 0 ? appState.filters.accesibilidad.join(', ') : 'Sin filtro especial')
         : appState.filters.accesibilidad;
-      banner.style.display = 'block';
-      banner.innerHTML = `<strong>Resultados sugeridos:</strong> <em>${escapeHtml(ramaLbl)}</em> · ${appState.filters.presupuestoMax ? 'Hasta ' + formatCLP(appState.filters.presupuestoMax) : 'Sin límite'} · Facilidades: <em>${escapeHtml(accLbl)}</em> (${fichas.length}).`;
+      banner.style.display = 'flex';
+      banner.style.flexWrap = 'wrap';
+      banner.style.alignItems = 'center';
+      banner.style.justifyContent = 'space-between';
+      banner.style.gap = '10px';
+      banner.innerHTML = `
+        <span><strong>Resultados sugeridos:</strong> <em>${escapeHtml(ramaLbl)}</em> · ${appState.filters.presupuestoMax ? 'Hasta ' + formatCLP(appState.filters.presupuestoMax) : 'Sin límite'} · Facilidades: <em>${escapeHtml(accLbl)}</em> (${fichas.length}).</span>
+        <span style="display:inline-flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-sm btn-outline" id="btn-banner-reopen-assistant">↺ Cambiar respuestas</button>
+          <button type="button" class="btn btn-sm btn-primary" id="btn-banner-clear-assistant">✕ Ver todo el catálogo</button>
+        </span>
+      `;
+      const btnClearAsist = document.getElementById('btn-banner-clear-assistant');
+      if (btnClearAsist) btnClearAsist.addEventListener('click', clearClientFilters);
+      const btnReopenAsist = document.getElementById('btn-banner-reopen-assistant');
+      if (btnReopenAsist) {
+        btnReopenAsist.addEventListener('click', () => {
+          appState.assistant.step = 1;
+          renderAssistantStep();
+          openModal('modal-assistant');
+        });
+      }
     } else {
       banner.style.display = 'none';
     }
@@ -2853,6 +2873,12 @@
     });
   }
 
+  function clearAssistantConstraints() {
+    appState.filters.presupuestoMax = 0;
+    appState.filters.accesibilidad = 'Ninguna';
+    appState.filters.fromAssistant = false;
+  }
+
   function clearClientFilters() {
     appState.filters = {
       ...appState.filters,
@@ -3016,7 +3042,16 @@
         appState.filters.fechaInicio = '';
         appState.filters.fechaFin = '';
         appState.filters.fechaDia = '';
+        appState.filters.texto = '';
+        appState.filters.catalogPage = 1;
+        appState.filters.chipSelected = appState.filters.modalidad === 'evento_dia'
+          ? (appState.filters.tipoEvento && appState.filters.tipoEvento !== 'Todos' ? appState.filters.tipoEvento : 'Todas')
+          : 'Hospedajes';
         appState.filters.fromAssistant = true;
+        const textSearchEl = document.getElementById('catalog-text-search');
+        if (textSearchEl) textSearchEl.value = '';
+        const clearTextBtn = document.getElementById('btn-clear-text-search');
+        if (clearTextBtn) clearTextBtn.hidden = true;
         const tipoSel = document.getElementById('filter-tipo-evento');
         if (tipoSel) tipoSel.value = appState.filters.tipoEvento;
         syncSearchModeUI();
@@ -9537,7 +9572,7 @@
       appState.filters.chipSelected = 'Hospedajes';
       appState.filters.texto = '';
       appState.filters.catalogPage = 1;
-      appState.filters.fromAssistant = false;
+      clearAssistantConstraints();
       const ts = document.getElementById('catalog-text-search');
       if (ts) ts.value = '';
       await renderClientCatalog();
@@ -9551,7 +9586,7 @@
       appState.filters.chipSelected = 'Todas';
       appState.filters.texto = '';
       appState.filters.catalogPage = 1;
-      appState.filters.fromAssistant = false;
+      clearAssistantConstraints();
       const ts = document.getElementById('catalog-text-search');
       if (ts) ts.value = '';
       await renderClientCatalog();
@@ -9618,7 +9653,7 @@
         }
         appState.filters.modalidad = target;
         appState.filters.chipSelected = target === 'alojamiento' ? 'Hospedajes' : 'Todas';
-        appState.filters.fromAssistant = false;
+        clearAssistantConstraints();
         syncSearchModeUI();
         await renderClientCatalog();
         const catEl = document.getElementById('catalogo-experiencias');
@@ -9737,7 +9772,7 @@
       btn.addEventListener('click', () => {
         appState.filters.modalidad = btn.getAttribute('data-search-mode');
         appState.filters.catalogPage = 1;
-        appState.filters.fromAssistant = false;
+        clearAssistantConstraints();
         renderClientCatalog();
       });
     });
@@ -9756,7 +9791,7 @@
         appState.filters.fechaFin = document.getElementById('filter-fecha-fin').value;
         appState.filters.personas = Number(document.getElementById('filter-personas-aloj').value) || 0;
       }
-      appState.filters.fromAssistant = false;
+      clearAssistantConstraints();
       renderClientCatalog();
       document.getElementById('catalogo-experiencias').scrollIntoView({ behavior: 'smooth' });
     });
@@ -9769,6 +9804,7 @@
         const val = String(e.target.value || '').slice(0, 100);
         appState.filters.texto = val;
         appState.filters.catalogPage = 1;
+        if (appState.filters.fromAssistant) clearAssistantConstraints();
         if (clearTextSearchBtn) clearTextSearchBtn.hidden = val.trim().length === 0;
         if (catalogSearchTimer) clearTimeout(catalogSearchTimer);
         catalogSearchTimer = setTimeout(() => {
@@ -9795,7 +9831,7 @@
       appState.filters.chipSelected = cat;
       appState.filters.categoria = 'Todas';
       appState.filters.catalogPage = 1;
-      appState.filters.fromAssistant = false;
+      clearAssistantConstraints();
       if (cat === 'Todas') {
         appState.filters.tipoEvento = 'Todos';
       } else if (cat === 'Hospedajes') {
