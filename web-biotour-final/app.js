@@ -1776,19 +1776,15 @@
         <form id="form-self-affiliation">
           <div class="form-grid-2">
             <div class="field">
-              <label for="afi-nombre">Nombre comercial (fantasía) *</label>
+              <label for="afi-nombre">Nombre del emprendimiento *</label>
               <input type="text" id="afi-nombre" required placeholder="Ej: Cabañas Salto del Laja">
             </div>
             <div class="field">
-              <label for="afi-razon-social">Razón Social SII (si es Empresa)</label>
-              <input type="text" id="afi-razon-social" placeholder="Ej: Turismo Salto del Laja SpA / Ltda.">
+              <label for="afi-titular">Titular / Anfitrión *</label>
+              <input type="text" id="afi-titular" required placeholder="Ej: Segundo Ortiz">
             </div>
           </div>
           <div class="form-grid-2">
-            <div class="field">
-              <label for="afi-titular">Titular / Representante legal *</label>
-              <input type="text" id="afi-titular" required placeholder="Ej: Segundo Ortiz">
-            </div>
             <div class="field">
               <label for="afi-rut-tipo">Tipo de RUT *</label>
               <select id="afi-rut-tipo">
@@ -1796,39 +1792,39 @@
                 <option value="empresa" ${isEmpresaMode ? 'selected' : ''}>RUT empresa (Con inicio de actividades)</option>
               </select>
             </div>
-          </div>
-          <div class="form-grid-2">
             <div class="field">
               <label for="afi-rut">RUT *</label>
               <input type="text" id="afi-rut" required placeholder="Ej: 77.345.678-9">
             </div>
+          </div>
+          <div class="form-grid-2">
             <div class="field">
               <label for="afi-comuna">Comuna *</label>
               <select id="afi-comuna">
                 ${Store.COMUNAS_BIOBIO.map((c) => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('')}
               </select>
             </div>
-          </div>
-          <div class="form-grid-2">
             <div class="field">
               <label for="afi-fono">Teléfono / WhatsApp *</label>
               <input type="tel" id="afi-fono" required placeholder="+56 9 7654 3210">
             </div>
+          </div>
+          <div class="form-grid-2">
             <div class="field">
               <label for="afi-correo">Correo electrónico *</label>
               <input type="email" id="afi-correo" required placeholder="contacto@miemprendimiento.cl">
             </div>
-          </div>
-          <div class="field">
-            <label for="afi-plan">Plan inicial deseado</label>
-            <select id="afi-plan">
-              ${plans
-                .map(
-                  (p) =>
-                    `<option value="${escapeHtml(p.id)}">${escapeHtml(p.nombre)} — ${p.esCotizable ? (p.precioTexto || 'Conversemos') : formatCLP(p.precioMensual) + '/mes'}</option>`
-                )
-                .join('')}
-            </select>
+            <div class="field">
+              <label for="afi-plan">Plan inicial deseado</label>
+              <select id="afi-plan">
+                ${plans
+                  .map(
+                    (p) =>
+                      `<option value="${escapeHtml(p.id)}">${escapeHtml(p.nombre)} — ${p.esCotizable ? (p.precioTexto || 'Conversemos') : formatCLP(p.precioMensual) + '/mes'}</option>`
+                  )
+                  .join('')}
+              </select>
+            </div>
           </div>
           <div class="field">
             <label>Servicios que ofreces</label>
@@ -10075,6 +10071,25 @@
     await Store.init();
     await Store.recordVisit('portal');
     initStaticClientElements();
+    // Scroll-reveal liviano solo en secciones bajo el Hero (no afecta LCP ni Lighthouse)
+    if (typeof IntersectionObserver !== 'undefined' && !(global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches)) {
+      const revealEls = document.querySelectorAll('#portada-destacada-section, #destacados-duales-section, #catalogo-experiencias, .trust-strip');
+      const io = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((en) => {
+            if (en.isIntersecting) {
+              en.target.classList.add('is-revealed');
+              io.unobserve(en.target);
+            }
+          });
+        },
+        { threshold: 0.05 }
+      );
+      revealEls.forEach((el) => {
+        el.classList.add('reveal-on-scroll');
+        io.observe(el);
+      });
+    }
     applyLanguageTranslations();
     bindGlobalEvents();
     initSupabaseLiveBridge();

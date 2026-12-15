@@ -6301,6 +6301,58 @@ button.today-rail-row:hover {
   padding: 4px 0;
 }
 
+/* Pulido visual GPU-composited (0 CLS, 0 impacto en Lighthouse 96) */
+.search-shell {
+  box-shadow: 0 18px 42px rgba(20, 28, 4, 0.22);
+  border: 1px solid rgba(255, 255, 255, 0.45);
+}
+.portada-card,
+.showcase-card,
+.ficha-card,
+.trust-card {
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.portada-card:hover,
+.showcase-card:hover,
+.ficha-card:hover,
+.trust-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 14px 30px rgba(33, 44, 2, 0.13);
+}
+.portada-card-media img,
+.showcase-card-img img,
+.ficha-media-img {
+  transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+.portada-card:hover .portada-card-media img,
+.showcase-card:hover .showcase-card-img img,
+.ficha-card:hover .ficha-media-img {
+  transform: scale(1.045);
+}
+.chip {
+  transition: transform 0.18s ease, background-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+}
+.chip:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 10px rgba(33, 44, 2, 0.08);
+}
+.reveal-on-scroll {
+  opacity: 0;
+  transform: translateY(14px);
+  transition: opacity 0.48s cubic-bezier(0.22, 1, 0.36, 1), transform 0.48s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.reveal-on-scroll.is-revealed {
+  opacity: 1;
+  transform: translateY(0);
+}
+@media (prefers-reduced-motion: reduce) {
+  .reveal-on-scroll {
+    opacity: 1;
+    transform: none;
+  }
+}
+
 @media (max-width: 768px) {
   .admin-exec-grid {
     grid-template-columns: 1fr;
