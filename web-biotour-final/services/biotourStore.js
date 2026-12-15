@@ -4539,6 +4539,25 @@
       return loadState().emprendedores;
     },
 
+    async setEmprendedorFormalizacion(empId, esEmpresa, razonSocial = '') {
+      const state = loadState();
+      const emp = (state.emprendedores || []).find((e) => e.id === empId);
+      if (!emp) throw new Error('Emprendedor no encontrado.');
+      emp.esEmpresa = Boolean(esEmpresa);
+      emp.rutTipo = emp.esEmpresa ? 'empresa' : 'personal';
+      if (razonSocial && razonSocial.trim()) {
+        emp.razonSocial = razonSocial.trim();
+      }
+      pushAudit(
+        state,
+        'Admin BioTour (Catalina Carrasco)',
+        emp.esEmpresa ? 'Formalización SII aprobada (Empresa)' : 'Cambiado a Modo Vitrina (WhatsApp)',
+        `${emp.nombreComercial}${emp.razonSocial ? ` (${emp.razonSocial})` : ''} ahora opera como ${emp.esEmpresa ? 'Empresa formalizada (reservas online + IVA)' : 'Vitrina informativa (solo WhatsApp)'}.`
+      );
+      saveState(state);
+      return emp;
+    },
+
     async saveEntrepreneurBank(empId, bancoUpdate) {
       const state = loadState();
       const emp = state.emprendedores.find((e) => e.id === empId);

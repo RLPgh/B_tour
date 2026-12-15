@@ -1548,15 +1548,48 @@
         const emailVal = document.getElementById('auth-email').value.trim();
         const passVal = document.getElementById('auth-pass').value;
         try {
-          // Modo Dual: si Supabase está configurado, intentamos autenticar también en Supabase Auth (no bloqueante para cuentas demo)
           if (global.BioTourSupabase && global.BioTourSupabase.isConfigured()) {
-            await global.BioTourSupabase.signIn(emailVal, passVal);
+            const sbRes = await global.BioTourSupabase.signIn(emailVal, passVal);
+            const sbSession = global.BioTourSupabase.getSession();
+            if (sbRes.ok && sbSession && sbSession.user && sbSession.user.appRole === 'admin') {
+              const adminUser = {
+                id: sbSession.user.id,
+                email: sbSession.user.email,
+                nombre: 'Administración BioTour',
+                rol: 'admin'
+              };
+              const otpRes = await global.BioTourSupabase.sendEmailOtp(adminUser.email);
+              if (otpRes.ok) {
+                appState.pendingAdmin2FA = {
+                  user: adminUser,
+                  mode: 'supabase_otp',
+                  code: null,
+                  expiresAt: Date.now() + 10 * 60 * 1000
+                };
+                appState.authModalTab = 'admin_2fa';
+                showToast(`Código 2FA real enviado a ${adminUser.email} (revisa tu bandeja de entrada).`);
+                renderAuthModal();
+                return;
+              }
+              const fallbackCode = String(Math.floor(100000 + Math.random() * 900000));
+              appState.pendingAdmin2FA = {
+                user: adminUser,
+                mode: 'local',
+                code: fallbackCode,
+                expiresAt: Date.now() + 5 * 60 * 1000
+              };
+              appState.authModalTab = 'admin_2fa';
+              showToast(`Límite de correo alcanzado — Código 2FA de respaldo: ${fallbackCode}`);
+              renderAuthModal();
+              return;
+            }
           }
           const user = await Store.loginUser(emailVal, passVal);
           if (user.rol === 'admin') {
             const otpCode = String(Math.floor(100000 + Math.random() * 900000));
             appState.pendingAdmin2FA = {
               user,
+              mode: 'local',
               code: otpCode,
               expiresAt: Date.now() + 5 * 60 * 1000
             };
@@ -1585,8 +1618,8 @@
         </div>
         <form id="form-admin-2fa">
           <div class="field">
-            <label for="auth-2fa-code">Código de verificación (6 dígitos) *</label>
-            <input type="text" id="auth-2fa-code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required placeholder="Ej: 482910" autocomplete="one-time-code" style="letter-spacing:0.25em; font-weight:700; text-align:center; font-size:1.15rem;">
+            <label for="auth-2fa-code">Código de verificación *</label>
+            <input type="text" id="auth-2fa-code" inputmode="numeric" pattern="[0-9]{6,8}" maxlength="8" required placeholder="Ej: 482910" autocomplete="one-time-code" style="letter-spacing:0.25em; font-weight:700; text-align:center; font-size:1.15rem;">
           </div>
           <button type="submit" class="btn btn-forest btn-block">Verificar e ingresar al Panel Admin</button>
           <div style="display:flex; justify-content:space-between; margin-top:10px;">
@@ -1595,8 +1628,17 @@
           </div>
         </form>
       `;
-      document.getElementById('btn-resend-2fa').addEventListener('click', () => {
+      document.getElementById('btn-resend-2fa').addEventListener('click', async () => {
+        if (pending.mode === 'supabase_otp' && global.BioTourSupabase && global.BioTourSupabase.isConfigured()) {
+          const r = await global.BioTourSupabase.sendEmailOtp(pending.user.email);
+          if (r.ok) {
+            appState.pendingAdmin2FA.expiresAt = Date.now() + 10 * 60 * 1000;
+            showToast(`Nuevo código 2FA real enviado a ${pending.user.email}.`);
+            return;
+          }
+        }
         const newCode = String(Math.floor(100000 + Math.random() * 900000));
+        appState.pendingAdmin2FA.mode = 'local';
         appState.pendingAdmin2FA.code = newCode;
         appState.pendingAdmin2FA.expiresAt = Date.now() + 5 * 60 * 1000;
         showToast(`Nuevo código 2FA enviado a ${pending.user.email}: ${newCode}`);
@@ -1608,8 +1650,14 @@
           showToast('El código expiró. Solicita uno nuevo.', true);
           return;
         }
-        if (entered !== appState.pendingAdmin2FA.code) {
-          showToast('Código 2FA incorrecto. Revisa el correo de Catalina.', true);
+        if (appState.pendingAdmin2FA.mode === 'supabase_otp' && global.BioTourSupabase && global.BioTourSupabase.isConfigured()) {
+          const vRes = await global.BioTourSupabase.verifyEmailOtp(appState.pendingAdmin2FA.user.email, entered);
+          if (!vRes.ok) {
+            showToast(vRes.error || 'Código 2FA inválido o expirado. Revisa tu correo.', true);
+            return;
+          }
+        } else if (entered !== appState.pendingAdmin2FA.code) {
+          showToast('Código 2FA incorrecto. Revisa tu correo.', true);
           return;
         }
         const adminUser = appState.pendingAdmin2FA.user;
@@ -1728,15 +1776,19 @@
         <form id="form-self-affiliation">
           <div class="form-grid-2">
             <div class="field">
-              <label for="afi-nombre">Nombre del emprendimiento *</label>
+              <label for="afi-nombre">Nombre comercial (fantasía) *</label>
               <input type="text" id="afi-nombre" required placeholder="Ej: Cabañas Salto del Laja">
             </div>
             <div class="field">
-              <label for="afi-titular">Titular / Anfitrión *</label>
-              <input type="text" id="afi-titular" required placeholder="Ej: Segundo Ortiz">
+              <label for="afi-razon-social">Razón Social SII (si es Empresa)</label>
+              <input type="text" id="afi-razon-social" placeholder="Ej: Turismo Salto del Laja SpA / Ltda.">
             </div>
           </div>
           <div class="form-grid-2">
+            <div class="field">
+              <label for="afi-titular">Titular / Representante legal *</label>
+              <input type="text" id="afi-titular" required placeholder="Ej: Segundo Ortiz">
+            </div>
             <div class="field">
               <label for="afi-rut-tipo">Tipo de RUT *</label>
               <select id="afi-rut-tipo">
@@ -1744,39 +1796,39 @@
                 <option value="empresa" ${isEmpresaMode ? 'selected' : ''}>RUT empresa (Con inicio de actividades)</option>
               </select>
             </div>
-            <div class="field">
-              <label for="afi-rut">RUT *</label>
-              <input type="text" id="afi-rut" required placeholder="Ej: 12.345.678-9">
-            </div>
           </div>
           <div class="form-grid-2">
+            <div class="field">
+              <label for="afi-rut">RUT *</label>
+              <input type="text" id="afi-rut" required placeholder="Ej: 77.345.678-9">
+            </div>
             <div class="field">
               <label for="afi-comuna">Comuna *</label>
               <select id="afi-comuna">
                 ${Store.COMUNAS_BIOBIO.map((c) => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('')}
               </select>
             </div>
+          </div>
+          <div class="form-grid-2">
             <div class="field">
               <label for="afi-fono">Teléfono / WhatsApp *</label>
               <input type="tel" id="afi-fono" required placeholder="+56 9 7654 3210">
             </div>
-          </div>
-          <div class="form-grid-2">
             <div class="field">
               <label for="afi-correo">Correo electrónico *</label>
               <input type="email" id="afi-correo" required placeholder="contacto@miemprendimiento.cl">
             </div>
-            <div class="field">
-              <label for="afi-plan">Plan inicial deseado</label>
-              <select id="afi-plan">
-                ${plans
-                  .map(
-                    (p) =>
-                      `<option value="${escapeHtml(p.id)}">${escapeHtml(p.nombre)} — ${p.esCotizable ? (p.precioTexto || 'Conversemos') : formatCLP(p.precioMensual) + '/mes'}</option>`
-                  )
-                  .join('')}
-              </select>
-            </div>
+          </div>
+          <div class="field">
+            <label for="afi-plan">Plan inicial deseado</label>
+            <select id="afi-plan">
+              ${plans
+                .map(
+                  (p) =>
+                    `<option value="${escapeHtml(p.id)}">${escapeHtml(p.nombre)} — ${p.esCotizable ? (p.precioTexto || 'Conversemos') : formatCLP(p.precioMensual) + '/mes'}</option>`
+                )
+                .join('')}
+            </select>
           </div>
           <div class="field">
             <label>Servicios que ofreces</label>
@@ -7606,6 +7658,7 @@
               <button type="button" class="btn btn-outline btn-xs" data-adm-pyme-360="${escapeHtml(row.emp.id)}">Ver detalle</button>
               ${f ? `<button type="button" class="btn btn-outline btn-xs" data-dir-toggle-pub="${escapeHtml(f.id)}">${isPub ? 'Pausar' : 'Publicar'}</button>` : ''}
               ${f ? `<button type="button" class="btn btn-outline btn-xs" data-dir-toggle-dest="${escapeHtml(f.id)}">${isDest ? 'Quitar destacado' : 'Destacar'}</button>` : ''}
+              <button type="button" class="btn ${row.isFormal ? 'btn-outline' : 'btn-forest'} btn-xs" data-dir-toggle-formal="${escapeHtml(row.emp.id)}" data-dir-is-emp="${row.isFormal ? '1' : '0'}">${row.isFormal ? 'Pasar a Vitrina' : '✓ Formalizar (SII)'}</button>
               <button type="button" class="btn btn-forest btn-xs" data-impact-report="${escapeHtml(row.emp.id)}">Mensaje resumen</button>
             </div>
           </td>
@@ -7770,6 +7823,22 @@
           await Store.toggleFichaFlag(fid, 'destacado');
           renderAdminPanel();
         });
+        renderAdminPanel();
+      });
+    });
+
+    container.querySelectorAll('[data-dir-toggle-formal]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const eid = btn.getAttribute('data-dir-toggle-formal');
+        const currentlyFormal = btn.getAttribute('data-dir-is-emp') === '1';
+        const targetE = emps.find((x) => x.id === eid);
+        const msg = currentlyFormal
+          ? `¿Pasar a "${(targetE && targetE.nombreComercial) || eid}" a Modo Vitrina (solo WhatsApp, sin reservas online)?`
+          : `¿Confirmas que "${(targetE && targetE.nombreComercial) || eid}" acreditó Inicio de Actividades en el SII? Se habilitarán reservas online y pagos con IVA.`;
+        const ok = await showConfirmDialog(msg, { okLabel: currentlyFormal ? 'Pasar a Vitrina' : 'Sí, formalizar Empresa', danger: currentlyFormal });
+        if (!ok) return;
+        await Store.setEmprendedorFormalizacion(eid, !currentlyFormal);
+        showToast(currentlyFormal ? 'Emprendimiento pasado a Modo Vitrina (WhatsApp).' : '¡Formalización SII aprobada! Reservas online habilitadas.');
         renderAdminPanel();
       });
     });

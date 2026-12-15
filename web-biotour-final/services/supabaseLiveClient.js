@@ -51,7 +51,8 @@
       expiresAt: data.expires_at ? Number(data.expires_at) : null,
       user: {
         id: String(data.user.id),
-        email: String(data.user.email || '')
+        email: String(data.user.email || ''),
+        appRole: String((data.user.app_metadata && data.user.app_metadata.app_role) || '')
       }
     };
     try {
@@ -184,6 +185,30 @@
     return { ok: true };
   }
 
+  async function sendEmailOtp(email) {
+    return requestJson('/auth/v1/otp', {
+      method: 'POST',
+      useAuth: false,
+      body: { email: String(email || '').trim(), create_user: false }
+    });
+  }
+
+  async function verifyEmailOtp(email, token) {
+    const res = await requestJson('/auth/v1/verify', {
+      method: 'POST',
+      useAuth: false,
+      body: {
+        email: String(email || '').trim(),
+        token: String(token || '').trim(),
+        type: 'email'
+      }
+    });
+    if (res.ok && res.data && res.data.access_token) {
+      saveSession(res.data);
+    }
+    return res;
+  }
+
   async function listMyPagos() {
     return requestJson(
       '/rest/v1/pagos?select=id_pago,reserva_codigo,metodo,monto_neto_clp,iva_clp,comision_pasarela_clp,monto_total_clp,estado_validacion,creado_en&order=creado_en.desc&limit=10',
@@ -272,6 +297,8 @@
     signUp: signUp,
     signIn: signIn,
     signOut: signOut,
+    sendEmailOtp: sendEmailOtp,
+    verifyEmailOtp: verifyEmailOtp,
     listMyPagos: listMyPagos,
     createTestPago: createTestPago,
     syncReservaPago: syncReservaPago,
