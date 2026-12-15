@@ -8166,7 +8166,7 @@
             <div class="field"><label for="mp-precio">Precio mensual referencial (CLP)</label><input type="number" id="mp-precio" value="${p.precioMensual}" min="0"></div>
             <div class="field">
               <label>Herramientas que habilita esta suscripción:</label>
-              <div style="display:grid; gap:8px; margin-top:6px;">
+              <div class="check-list-grid">
                 <label><input type="checkbox" id="mp-gcal" ${p.permiteGoogleCalendar !== false ? 'checked' : ''}> Sincronización con Google Calendar</label>
                 <label><input type="checkbox" id="mp-ical" ${p.permiteIcal ? 'checked' : ''}> Exportación iCal (.ics para Booking / Airbnb)</label>
                 <label><input type="checkbox" id="mp-ctr" ${p.permiteAnaliticaCtr ? 'checked' : ''}> Estadísticas de visitas y rendimiento</label>
@@ -8315,23 +8315,128 @@
 
   /* --- S3 + S4: ADMIN TAB PERMANENCIA POR CALIDAD (< 3,0 con >= 5), MODERACIÓN OBLIGATORIA Y LISTA NEGRA --- */
   async function renderAdminResenasTab(container) {
-    const [reviews, alerts, allPerm, blacklist, fichas] = await Promise.all([
+    const [reviews, alerts, allPerm, blacklist, fichas, emps] = await Promise.all([
       Store.getReviews(),
       Store.getPermanenceAlerts(),
       Store.getAllPermanenceStatuses(),
       Store.getBlacklist(),
-      Store.getFichas({ includePaused: true })
+      Store.getFichas({ includePaused: true }),
+      Store.getEmprendedores()
     ]);
+    const fState = appState.adminFilters;
     const getFichaTitle = (fid) => { const f = fichas.find((x) => x.id === fid); return f ? f.titulo : fid; };
+    const getEmpById = (eid) => emps.find((e) => e.id === eid) || null;
     const pendingReviews = reviews.filter((r) => r.estadoModeracion === 'pendiente' || (!r.revisadaAdmin && r.visiblePublica === false));
+
+    // Filtros y paginación: Permanencia por Calidad
+    const permQuery = (fState.permSearch || '').trim().toLowerCase();
+    const permEstado = fState.permEstado || 'todos';
+    const filteredPerm = allPerm.filter((pm) => {
+      if (permQuery && !(pm.fichaTitulo || '').toLowerCase().includes(permQuery)) return false;
+      if (permEstado === 'suspendidos') return Boolean(pm.suspendido);
+      if (permEstado === 'alerta') return Boolean(pm.enAlerta || pm.suspendido || (pm.totalVerificadas > 0 && Number(pm.promedioReal) < 3.5));
+      if (permEstado === 'cumplen') return !pm.suspendido && !pm.enAlerta;
+      return true;
+    });
+    const permPg = paginateSlice(filteredPerm, 'permPage', 'permSize');
+
+    // Filtros, agrupación y paginación: Moderación de Evaluaciones
+    const revQuery = (fState.revSearch || '').trim().toLowerCase();
+    const revEstado = fState.revEstado || 'todas';
+    const revGroupBy = fState.revGroupBy || 'none';
+    const getRevStatusKey = (r) => {
+      if (r.estadoModeracion === 'pendiente' || (!r.revisadaAdmin && !r.visiblePublica)) return 'pendiente';
+      if (r.estadoModeracion === 'rechazada') return 'rechazada';
+      return r.visiblePublica ? 'publicada' : 'oculta';
+    };
+    const getRevStatusLabel = (key) => ({ pendiente: 'Pendiente de revisión', publicada: 'Publicada', rechazada: 'Rechazada', oculta: 'Oculta' }[key] || key);
+    const filteredReviews = reviews.filter((r) => {
+      const stKey = getRevStatusKey(r);
+      if (revEstado !== 'todas' && stKey !== revEstado) return false;
+      if (revQuery) {
+        const hay = `${getFichaTitle(r.fichaId)} ${r.clienteNombre || ''} ${r.reservaCodigo || ''} ${r.comentario || ''}`.toLowerCase();
+        if (!hay.includes(revQuery)) return false;
+      }
+      return true;
+    });
+    const sortedReviews = [...filteredReviews].sort((a, b) => {
+      if (revGroupBy === 'ficha') return getFichaTitle(a.fichaId).localeCompare(getFichaTitle(b.fichaId), 'es');
+      if (revGroupBy === 'estado') return getRevStatusKey(a).localeCompare(getRevStatusKey(b), 'es');
+      return 0;
+    });
+    const revPg = paginateSlice(sortedReviews, 'revPage', 'revSize');
+
+    const renderReviewRow = (r) => {
+      const stKey = getRevStatusKey(r);
+      const isPending = stKey === 'pendiente';
+      const isRejected = stKey === 'rechazada';
+      const badgeCls = isPending ? 'badge-warn' : isRejected ? 'badge-danger' : stKey === 'publicada' ? 'badge-ok' : 'badge-comuna';
+      return `
+        <tr style="${isPending ? 'background:#fffdf5;' : Number(r.calificacion) <= 2 ? 'background:#fff8f8;' : ''}">
+          <td><strong>${escapeHtml(getFichaTitle(r.fichaId))}</strong></td>
+          <td>
+            <strong>${escapeHtml(r.clienteNombre)}</strong>
+            <div class="field-hint" style="font-size:0.78rem;">${escapeHtml(r.reservaCodigo || '')}</div>
+          </td>
+          <td style="white-space:nowrap;">
+            <span class="star-rating">${'★'.repeat(r.calificacion)}<span class="star-empty">${'☆'.repeat(5 - r.calificacion)}</span></span>
+            <span class="field-hint">(${r.calificacion}/5)</span>
+          </td>
+          <td style="max-width:300px;">
+            ${r.comentario ? `<div style="font-size:0.86rem;">${escapeHtml(r.comentario)}</div>` : '<span class="field-hint">Sin comentario</span>'}
+            ${r.respuestaEmprendedor && r.respuestaEmprendedor.texto ? `<div class="field-hint" style="font-size:0.78rem; margin-top:3px;"><strong>Resp. PYME:</strong> ${escapeHtml(r.respuestaEmprendedor.texto)}</div>` : ''}
+          </td>
+          <td><span class="badge ${badgeCls}">${escapeHtml(getRevStatusLabel(stKey))}</span></td>
+          <td style="white-space:nowrap;">
+            <div style="display:flex; gap:4px; flex-wrap:wrap;">
+              ${
+                isPending
+                  ? `<button type="button" class="btn btn-forest btn-xs" data-rev-approve="${escapeHtml(r.id)}">✓ Aprobar</button>
+                     <button type="button" class="btn btn-outline btn-xs" data-rev-reject="${escapeHtml(r.id)}">Rechazar</button>`
+                  : `<button type="button" class="btn btn-outline btn-xs" data-rev-toggle-vis="${escapeHtml(r.id)}">${r.visiblePublica ? 'Ocultar' : 'Publicar'}</button>`
+              }
+              <button type="button" class="btn btn-danger btn-xs" data-rev-blacklist="${escapeHtml(r.id)}">Lista Negra</button>
+            </div>
+          </td>
+        </tr>
+      `;
+    };
+
+    let revTbodyHtml = '';
+    if (revPg.items.length === 0) {
+      revTbodyHtml = '<tr><td colspan="6" style="text-align:center; padding:18px;" class="field-hint">No hay evaluaciones que coincidan con este filtro.</td></tr>';
+    } else if (revGroupBy === 'none') {
+      revTbodyHtml = revPg.items.map(renderReviewRow).join('');
+    } else {
+      let lastGroup = null;
+      revTbodyHtml = revPg.items
+        .map((r) => {
+          const gLabel = revGroupBy === 'ficha' ? getFichaTitle(r.fichaId) : getRevStatusLabel(getRevStatusKey(r));
+          const hdr = gLabel !== lastGroup ? `<tr class="sheet-group-row"><td colspan="6"><strong>${escapeHtml(gLabel)}</strong></td></tr>` : '';
+          lastGroup = gLabel;
+          return hdr + renderReviewRow(r);
+        })
+        .join('');
+    }
 
     container.innerHTML = `
       <!-- S3: Monitor de Permanencia por Calidad (< 3,0 con >= 5 evaluaciones verificadas) -->
-      <div class="panel-card" data-tour="admin-resenas">
-        <h3>Estándares de Permanencia por Calidad (&lt; 3,0 ★ con &ge; 5 evaluaciones) y Reincorporación</h3>
-        <p class="field-hint" style="margin-top:0;">
-          Regla oficial BioTour: promedio real (sin redondear) inferior a <strong>3,0 ★</strong> con mínimo <strong>5 evaluaciones verificadas</strong> activa notificación y suspensión inmediata de la publicación (manteniendo reservas confirmadas). Reincorporación tras mínimo <strong>30 días corridos</strong>, resolución en <strong>10 días hábiles</strong> y seguimiento de <strong>90 días corridos</strong>.
-        </p>
+      <section class="panel-section-flat" data-tour="admin-resenas">
+        <div class="sheet-toolbar">
+          <div>
+            <h3 style="margin:0;">Estándares de Permanencia por Calidad (${filteredPerm.length}) ${infoTip('Regla oficial: promedio real < 3,0 ★ con ≥ 5 evaluaciones verificadas activa suspensión. También puedes suspender o reactivar manualmente con notificación por correo.')}</h3>
+            <p class="field-hint" style="margin:2px 0 0;">Suspensión mantiene reservas confirmadas · Reincorporación tras 30 días y seguimiento 90 días.</p>
+          </div>
+          <div class="sheet-toolbar-controls">
+            <input type="search" id="perm-search" class="sheet-search" value="${escapeHtml(fState.permSearch || '')}" placeholder="Buscar emprendimiento...">
+            <select id="perm-estado" class="sheet-select" aria-label="Filtrar estado permanencia">
+              <option value="todos" ${permEstado === 'todos' ? 'selected' : ''}>Todos los estados</option>
+              <option value="alerta" ${permEstado === 'alerta' ? 'selected' : ''}>En alerta / riesgo</option>
+              <option value="suspendidos" ${permEstado === 'suspendidos' ? 'selected' : ''}>Suspendidos</option>
+              <option value="cumplen" ${permEstado === 'cumplen' ? 'selected' : ''}>Cumplen estándar</option>
+            </select>
+          </div>
+        </div>
 
         ${
           alerts.length > 0
@@ -8349,8 +8454,8 @@
                       <div style="display:flex; gap:8px; flex-wrap:wrap;">
                         ${
                           !al.suspendido
-                            ? `<button type="button" class="btn btn-danger btn-sm" data-perm-suspend="${escapeHtml(al.emprendedorId)}">Suspender publicación por calidad</button>`
-                            : `<button type="button" class="btn btn-forest btn-sm" data-perm-reinstate-ok="${escapeHtml(al.emprendedorId)}">Aprobar reincorporación (90d)</button>
+                            ? `<button type="button" class="btn btn-danger btn-sm" data-perm-suspend="${escapeHtml(al.emprendedorId)}">Suspender y notificar correo</button>`
+                            : `<button type="button" class="btn btn-forest btn-sm" data-perm-reinstate-ok="${escapeHtml(al.emprendedorId)}">Reactivar (90d)</button>
                                <button type="button" class="btn btn-outline btn-sm" data-perm-reinstate-no="${escapeHtml(al.emprendedorId)}">Rechazar reincorporación</button>`
                         }
                       </div>
@@ -8364,93 +8469,99 @@
                 `
                 )
                 .join('')
-            : '<div class="notice">Todos los prestadores cumplen con el estándar de permanencia BioTour.</div>'
+            : '<div class="notice" style="margin-bottom:12px;">Todos los prestadores cumplen con el estándar automático (&ge; 3,0 ★).</div>'
         }
 
-        <div class="table-wrap" style="margin-bottom:14px;">
-          <table>
-            <thead><tr><th>Emprendimiento</th><th>Promedio real</th><th>Evaluaciones verificadas</th><th>Estado de permanencia</th></tr></thead>
+        <div class="table-wrap">
+          <table class="sheet-table">
+            <thead>
+              <tr>
+                <th>Emprendimiento</th>
+                <th>Promedio real</th>
+                <th>Evaluaciones</th>
+                <th>Estado de permanencia</th>
+                <th>Acción ${infoTip('Suspende o reactiva la publicación del negocio y genera el correo automático con el motivo y pasos de apelación (30 días).')}</th>
+              </tr>
+            </thead>
             <tbody>
-              ${allPerm
-                .map(
-                  (pm) => `
-                  <tr>
-                    <td><strong>${escapeHtml(pm.fichaTitulo)}</strong></td>
-                    <td>${pm.totalVerificadas === 0 ? 'Sin evaluaciones todavía' : `<strong>${escapeHtml(pm.promedioRealTexto)} ★</strong>`}</td>
-                    <td>${pm.totalVerificadas}</td>
-                    <td><span class="badge ${pm.badgeClass}">${escapeHtml(pm.estadoLabel)}</span></td>
-                  </tr>
-                `
-                )
-                .join('')}
+              ${
+                permPg.items.length === 0
+                  ? '<tr><td colspan="5" style="text-align:center; padding:16px;" class="field-hint">Sin emprendimientos para este filtro.</td></tr>'
+                  : permPg.items
+                      .map(
+                        (pm) => `
+                        <tr>
+                          <td><strong>${escapeHtml(pm.fichaTitulo)}</strong></td>
+                          <td>${pm.totalVerificadas === 0 ? '<span class="field-hint">Sin evaluaciones</span>' : `<strong>${escapeHtml(pm.promedioRealTexto)} ★</strong>`}</td>
+                          <td>${pm.totalVerificadas}</td>
+                          <td><span class="badge ${pm.badgeClass}">${escapeHtml(pm.estadoLabel)}</span></td>
+                          <td style="white-space:nowrap;">
+                            ${
+                              pm.suspendido
+                                ? `<button type="button" class="btn btn-forest btn-xs" data-perm-reinstate-ok="${escapeHtml(pm.emprendedorId)}">Habilitar / Reactivar (90d)</button>`
+                                : `<button type="button" class="btn btn-danger btn-xs" data-perm-suspend="${escapeHtml(pm.emprendedorId)}">Suspender</button>`
+                            }
+                          </td>
+                        </tr>
+                      `
+                      )
+                      .join('')
+              }
             </tbody>
           </table>
         </div>
-      </div>
+        ${renderPaginationBar(permPg, 'perm')}
+      </section>
 
       <!-- S4: Filtro Obligatorio de Moderación de Reseñas por BioTour -->
-      <div class="panel-card">
-        <div class="item-card-head" style="margin-bottom:8px;">
-          <h3 style="margin:0;">Filtro de Moderación de Evaluaciones (${reviews.length} total · ${pendingReviews.length} pendiente(s))</h3>
-          ${pendingReviews.length > 0 ? `<span class="badge badge-warn">${pendingReviews.length} por aprobar antes de publicar</span>` : '<span class="badge badge-ok">Al día</span>'}
+      <section class="panel-section-flat" style="margin-top:22px;">
+        <div class="sheet-toolbar">
+          <div>
+            <h3 style="margin:0;">Filtro de Moderación de Evaluaciones (${filteredReviews.length} · ${pendingReviews.length} pendiente(s)) ${infoTip('Todas las evaluaciones ingresan en estado Pendiente antes de publicarse. Las críticas honestas deben aprobarse; solo se rechazan insultos o spam.')}</h3>
+          </div>
+          <div class="sheet-toolbar-controls">
+            <input type="search" id="rev-search" class="sheet-search" value="${escapeHtml(fState.revSearch || '')}" placeholder="Buscar negocio, viajero o comentario...">
+            <select id="rev-estado" class="sheet-select" aria-label="Filtrar estado de evaluación">
+              <option value="todas" ${revEstado === 'todas' ? 'selected' : ''}>Todas</option>
+              <option value="pendiente" ${revEstado === 'pendiente' ? 'selected' : ''}>Pendientes</option>
+              <option value="publicada" ${revEstado === 'publicada' ? 'selected' : ''}>Publicadas</option>
+              <option value="rechazada" ${revEstado === 'rechazada' ? 'selected' : ''}>Rechazadas</option>
+              <option value="oculta" ${revEstado === 'oculta' ? 'selected' : ''}>Ocultas</option>
+            </select>
+            <select id="rev-group" class="sheet-select" aria-label="Agrupar evaluaciones">
+              <option value="none" ${revGroupBy === 'none' ? 'selected' : ''}>Sin agrupar</option>
+              <option value="ficha" ${revGroupBy === 'ficha' ? 'selected' : ''}>Agrupar por emprendimiento</option>
+              <option value="estado" ${revGroupBy === 'estado' ? 'selected' : ''}>Agrupar por estado</option>
+            </select>
+          </div>
         </div>
-        <p class="field-hint" style="margin-top:0;">
-          <strong>Moderación obligatoria:</strong> Todas las evaluaciones de viajeros ingresan en estado <em>Pendiente</em> y no son visibles públicamente hasta ser aprobadas por BioTour. Las críticas negativas honestas deben respetarse y aprobarse.
-        </p>
 
-        <div class="item-list">
-          ${reviews
-            .map((r) => {
-              const isPending = r.estadoModeracion === 'pendiente' || (!r.revisadaAdmin && !r.visiblePublica);
-              const isRejected = r.estadoModeracion === 'rechazada';
-              return `
-              <div class="item-card" style="${isPending ? 'border-color:var(--acento); background:#fffdf5;' : Number(r.calificacion) <= 2 ? 'border-color:var(--peligro); background:#fff8f8;' : ''}">
-                <div class="item-card-head">
-                  <div>
-                    <strong>${escapeHtml(getFichaTitle(r.fichaId))}</strong> ·
-                    <span>${escapeHtml(r.clienteNombre)} (${escapeHtml(r.reservaCodigo)})</span>
-                    <div class="star-rating">${'★'.repeat(r.calificacion)}<span class="star-empty">${'☆'.repeat(5 - r.calificacion)}</span> (${r.calificacion}/5)</div>
-                    ${r.comentario ? `<p style="margin:4px 0 0; font-size:0.92rem;">${escapeHtml(r.comentario)}</p>` : '<p class="field-hint" style="margin:4px 0 0;">Sin comentario escrito.</p>'}
-                    ${
-                      r.respuestaEmprendedor && r.respuestaEmprendedor.texto
-                        ? `<div class="field-hint" style="margin-top:4px;"><strong>Respuesta del prestador:</strong> ${escapeHtml(r.respuestaEmprendedor.texto)}</div>`
-                        : ''
-                    }
-                  </div>
-                  <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                    <span class="badge ${isPending ? 'badge-warn' : isRejected ? 'badge-danger' : r.visiblePublica ? 'badge-ok' : 'badge-comuna'}">
-                      ${isPending ? 'Pendiente de revisión' : isRejected ? 'Rechazada' : r.visiblePublica ? 'Publicada' : 'Oculta'}
-                    </span>
-                  </div>
-                </div>
-                <div class="item-actions">
-                  ${
-                    isPending
-                      ? `<button type="button" class="btn btn-forest btn-xs" data-rev-approve="${escapeHtml(r.id)}">✓ Aprobar y publicar</button>
-                         <button type="button" class="btn btn-outline btn-xs" data-rev-reject="${escapeHtml(r.id)}">Rechazar</button>`
-                      : `<button type="button" class="btn btn-outline btn-xs" data-rev-toggle-vis="${escapeHtml(r.id)}">
-                          ${r.visiblePublica ? 'Ocultar en ficha' : 'Publicar en ficha'}
-                        </button>`
-                  }
-                  <button type="button" class="btn btn-danger btn-xs" data-rev-blacklist="${escapeHtml(r.id)}">
-                    Eliminar y agregar a Lista Negra
-                  </button>
-                </div>
-              </div>
-            `;
-            })
-            .join('')}
+        <div class="table-wrap">
+          <table class="sheet-table">
+            <thead>
+              <tr>
+                <th>Emprendimiento</th>
+                <th>Viajero / Reserva</th>
+                <th>Nota</th>
+                <th>Comentario</th>
+                <th>Estado</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody>${revTbodyHtml}</tbody>
+          </table>
         </div>
-      </div>
+        ${renderPaginationBar(revPg, 'rev')}
+      </section>
 
-      <div class="panel-card">
+      <section class="panel-section-flat" style="margin-top:22px;">
         <h3>Lista Negra de Usuarios (Bloqueo reversible)</h3>
         <p class="field-hint" style="margin-top:0;">Las cuentas en Lista Negra quedan bloqueadas para calificar o reservar. Puedes revertir cualquier bloqueo con <strong>Deshacer</strong>.</p>
         ${
           blacklist.length === 0
             ? '<div class="notice">No hay usuarios en Lista Negra.</div>'
             : `<div class="table-wrap">
-                <table>
+                <table class="sheet-table">
                   <thead><tr><th>Usuario</th><th>Código de bloqueo</th><th>Motivo</th><th>Fecha</th><th>Acción</th></tr></thead>
                   <tbody>
                     ${blacklist
@@ -8461,7 +8572,7 @@
                           <td><code>${escapeHtml(String(b.emailHash || '').slice(0, 18))}...</code></td>
                           <td>${escapeHtml(b.motivo)}</td>
                           <td>${formatDateLabel(b.fechaBloqueo)}</td>
-                          <td><button type="button" class="btn btn-outline btn-sm" data-undo-bl="${escapeHtml(b.id)}">Deshacer</button></td>
+                          <td><button type="button" class="btn btn-outline btn-xs" data-undo-bl="${escapeHtml(b.id)}">Deshacer</button></td>
                         </tr>
                       `
                       )
@@ -8470,25 +8581,92 @@
                 </table>
               </div>`
         }
-      </div>
+      </section>
     `;
 
-    container.querySelectorAll('[data-perm-suspend]').forEach((btn) => btn.addEventListener('click', async () => {
-      await Store.suspendEntrepreneurForQuality(btn.getAttribute('data-perm-suspend'));
-      showToast('Publicación suspendida por estándar de calidad (< 3,0 ★). Reservas confirmadas siguen vigentes.');
-      await refreshNotificationBadge();
-      renderAdminPanel();
+    // Bind filtros y paginación de Permanencia y Evaluaciones
+    const permSearchEl = document.getElementById('perm-search');
+    if (permSearchEl) permSearchEl.addEventListener('input', (e) => { fState.permSearch = e.target.value; fState.permPage = 1; renderAdminPanel(); });
+    const permEstadoEl = document.getElementById('perm-estado');
+    if (permEstadoEl) permEstadoEl.addEventListener('change', (e) => { fState.permEstado = e.target.value; fState.permPage = 1; renderAdminPanel(); });
+    bindPaginationEvents('perm', 'permPage', 'permSize');
+
+    const revSearchEl = document.getElementById('rev-search');
+    if (revSearchEl) revSearchEl.addEventListener('input', (e) => { fState.revSearch = e.target.value; fState.revPage = 1; renderAdminPanel(); });
+    const revEstadoEl = document.getElementById('rev-estado');
+    if (revEstadoEl) revEstadoEl.addEventListener('change', (e) => { fState.revEstado = e.target.value; fState.revPage = 1; renderAdminPanel(); });
+    const revGroupEl = document.getElementById('rev-group');
+    if (revGroupEl) revGroupEl.addEventListener('change', (e) => { fState.revGroupBy = e.target.value; fState.revPage = 1; renderAdminPanel(); });
+    bindPaginationEvents('rev', 'revPage', 'revSize');
+
+    // Suspender con motivo + vista previa de correo automático al emprendedor
+    container.querySelectorAll('[data-perm-suspend]').forEach((btn) => btn.addEventListener('click', () => {
+      const empId = btn.getAttribute('data-perm-suspend');
+      const emp = getEmpById(empId);
+      const pm = allPerm.find((x) => x.emprendedorId === empId);
+      const empEmail = (emp && (emp.correo || emp.email)) || 'contacto@emprendimiento.cl';
+      const defaultReason = pm && pm.enAlerta
+        ? `Promedio real inferior a 3,0 ★ (${pm.promedioRealTexto} ★ con ${pm.totalVerificadas} evaluaciones verificadas).`
+        : 'Incumplimiento de estándares de calidad y servicio BioTour.';
+
+      document.getElementById('email-title').textContent = `Suspender publicación — ${(emp && emp.nombreComercial) || (pm && pm.fichaTitulo) || empId}`;
+      document.getElementById('email-body').innerHTML = `
+        <form id="form-confirm-suspend-quality">
+          <div class="notice notice-warn" style="margin-bottom:12px;">
+            Al confirmar, la ficha dejará de aparecer en el catálogo público (las reservas ya confirmadas siguen vigentes) y se enviará automáticamente este correo al prestador.
+          </div>
+          <div class="field">
+            <label for="susp-reason">Motivo de suspensión (incluido en el correo) *</label>
+            <textarea id="susp-reason" rows="2" required>${escapeHtml(defaultReason)}</textarea>
+          </div>
+          <div class="panel-card" style="background:#f8faf3; margin-bottom:14px; font-size:0.86rem;">
+            <div><strong>Para:</strong> ${escapeHtml(empEmail)}</div>
+            <div><strong>Asunto:</strong> [BioTour] Aviso de suspensión temporal de publicación</div>
+            <hr style="border:0; border-top:1px solid #d8e2c4; margin:8px 0;">
+            <p style="margin:0 0 6px;">Estimado/a <strong>${escapeHtml((emp && emp.titular) || 'Prestador')}</strong>,</p>
+            <p style="margin:0 0 6px;">Informamos que la publicación de <strong>${escapeHtml((emp && emp.nombreComercial) || (pm && pm.fichaTitulo) || '')}</strong> ha sido suspendida temporalmente por el siguiente motivo: <em id="susp-email-reason-preview">${escapeHtml(defaultReason)}</em></p>
+            <p style="margin:0 0 6px;">Tus reservas ya confirmadas se mantienen vigentes. Pasados <strong>30 días corridos</strong> podrás solicitar tu reincorporación acreditando mejoras desde tu Panel Emprendedor o escribiendo a <strong>contacto@biotourbiobio.cl</strong>.</p>
+          </div>
+          <div style="display:flex; gap:8px; justify-content:flex-end;">
+            <button type="button" class="btn btn-outline btn-sm" data-close-modal="modal-email">Cancelar</button>
+            <button type="submit" class="btn btn-danger btn-sm">Confirmar suspensión y enviar correo</button>
+          </div>
+        </form>
+      `;
+      const reasonInput = document.getElementById('susp-reason');
+      const reasonPrev = document.getElementById('susp-email-reason-preview');
+      if (reasonInput && reasonPrev) {
+        reasonInput.addEventListener('input', () => { reasonPrev.textContent = reasonInput.value; });
+      }
+      document.getElementById('form-confirm-suspend-quality').addEventListener('submit', async (ev) => {
+        ev.preventDefault();
+        const motivo = reasonInput ? reasonInput.value.trim() : defaultReason;
+        await Store.suspendEntrepreneurForQuality(empId, motivo);
+        closeModal('modal-email');
+        showToast(`Publicación suspendida y correo enviado a ${empEmail}.`);
+        await refreshNotificationBadge();
+        renderAdminPanel();
+      });
+      openModal('modal-email');
     }));
 
     container.querySelectorAll('[data-perm-reinstate-ok]').forEach((btn) => btn.addEventListener('click', async () => {
-      await Store.resolveReinstatement(btn.getAttribute('data-perm-reinstate-ok'), true, 'Mejoras acreditadas. Reactivado bajo seguimiento de 90 días corridos.');
-      showToast('Reincorporación aprobada con seguimiento de 90 días.');
+      const empId = btn.getAttribute('data-perm-reinstate-ok');
+      const emp = getEmpById(empId);
+      const empEmail = (emp && (emp.correo || emp.email)) || 'contacto@emprendimiento.cl';
+      const ok = await showConfirmDialog(`¿Habilitar y reactivar a "${(emp && emp.nombreComercial) || empId}" con seguimiento de 90 días y notificar a ${empEmail}?`, { okLabel: 'Sí, reactivar' });
+      if (!ok) return;
+      await Store.resolveReinstatement(empId, true, 'Mejoras acreditadas. Reactivado bajo seguimiento de 90 días corridos.');
+      showToast(`Emprendimiento reactivado (seguimiento 90d) y aviso enviado a ${empEmail}.`);
       await refreshNotificationBadge();
       renderAdminPanel();
     }));
 
     container.querySelectorAll('[data-perm-reinstate-no]').forEach((btn) => btn.addEventListener('click', async () => {
-      await Store.resolveReinstatement(btn.getAttribute('data-perm-reinstate-no'), false, 'Se requieren evidencias adicionales de mejora antes de reactivar.');
+      const empId = btn.getAttribute('data-perm-reinstate-no');
+      const ok = await showConfirmDialog('¿Rechazar la solicitud de reincorporación y mantener la suspensión?', { okLabel: 'Sí, rechazar', danger: true });
+      if (!ok) return;
+      await Store.resolveReinstatement(empId, false, 'Se requieren evidencias adicionales de mejora antes de reactivar.');
       showToast('Solicitud de reincorporación rechazada.');
       await refreshNotificationBadge();
       renderAdminPanel();

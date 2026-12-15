@@ -393,6 +393,33 @@ button, input, select, textarea {
   min-width: 0;
 }
 
+.field input[type="checkbox"],
+.field input[type="radio"] {
+  width: 18px;
+  height: 18px;
+  min-height: 18px;
+  padding: 0;
+  flex-shrink: 0;
+  accent-color: var(--verde-bosque);
+  cursor: pointer;
+}
+
+.check-list-grid {
+  display: grid;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.check-list-grid label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 600;
+  font-size: 0.9rem;
+  color: var(--texto);
+  cursor: pointer;
+}
+
 .field textarea {
   min-height: 92px;
   resize: vertical;
