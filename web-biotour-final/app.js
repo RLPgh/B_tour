@@ -3244,6 +3244,11 @@
       ? ficha.serviciosAdicionales.filter((a) => a.activo !== false)
       : [];
     const selectedUnitIds = new Set((b.cartItems || []).map((c) => c.unidadId));
+    // Solo los adicionales compatibles con las modalidades del carrito (los no disponibles no se muestran).
+    const compatAddons = addonsAll.filter((ad) => {
+      const compat = Array.isArray(ad.modalidadesCompatibles) ? ad.modalidadesCompatibles : [];
+      return selectedUnitIds.size > 0 && (compat.length === 0 || compat.some((uid) => selectedUnitIds.has(uid)));
+    });
     const avgPublic = reviewsAll.length > 0
       ? reviewsAll.reduce((acc, r) => acc + (Number(r.calificacion) || 0), 0) / reviewsAll.length
       : null;
@@ -3390,35 +3395,22 @@
               </div>
 
               ${
-                opMode.canUseBookings && addonsAll.length > 0
+                opMode.canUseBookings && compatAddons.length > 0
                   ? `<div class="addons-section-box" style="margin-top:16px;">
                       <h4 style="margin:0 0 4px;">Servicios adicionales opcionales</h4>
                       <p class="field-hint" style="margin:0 0 10px;">
-                        ${
-                          selectedUnitIds.size === 0
-                            ? 'Agrega primero una modalidad al carrito para habilitar los servicios adicionales compatibles y calcular automáticamente el total.'
-                            : 'Marca los servicios adicionales compatibles con tu modalidad seleccionada. Se suman automáticamente al total.'
-                        }
+                        Marca los servicios adicionales compatibles con tu modalidad seleccionada. Se suman automáticamente al total.
                       </p>
                       <div class="addons-list">
-                        ${addonsAll
+                        ${compatAddons
                           .map((ad) => {
-                            const compat = Array.isArray(ad.modalidadesCompatibles) ? ad.modalidadesCompatibles : [];
-                            const isCompat = selectedUnitIds.size > 0 && (compat.length === 0 || compat.some((uid) => selectedUnitIds.has(uid)));
-                            const checked = isCompat && (b.selectedAddons || []).includes(ad.id);
-                            const compatNames = compat
-                              .map((uid) => {
-                                const u = (ficha.unidades || []).find((x) => x.id === uid);
-                                return u ? u.nombre : null;
-                              })
-                              .filter(Boolean);
+                            const checked = (b.selectedAddons || []).includes(ad.id);
                             return `
-                              <label class="addon-check-row ${checked ? 'selected' : ''} ${!isCompat ? 'disabled' : ''}">
-                                <input type="checkbox" data-addon-toggle="${escapeHtml(ad.id)}" ${checked ? 'checked' : ''} ${!isCompat ? 'disabled' : ''}>
+                              <label class="addon-check-row ${checked ? 'selected' : ''}">
+                                <input type="checkbox" data-addon-toggle="${escapeHtml(ad.id)}" ${checked ? 'checked' : ''}>
                                 <div class="addon-check-info">
                                   <strong>${escapeHtml(ad.nombre)}</strong>
                                   ${ad.descripcion ? `<div class="field-hint">${escapeHtml(ad.descripcion)}</div>` : ''}
-                                  ${compatNames.length > 0 ? `<div class="field-hint" style="font-size:0.78rem;">Compatible con: ${escapeHtml(compatNames.join(', '))}</div>` : ''}
                                 </div>
                                 <strong class="addon-check-price">+ ${formatCLP(ad.precio)}${ad.porPersona ? ' / pers.' : ''}</strong>
                               </label>
