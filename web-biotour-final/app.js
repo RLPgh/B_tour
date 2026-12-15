@@ -7707,7 +7707,6 @@
           </table>
         </div>
         ${renderPaginationBar(dirPg, 'dir')}
-        <p class="field-hint" style="margin:6px 0 0; font-size:0.8rem;">Privacidad garantizada: cero montos CLP de ventas privadas de terceros.</p>
       </div>
     `;
 
