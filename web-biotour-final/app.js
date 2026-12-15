@@ -3559,26 +3559,29 @@
                   <strong>Política de Cancelación: ${escapeHtml(policy.nombre)}</strong>
                   <span class="badge badge-bosque">Visible antes de reservar</span>
                 </div>
-                <div class="field-hint" style="margin-bottom:8px;">${escapeHtml(policy.descripcion || policy.resumen)}</div>
-                <div class="policy-tramos-grid">
-                  ${(policy.tramos || [])
-                    .map(
-                      (tr) => `
-                      <div class="policy-tramo-card pct-${tr.pct}">
-                        <div class="policy-tramo-head">
-                          <span>${escapeHtml(tr.plazo)}</span>
-                          <strong>${tr.pct}%</strong>
+                <div class="field-hint" style="margin-bottom:4px;">${escapeHtml(policy.descripcion || policy.resumen)}</div>
+                <details class="policy-details">
+                  <summary>Ver detalle de tramos de reembolso y plazos</summary>
+                  <div class="policy-tramos-grid" style="margin-top:8px;">
+                    ${(policy.tramos || [])
+                      .map(
+                        (tr) => `
+                        <div class="policy-tramo-card pct-${tr.pct}">
+                          <div class="policy-tramo-head">
+                            <span>${escapeHtml(tr.plazo)}</span>
+                            <strong>${tr.pct}%</strong>
+                          </div>
+                          <div class="policy-bar-track"><div class="policy-bar-fill pct-${tr.pct}" style="width:${Math.max(8, tr.pct)}%;"></div></div>
+                          <div class="field-hint" style="font-size:0.78rem;">${escapeHtml(tr.detalle)}</div>
                         </div>
-                        <div class="policy-bar-track"><div class="policy-bar-fill pct-${tr.pct}" style="width:${Math.max(8, tr.pct)}%;"></div></div>
-                        <div class="field-hint" style="font-size:0.78rem;">${escapeHtml(tr.detalle)}</div>
-                      </div>
-                    `
-                    )
-                    .join('')}
-                </div>
-                <div class="field-hint" style="margin-top:8px; font-size:0.8rem;">
-                  Plazos de reembolso BioTour: respuesta en máx. <strong>${Store.REFUND_SLAS.respuestaCancelacionHoras} horas corridas</strong> · devolución por transferencia bancaria en máx. <strong>${Store.REFUND_SLAS.reembolsoDiasHabiles} días hábiles</strong> con envío de comprobante.
-                </div>
+                      `
+                      )
+                      .join('')}
+                  </div>
+                  <div class="field-hint" style="margin-top:8px; font-size:0.8rem;">
+                    Plazos de reembolso BioTour: respuesta en máx. <strong>${Store.REFUND_SLAS.respuestaCancelacionHoras} horas corridas</strong> · devolución por transferencia bancaria en máx. <strong>${Store.REFUND_SLAS.reembolsoDiasHabiles} días hábiles</strong> con envío de comprobante.
+                  </div>
+                </details>
               </div>
               <h4 style="margin:14px 0 8px;">Servicios y accesibilidad</h4>
               <div class="service-tags">
@@ -3589,48 +3592,73 @@
 
             <!-- S4 + S7: Evaluaciones verificadas BioTour -->
             <div class="panel-card" style="margin-bottom:0;">
-              <div class="item-card-head" style="margin-bottom:10px;">
-                <div>
-                  <h3 style="margin:0;">Evaluaciones verificadas BioTour (${reviewsAll.length})</h3>
-                  ${
-                    ratingInfo.sinEvaluaciones
-                      ? `<div style="display:flex; gap:8px; align-items:center; margin-top:4px;"><span class="badge badge-cielo">Nuevo en BioTour</span><span class="field-hint">Sin evaluaciones todavía</span></div>`
-                      : `<div class="field-hint" style="margin-top:2px;"><strong>★ ${escapeHtml(ratingInfo.promedioTexto)} · ${escapeHtml(ratingInfo.etiqueta)}</strong> — ${escapeHtml(ratingInfo.descripcion)}</div>`
-                  }
-                </div>
+              <div class="item-card-head" style="margin-bottom:12px;">
+                <h3 style="margin:0;">Evaluaciones verificadas BioTour</h3>
                 <button type="button" class="btn btn-outline btn-sm" id="btn-open-rate-from-ficha">${(ficha.modalidades || []).includes('alojamiento') ? 'Calificar estadía' : 'Calificar experiencia'}</button>
               </div>
               ${
+                ratingInfo.sinEvaluaciones
+                  ? `<div class="reviews-hero-summary"><span class="badge badge-cielo">Nuevo en BioTour</span><span class="field-hint">Aún sin evaluaciones verificadas. Sé el primero en calificar tras tu estadía.</span></div>`
+                  : `<div class="reviews-hero-summary">
+                      <div class="reviews-hero-score">
+                        <span class="reviews-hero-star" aria-hidden="true">&#9733;</span>
+                        <span>${escapeHtml(ratingInfo.promedioTexto)}</span>
+                      </div>
+                      <div class="reviews-hero-meta">
+                        <span class="reviews-hero-label">${escapeHtml(ratingInfo.etiqueta)}</span>
+                        <span class="field-hint" style="font-size:0.86rem;">Basado en <strong>${reviewsAll.length}</strong> ${reviewsAll.length === 1 ? 'evaluación verificada' : 'evaluaciones verificadas'} · ${escapeHtml(ratingInfo.descripcion)}</span>
+                      </div>
+                    </div>`
+              }
+              ${
                 reviewsAll.length === 0
-                  ? '<p class="field-hint" style="margin:0;">Sin evaluaciones todavía. Sé el primero en evaluar tras completar tu reserva en BioTour.</p>'
-                  : `<div class="item-list">
-                      ${reviewsAll
-                        .map((rv) => {
-                          const critObj = rv.criteriosEspecificos || {};
-                          const critChips = Store.CRITERIOS_ESPECIFICOS.filter((c) => critObj[c.key])
-                            .map((c) => `<span class="service-tag" style="font-size:0.76rem;">${escapeHtml(c.titulo)}: ${critObj[c.key]}★</span>`)
-                            .join('');
-                          return `
-                          <div class="review-card">
-                            <div style="display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap;">
-                              <strong>${escapeHtml(rv.clienteNombre)} <span class="badge badge-ok" style="margin-left:4px;">✓ Evaluación verificada</span></strong>
-                              <span class="star-rating">${'★'.repeat(rv.calificacion)}<span class="star-empty">${'☆'.repeat(5 - rv.calificacion)}</span></span>
+                  ? ''
+                  : (() => {
+                      const renderCleanReview = (rv) => {
+                        const critObj = rv.criteriosEspecificos || {};
+                        const critChips = Store.CRITERIOS_ESPECIFICOS.filter((c) => critObj[c.key])
+                          .map((c) => `<span class="service-tag" style="font-size:0.75rem;">${escapeHtml(c.titulo)}: ${critObj[c.key]}★</span>`)
+                          .join('');
+                        return `
+                          <article class="review-card-clean">
+                            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+                              <strong>${escapeHtml(rv.clienteNombre)}</strong>
+                              <span class="star-rating" aria-label="${rv.calificacion} de 5 estrellas">${'★'.repeat(rv.calificacion)}<span class="star-empty">${'☆'.repeat(5 - rv.calificacion)}</span></span>
                             </div>
-                            ${rv.comentario ? `<p style="margin:4px 0 0; font-size:0.93rem;">${escapeHtml(rv.comentario)}</p>` : ''}
-                            ${critChips ? `<div class="service-tags" style="margin-top:6px;">${critChips}</div>` : ''}
+                            ${rv.comentario ? `<p style="margin:6px 0 0; font-size:0.94rem; line-height:1.5;">${escapeHtml(rv.comentario)}</p>` : ''}
+                            ${
+                              critChips
+                                ? `<details class="review-criteria-details">
+                                    <summary>Ver detalle por criterio</summary>
+                                    <div class="service-tags" style="margin-top:6px;">${critChips}</div>
+                                  </details>`
+                                : ''
+                            }
                             ${
                               rv.respuestaEmprendedor && rv.respuestaEmprendedor.texto
-                                ? `<div class="provider-reply-box">
+                                ? `<div class="provider-reply-box" style="margin-top:8px;">
                                     <strong>Respuesta del anfitrión:</strong>
                                     <p style="margin:2px 0 0; font-size:0.88rem;">${escapeHtml(rv.respuestaEmprendedor.texto)}</p>
                                   </div>`
                                 : ''
                             }
-                          </div>
+                          </article>
                         `;
-                        })
-                        .join('')}
-                    </div>`
+                      };
+                      const topReviews = reviewsAll.slice(0, 3);
+                      const extraReviews = reviewsAll.slice(3);
+                      return `
+                        <div>${topReviews.map(renderCleanReview).join('')}</div>
+                        ${
+                          extraReviews.length > 0
+                            ? `<details style="margin-top:12px;">
+                                <summary class="btn btn-outline btn-sm" style="display:inline-flex; cursor:pointer;">Ver las ${extraReviews.length} evaluaciones restantes (Total: ${reviewsAll.length})</summary>
+                                <div style="margin-top:8px;">${extraReviews.map(renderCleanReview).join('')}</div>
+                              </details>`
+                            : ''
+                        }
+                      `;
+                    })()
               }
             </div>
 
