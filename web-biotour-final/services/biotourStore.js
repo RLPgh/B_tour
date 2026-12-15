@@ -7,7 +7,7 @@
 (function (global) {
   'use strict';
 
-  const STATE_KEY = 'biotour_state_v9';
+  const STATE_KEY = 'biotour_state_v10';
   const DB_NAME = 'biotour_media_db';
   const DB_VERSION = 1;
   const BLOB_STORE = 'media_blobs';
@@ -1296,6 +1296,86 @@
           fechaSuspension: null,
           motivoSuspension: '',
           reincorporacion: null
+        },
+        {
+          id: 'emp-saltolaja',
+          nombreComercial: 'Cabañas & Mirador Salto del Laja',
+          titular: 'Rodrigo Sandoval',
+          comuna: 'Cabrero',
+          telefono: '+56 9 7412 8830',
+          correo: 'reservas@miradorsaltodellaja.cl',
+          rutTipo: 'empresa',
+          rut: '77.412.880-5',
+          esEmpresa: true,
+          unidadesIniciales: 2,
+          unidadesActuales: 5,
+          onboarding: { completed: true, servicios: ['alojamiento', 'evento_dia'], metodosFechas: ['google'], metodoFechas: 'google', temporadaPreset: 'verano', aplicaParejasAuto: true },
+          banco: { institucion: 'Banco de Chile', tipoCuenta: 'Cuenta Corriente', numero: '00-412-88301-0', titular: 'Mirador Salto del Laja SpA', rut: '77.412.880-5', correoComprobante: 'reservas@miradorsaltodellaja.cl' },
+          googleCalendar: { conectado: true, cuentaEmail: 'reservas@miradorsaltodellaja.cl', calendarId: 'primary', syncBidireccional: true, ultimaSincronizacion: hoursAgoIso(2) },
+          estadoPermanencia: 'excelente',
+          fechaSuspension: null,
+          motivoSuspension: '',
+          reincorporacion: null
+        },
+        {
+          id: 'emp-quilaco-kayak',
+          nombreComercial: 'Kayak & Río Claro Quilaco',
+          titular: 'Daniela Aravena',
+          comuna: 'Quilaco',
+          telefono: '+56 9 8521 4409',
+          correo: 'hola@rioclarokawak.cl',
+          rutTipo: 'empresa',
+          rut: '76.982.114-K',
+          esEmpresa: true,
+          unidadesIniciales: 1,
+          unidadesActuales: 3,
+          onboarding: { completed: true, servicios: ['evento_dia'], metodosFechas: ['manual'], metodoFechas: 'manual', temporadaPreset: 'verano', aplicaParejasAuto: false },
+          banco: { institucion: 'BancoEstado', tipoCuenta: 'Cuenta RUT', numero: '18521440', titular: 'Daniela Aravena', rut: '18.521.440-9', correoComprobante: 'hola@rioclarokawak.cl' },
+          googleCalendar: { conectado: false, cuentaEmail: '', calendarId: 'primary', syncBidireccional: false, ultimaSincronizacion: null },
+          estadoPermanencia: 'excelente',
+          fechaSuspension: null,
+          motivoSuspension: '',
+          reincorporacion: null
+        },
+        {
+          id: 'emp-yumbel',
+          nombreComercial: 'Fogón & Viñas de Yumbel',
+          titular: 'Patricia Morales',
+          comuna: 'Yumbel',
+          telefono: '+56 9 9104 3372',
+          correo: 'contacto@fogonyumbel.cl',
+          rutTipo: 'empresa',
+          rut: '77.104.337-2',
+          esEmpresa: true,
+          unidadesIniciales: 1,
+          unidadesActuales: 2,
+          onboarding: { completed: true, servicios: ['alojamiento', 'evento_dia'], metodosFechas: ['manual'], metodoFechas: 'manual', temporadaPreset: 'verano', aplicaParejasAuto: false },
+          banco: { institucion: 'Banco Santander', tipoCuenta: 'Cuenta Vista', numero: '71-043372-8', titular: 'Fogón de Yumbel Ltda.', rut: '77.104.337-2', correoComprobante: 'contacto@fogonyumbel.cl' },
+          googleCalendar: { conectado: false, cuentaEmail: '', calendarId: 'primary', syncBidireccional: false, ultimaSincronizacion: null },
+          estadoPermanencia: 'excelente',
+          fechaSuspension: null,
+          motivoSuspension: '',
+          reincorporacion: null
+        },
+        {
+          id: 'emp-mulchen',
+          nombreComercial: 'Tinajas del Bosque Mulchén',
+          titular: 'Héctor Riffo',
+          comuna: 'Mulchén',
+          telefono: '+56 9 6843 2219',
+          correo: 'tinajasmulchen@gmail.com',
+          rutTipo: 'personal',
+          rut: '14.843.221-9',
+          esEmpresa: false,
+          unidadesIniciales: 1,
+          unidadesActuales: 2,
+          onboarding: { completed: true, servicios: ['alojamiento', 'evento_dia'], metodosFechas: ['manual'], metodoFechas: 'manual', temporadaPreset: 'verano', aplicaParejasAuto: false },
+          banco: { institucion: 'BancoEstado', tipoCuenta: 'Cuenta RUT', numero: '14843221', titular: 'Héctor Riffo', rut: '14.843.221-9', correoComprobante: 'tinajasmulchen@gmail.com' },
+          googleCalendar: { conectado: false, cuentaEmail: '', calendarId: 'primary', syncBidireccional: false, ultimaSincronizacion: null },
+          estadoPermanencia: 'nuevo',
+          fechaSuspension: null,
+          motivoSuspension: '',
+          reincorporacion: null
         }
       ],
       fichas: [
@@ -1846,6 +1926,148 @@
             totalResenas: 0,
             resenasDestacadas: []
           }
+        },
+        {
+          id: 'ficha-saltolaja',
+          emprendedorId: 'emp-saltolaja',
+          titulo: 'Cabañas & Mirador Salto del Laja',
+          subtitulo: 'Cabañas familiares con terraza directa hacia las cascadas del Salto del Laja',
+          descripcion: 'Alojamiento equipado a pasos del Salto del Laja con estacionamiento privado, quincho, sendero mirador y desayuno campestre opcional.',
+          comuna: 'Cabrero',
+          categoria: 'Cabañas',
+          categoriasExtra: ['Paseos y Eventos', 'Tinajas y Spa'],
+          modalidades: ['alojamiento', 'evento_dia'],
+          tipoEventoDia: 'Paseos y Eventos',
+          horarioDia: '10:00 – 19:00',
+          politicaCancelacion: 'flexible',
+          tarifaBaja: 78000,
+          tarifaAlta: 108000,
+          tarifaParejas: 69000,
+          tarifaDiaPersona: 18000,
+          porcentajeAnticipoExperiencia: 50,
+          unidades: [
+            { id: 'uni-sl-cab4', nombre: 'Cabaña Mirador 4 personas', tipo: 'alojamiento', capacidad: 4, stock: 3, precioBase: 78000, descripcion: 'Vista a vegetación nativa, cocina equipada y terraza privada.', activo: true, porPersona: false },
+            { id: 'uni-sl-paseo', nombre: 'Paseo guiado + acceso mirador privado', tipo: 'experiencia', capacidad: 12, stock: 2, precioBase: 18000, descripcion: 'Recorrido fotográfico por el cañón del Laja con guía local.', activo: true, porPersona: true, bloquesHorarios: ['Mañana (10:30–13:00)', 'Tarde (15:30–18:00)'] }
+          ],
+          metricasCtr: { vistasFicha: 245, clicsUnidad: 92 },
+          minNoches: 1,
+          capacidadMax: 6,
+          capacidadEventos: 25,
+          horarioCheckIn: '15:00',
+          horarioCheckOut: '12:00',
+          servicios: ['Estacionamiento privado', 'Terraza mirador', 'Quincho equipado', 'Wi-Fi fibra'],
+          accesibilidad: ['Estacionamiento plano junto a cabaña', 'Apto para familias y niños'],
+          destacado: true,
+          publicada: true,
+          imagenPortada: './assets/salto-laja.jpg',
+          serviciosAdicionales: [],
+          googleReviews: { conectado: true, placeUrl: 'https://maps.google.com/?q=Salto+del+Laja+Chile', promedio: 4.8, totalResenas: 42, resenasDestacadas: [] }
+        },
+        {
+          id: 'ficha-quilaco-kayak',
+          emprendedorId: 'emp-quilaco-kayak',
+          titulo: 'Kayak & Río Claro Quilaco',
+          subtitulo: 'Travesías en kayak y rafting suave por aguas turquesas de la precordillera',
+          descripcion: 'Salidas guiadas en kayak doble y balsa familiar con equipamiento completo certificado, instrucción previa y snack regional al finalizar.',
+          comuna: 'Quilaco',
+          categoria: 'Aventura y Rafting',
+          categoriasExtra: ['Aventura y Rafting', 'Trekking y Senderos'],
+          modalidades: ['evento_dia'],
+          tipoEventoDia: 'Aventura y Rafting',
+          horarioDia: '09:30 – 18:00',
+          politicaCancelacion: 'moderada',
+          tarifaBaja: 29000,
+          tarifaAlta: 35000,
+          tarifaParejas: 29000,
+          tarifaDiaPersona: 29000,
+          porcentajeAnticipoExperiencia: 50,
+          unidades: [
+            { id: 'uni-qk-kayak', nombre: 'Travesía Kayak Río Claro (2,5 h)', tipo: 'experiencia', capacidad: 10, stock: 2, precioBase: 29000, descripcion: 'Incluye kayak, chaleco, casco, traje neopreno y guía certificado.', activo: true, porPersona: true, bloquesHorarios: ['Mañana (10:00–12:30)', 'Tarde (15:00–17:30)'] }
+          ],
+          metricasCtr: { vistasFicha: 184, clicsUnidad: 67 },
+          minNoches: 1,
+          capacidadMax: 10,
+          capacidadEventos: 20,
+          horarioCheckIn: '09:30',
+          horarioCheckOut: '18:00',
+          servicios: ['Guías certificados', 'Equipamiento completo', 'Estacionamiento', 'Snack local'],
+          accesibilidad: ['Apto para principiantes y familias'],
+          destacado: false,
+          publicada: true,
+          imagenPortada: './assets/quilaco-rio.jpg',
+          serviciosAdicionales: [],
+          googleReviews: { conectado: false, placeUrl: '', promedio: null, totalResenas: 0, resenasDestacadas: [] }
+        },
+        {
+          id: 'ficha-yumbel',
+          emprendedorId: 'emp-yumbel',
+          titulo: 'Fogón & Viñas de Yumbel',
+          subtitulo: 'Gastronomía campesina al aire libre, cata de cepas patrimoniales y descanso rural',
+          descripcion: 'Mesa campestre con pan amasado, asado al palo, vinos del secano interior de Yumbel y opción de estadía en casa patronal restaurada.',
+          comuna: 'Yumbel',
+          categoria: 'Gastronomía Local',
+          categoriasExtra: ['Gastronomía Local', 'Turismo Cultural y Rural'],
+          modalidades: ['alojamiento', 'evento_dia'],
+          tipoEventoDia: 'Gastronomía Local',
+          horarioDia: '12:00 – 20:00',
+          politicaCancelacion: 'flexible',
+          tarifaBaja: 64000,
+          tarifaAlta: 82000,
+          tarifaParejas: 58000,
+          tarifaDiaPersona: 24000,
+          porcentajeAnticipoExperiencia: 50,
+          unidades: [
+            { id: 'uni-yu-almuerzo', nombre: 'Almuerzo campestre + cata de vinos locales', tipo: 'experiencia', capacidad: 16, stock: 2, precioBase: 24000, descripcion: 'Menú 3 tiempos con ingredientes locales y recorrido por viñedo.', activo: true, porPersona: true, bloquesHorarios: ['Almuerzo (13:00–16:00)', 'Atardecer (17:00–20:00)'] },
+            { id: 'uni-yu-hab', nombre: 'Habitación Casa Patronal (2 personas)', tipo: 'alojamiento', capacidad: 2, stock: 2, precioBase: 64000, descripcion: 'Desayuno de campo incluido y vista a los viñedos.', activo: true, porPersona: false }
+          ],
+          metricasCtr: { vistasFicha: 152, clicsUnidad: 49 },
+          minNoches: 1,
+          capacidadMax: 4,
+          capacidadEventos: 30,
+          horarioCheckIn: '14:00',
+          horarioCheckOut: '12:00',
+          servicios: ['Gastronomía típica', 'Cata de vinos', 'Estacionamiento', 'Terraza sombreada'],
+          accesibilidad: ['Acceso plano para adultos mayores'],
+          destacado: false,
+          publicada: true,
+          imagenPortada: './assets/yumbel-campo.jpg',
+          serviciosAdicionales: [],
+          googleReviews: { conectado: false, placeUrl: '', promedio: null, totalResenas: 0, resenasDestacadas: [] }
+        },
+        {
+          id: 'ficha-mulchen',
+          emprendedorId: 'emp-mulchen',
+          titulo: 'Tinajas del Bosque Mulchén',
+          subtitulo: 'Cabaña rústica con tinaja de ciprés a leña en bosque nativo (Modo Vitrina)',
+          descripcion: 'Espacio tranquilo para desconexión en pareja o familia en Mulchén. Emprendimiento en proceso de formalización con atención directa por WhatsApp.',
+          comuna: 'Mulchén',
+          categoria: 'Tinajas y Spa',
+          categoriasExtra: ['Tinajas y Spa', 'Cabañas'],
+          modalidades: ['alojamiento', 'evento_dia'],
+          tipoEventoDia: 'Tinajas y Spa',
+          horarioDia: '11:00 – 21:00',
+          politicaCancelacion: 'flexible',
+          tarifaBaja: 55000,
+          tarifaAlta: 70000,
+          tarifaParejas: 55000,
+          tarifaDiaPersona: 16000,
+          porcentajeAnticipoExperiencia: 50,
+          unidades: [
+            { id: 'uni-mu-cab', nombre: 'Cabaña Bosque + Tinaja 2–4 personas', tipo: 'alojamiento', capacidad: 4, stock: 1, precioBase: 55000, descripcion: 'Consulta disponibilidad y tarifas directamente por WhatsApp.', activo: true, porPersona: false }
+          ],
+          metricasCtr: { vistasFicha: 98, clicsUnidad: 31 },
+          minNoches: 1,
+          capacidadMax: 4,
+          capacidadEventos: 8,
+          horarioCheckIn: '15:00',
+          horarioCheckOut: '12:00',
+          servicios: ['Tinaja a leña', 'Bosque nativo', 'Estacionamiento'],
+          accesibilidad: ['Entorno tranquilo libre de ruido'],
+          destacado: false,
+          publicada: true,
+          imagenPortada: './assets/bosque.jpg',
+          serviciosAdicionales: [],
+          googleReviews: { conectado: false, placeUrl: '', promedio: null, totalResenas: 0, resenasDestacadas: [] }
         }
       ],
       destacadosPortada: [
@@ -5281,18 +5503,24 @@
     },
 
     async createReserva(payload, voucherFile) {
-      if (!voucherFile) {
+      const metodoPagoPre = ['transferencia', 'kushki', 'mercadopago'].includes(payload.metodoPago)
+        ? payload.metodoPago
+        : 'transferencia';
+      const isOnlineGateway = metodoPagoPre === 'kushki' || metodoPagoPre === 'mercadopago';
+      if (!isOnlineGateway && !voucherFile) {
         throw new Error('Sin comprobante (Voucher 1) la fecha no queda reservada.');
       }
       if (!payload.aceptoTerminos) {
         throw new Error('Debes aceptar los Términos y Condiciones para enviar tu solicitud.');
       }
-      if (payload.expiraTransferenciaEn && Date.now() > Number(payload.expiraTransferenciaEn)) {
+      if (!isOnlineGateway && payload.expiraTransferenciaEn && Date.now() > Number(payload.expiraTransferenciaEn)) {
         throw new Error('El tiempo de 15 minutos para transferir expiró. Reinicia tu cotización.');
       }
-      const allowed = voucherFile.type.startsWith('image/') || voucherFile.type === 'application/pdf';
-      if (!allowed) throw new Error('El comprobante debe ser una imagen (JPG/PNG) o archivo PDF.');
-      if (voucherFile.size > MAX_VOUCHER_BYTES) throw new Error('El comprobante supera el límite máximo de 5 MB.');
+      if (voucherFile) {
+        const allowed = voucherFile.type.startsWith('image/') || voucherFile.type === 'application/pdf';
+        if (!allowed) throw new Error('El comprobante debe ser una imagen (JPG/PNG) o archivo PDF.');
+        if (voucherFile.size > MAX_VOUCHER_BYTES) throw new Error('El comprobante supera el límite máximo de 5 MB.');
+      }
 
       const state = loadState();
       if (isEmailBlacklisted(state, payload.clienteEmail)) {
@@ -5347,8 +5575,11 @@
         }
       }
 
-      const blobKey = generateId('blob-v1');
-      await saveBlobToIDB(blobKey, voucherFile, { name: voucherFile.name, type: voucherFile.type });
+      let blobKey = null;
+      if (voucherFile) {
+        blobKey = generateId('blob-v1');
+        await saveBlobToIDB(blobKey, voucherFile, { name: voucherFile.name, type: voucherFile.type });
+      }
 
       let descuento = 0;
       let cuponAsumidoPor = null;
@@ -5415,13 +5646,21 @@
         estado: 'Pendiente',
         porVencer24h: false,
         expiraTransferenciaEn: payload.expiraTransferenciaEn || null,
-        voucher1: {
-          fileName: voucherFile.name,
-          mimeType: voucherFile.type,
-          blobKey,
-          previewUrl: null,
-          uploadedAt: new Date().toISOString()
-        },
+        voucher1: voucherFile
+          ? {
+              fileName: voucherFile.name,
+              mimeType: voucherFile.type,
+              blobKey,
+              previewUrl: null,
+              uploadedAt: new Date().toISOString()
+            }
+          : {
+              fileName: `Pago en línea simulado (${metodoPago === 'kushki' ? 'Kushki' : 'Mercado Pago'})`,
+              mimeType: 'application/json',
+              blobKey: null,
+              previewUrl: null,
+              uploadedAt: new Date().toISOString()
+            },
         voucher2Recibido: false,
         voucher2Nota: '',
         createdAt: new Date().toISOString(),

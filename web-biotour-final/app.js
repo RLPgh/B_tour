@@ -65,6 +65,7 @@
       viewDestination: 'Ver destino →',
       fromPriceNight: 'Desde',
       perNight: '/ noche',
+      perDay: '/ día',
       pay5050: 'Pago 50% anticipo + 50% al llegar',
       pay100: 'Pago 100% al reservar (Voucher 1)',
       backToCatalog: '← Volver al catálogo',
@@ -147,6 +148,7 @@
       viewDestination: 'View destination →',
       fromPriceNight: 'From',
       perNight: '/ night',
+      perDay: '/ day',
       pay5050: '50% deposit + 50% on arrival',
       pay100: '100% upfront on booking',
       backToCatalog: '← Back to catalog',
@@ -229,6 +231,7 @@
       viewDestination: 'Ver destino →',
       fromPriceNight: 'A partir de',
       perNight: '/ noite',
+      perDay: '/ dia',
       pay5050: 'Sinal de 50% + 50% na chegada',
       pay100: 'Pagamento 100% na reserva',
       backToCatalog: '← Voltar ao catálogo',
@@ -830,6 +833,9 @@
         } catch (_err) {}
       });
       el.classList.remove('open');
+      if (id === 'modal-booking-cart' && document.getElementById('view-ficha-detalle')?.classList.contains('active')) {
+        renderFichaDetailView();
+      }
     }
   }
 
@@ -1197,6 +1203,11 @@
     const el = document.getElementById('header-auth-cluster');
     if (!el) return;
     const u = appState.currentUser;
+    const hideEmprendeCtas = Boolean(u && (u.rol === 'admin' || u.rol === 'emprendedor'));
+    const navEmprende = document.querySelector('[data-header-nav="emprende"]');
+    if (navEmprende) navEmprende.style.display = hideEmprendeCtas ? 'none' : '';
+    const footerAffBtn = document.getElementById('btn-footer-affiliate');
+    if (footerAffBtn) footerAffBtn.style.display = hideEmprendeCtas ? 'none' : '';
     if (!u) {
       el.innerHTML = `
         <button type="button" class="btn-header-accent" id="btn-header-login">${escapeHtml(t('btnLogin'))}</button>
@@ -1936,6 +1947,11 @@
      ======================================================================== */
   async function openMisReservasModal() {
     const u = appState.currentUser;
+    const hideEmprendeCtas = Boolean(u && (u.rol === 'admin' || u.rol === 'emprendedor'));
+    const navEmprende = document.querySelector('[data-header-nav="emprende"]');
+    if (navEmprende) navEmprende.style.display = hideEmprendeCtas ? 'none' : '';
+    const footerAffBtn = document.getElementById('btn-footer-affiliate');
+    if (footerAffBtn) footerAffBtn.style.display = hideEmprendeCtas ? 'none' : '';
     if (!u) {
       openAuthModal('login', 'Inicia sesión para ver tus reservas.');
       return;
@@ -2295,7 +2311,7 @@
           .map(({ p, ficha }, idx) => `
               <article class="portada-card portada-spotlight-card ${idx === 0 ? 'is-featured-slide' : ''}" data-slide-idx="${idx}">
                 <div class="portada-card-media" style="cursor:pointer;" data-open-ficha="${escapeHtml(ficha.id)}">
-                  <img src="${escapeHtml(getFichaCoverSrc(ficha))}" alt="${escapeHtml(ficha.titulo)}">
+                  <img src="${escapeHtml(getFichaCoverSrc(ficha))}" alt="${escapeHtml(ficha.titulo)}" loading="lazy" decoding="async">
                   <span class="portada-floating-star">&#9733; ${escapeHtml(t('featuredBadge'))}</span>
                 </div>
                 <div class="portada-card-body">
@@ -2412,18 +2428,41 @@
     });
   }
 
-  async function renderClientCatalog() {
+  function normalizeSearchText(str) {
+    return String(str || '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .trim();
+  }
+
+  async function renderClientCatalog(opts = {}) {
     stopActivePreviewVideo();
     syncSearchModeUI();
-    await renderHomepageSections();
+    if (!opts.skipHomepage) {
+      await renderHomepageSections();
+    }
 
-    const [fichas, allCoupons, allMedia, allPublicReviews] = await Promise.all([
-      Store.getFichas(appState.filters),
+    const textQuery = normalizeSearchText(appState.filters.texto);
+    const storeFilters = textQuery
+      ? { ...appState.filters, modalidad: 'todas', tipoEvento: 'Todos' }
+      : appState.filters;
+    const [rawFichas, allCoupons, allMedia, allPublicReviews, allEmps] = await Promise.all([
+      Store.getFichas(storeFilters),
       Store.getCoupons(),
       Store.getAllMedia(),
-      Store.getReviews({ onlyPublic: true })
+      Store.getReviews({ onlyPublic: true }),
+      Store.getEmprendedores()
     ]);
+    const fichas = textQuery
+      ? rawFichas.filter((f) => {
+          const unitNames = Array.isArray(f.unidades) ? f.unidades.map((u) => u.nombre || '').join(' ') : '';
+          const haystack = normalizeSearchText(`${f.titulo || ''} ${f.subtitulo || ''} ${f.comuna || ''} ${f.descripcion || ''} ${f.categoria || ''} ${unitNames}`);
+          return haystack.includes(textQuery);
+        })
+      : rawFichas;
     const grid = document.getElementById('fichas-grid');
+    const pagEl = document.getElementById('catalog-pagination');
     const banner = document.getElementById('active-filter-banner');
     const isEvento = appState.filters.modalidad === 'evento_dia';
 
@@ -2451,10 +2490,11 @@
     }
 
     if (fichas.length === 0) {
+      if (pagEl) pagEl.hidden = true;
       grid.innerHTML = `
         <div class="panel-card" style="grid-column: 1 / -1; text-align:center;">
           <h3>No encontramos resultados con esos filtros</h3>
-          <p>Prueba cambiando la comuna, fecha o limpiando los filtros para ver todo el catálogo.</p>
+          <p>Prueba cambiando la búsqueda, comuna, fecha o limpiando los filtros para ver todo el catálogo.</p>
           <button type="button" class="btn btn-primary" id="btn-empty-reset">${escapeHtml(t('clearFilters'))}</button>
         </div>
       `;
@@ -2463,10 +2503,40 @@
       return;
     }
 
+    const pageSize = Number(appState.filters.catalogPageSize) || 6;
+    const totalPages = Math.max(1, Math.ceil(fichas.length / pageSize));
+    let curPage = Number(appState.filters.catalogPage) || 1;
+    if (curPage < 1) curPage = 1;
+    if (curPage > totalPages) curPage = totalPages;
+    appState.filters.catalogPage = curPage;
+    const startIdx = (curPage - 1) * pageSize;
+    const pageFichas = fichas.slice(startIdx, startIdx + pageSize);
+
+    if (pagEl) {
+      if (fichas.length > pageSize) {
+        pagEl.hidden = false;
+        pagEl.innerHTML = `
+          <span class="field-hint" style="font-size:0.88rem;">Mostrando <strong>${startIdx + 1}–${Math.min(fichas.length, startIdx + pageSize)}</strong> de <strong>${fichas.length}</strong> destinos</span>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <button type="button" class="btn btn-outline btn-sm" id="cat-pg-prev" ${curPage <= 1 ? 'disabled' : ''}>&larr; Anterior</button>
+            <span style="font-weight:700; font-size:0.9rem;">Página ${curPage} de ${totalPages}</span>
+            <button type="button" class="btn btn-outline btn-sm" id="cat-pg-next" ${curPage >= totalPages ? 'disabled' : ''}>Siguiente &rarr;</button>
+          </div>
+        `;
+        const prevBtn = document.getElementById('cat-pg-prev');
+        const nextBtn = document.getElementById('cat-pg-next');
+        if (prevBtn) prevBtn.addEventListener('click', () => { appState.filters.catalogPage = Math.max(1, curPage - 1); renderClientCatalog(); document.getElementById('catalogo-experiencias')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+        if (nextBtn) nextBtn.addEventListener('click', () => { appState.filters.catalogPage = Math.min(totalPages, curPage + 1); renderClientCatalog(); document.getElementById('catalogo-experiencias')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+      } else {
+        pagEl.hidden = true;
+        pagEl.innerHTML = '';
+      }
+    }
+
     const fichaSlidesMap = new Map();
     const fichaVideoMap = new Map();
 
-    grid.innerHTML = fichas
+    grid.innerHTML = pageFichas
       .map((f) => {
         const activeCoupon = allCoupons.find((c) => c.activo && (c.alcance === 'global' || c.fichaId === f.id));
         const approvedMedia = allMedia.filter((m) => m.fichaId === f.id && m.estado === 'aprobado');
@@ -2527,7 +2597,7 @@
         return `
           <article class="ficha-card">
             <div class="ficha-media" data-card-media="${escapeHtml(f.id)}">
-              <img class="ficha-media-img" ${slideImgAttr} alt="${escapeHtml(activeSlide.titulo || f.titulo)} en ${escapeHtml(f.comuna)}">
+              <img class="ficha-media-img" ${slideImgAttr} alt="${escapeHtml(activeSlide.titulo || f.titulo)} en ${escapeHtml(f.comuna)}" loading="lazy" decoding="async">
               ${
                 approvedVideo
                   ? `<div class="card-hover-video-wrap" data-video-wrap="${escapeHtml(f.id)}"><span class="card-video-badge">▶ Video</span></div>`
@@ -2567,16 +2637,30 @@
               </div>
 
               <div class="ficha-footer">
-                <span style="font-size:0.88rem; color:var(--texto-suave);">
-                  ${
-                    !(f.modalidades || []).includes('alojamiento') && Number(f.porcentajeAnticipoExperiencia) === 100
-                      ? escapeHtml(t('pay100'))
-                      : escapeHtml(t('pay5050'))
+                ${(() => {
+                  const empMatch = allEmps.find((e) => e.id === f.emprendedorId);
+                  const isVitrina = global.BioTourFormalizacion && !global.BioTourFormalizacion.getOperatingMode(empMatch).canUseBookings;
+                  if (isVitrina) {
+                    return `
+                      <span class="badge badge-cielo">Vitrina · Contacto WhatsApp</span>
+                      <button type="button" class="btn btn-outline" data-open-ficha="${escapeHtml(f.id)}">
+                        Ver ficha y WhatsApp
+                      </button>
+                    `;
                   }
-                </span>
-                <button type="button" class="btn btn-primary" data-open-ficha="${escapeHtml(f.id)}">
-                  ${escapeHtml(t('btnViewBook'))}
-                </button>
+                  return `
+                    <span style="font-size:0.88rem; color:var(--texto-suave);">
+                      ${
+                        !(f.modalidades || []).includes('alojamiento') && Number(f.porcentajeAnticipoExperiencia) === 100
+                          ? escapeHtml(t('pay100'))
+                          : escapeHtml(t('pay5050'))
+                      }
+                    </span>
+                    <button type="button" class="btn btn-primary" data-open-ficha="${escapeHtml(f.id)}">
+                      ${escapeHtml(t('btnViewBook'))}
+                    </button>
+                  `;
+                })()}
               </div>
             </div>
           </article>
@@ -2704,6 +2788,13 @@
     document.getElementById('filter-fecha-inicio').value = '';
     document.getElementById('filter-fecha-fin').value = '';
     document.getElementById('filter-fecha-dia').value = '';
+    appState.filters.texto = '';
+    appState.filters.chipSelected = 'Todas';
+    appState.filters.catalogPage = 1;
+    const textSearchEl = document.getElementById('catalog-text-search');
+    if (textSearchEl) textSearchEl.value = '';
+    const clearTextBtn = document.getElementById('btn-clear-text-search');
+    if (clearTextBtn) clearTextBtn.hidden = true;
     renderClientCatalog();
   }
 
@@ -3701,16 +3792,37 @@
     const coupons = couponsAll.filter((c) => c.activo && (c.alcance === 'global' || c.fichaId === ficha.id));
     const policy = Store.getCancellationPolicyInfo(ficha.politicaCancelacion);
     if (!preserveStep && b.step < 2) {
-      b.step = 2;
-      b.clienteNombre = b.clienteNombre || appState.currentUser.nombre || '';
-      b.clienteEmail = b.clienteEmail || appState.currentUser.email || '';
-      b.clienteTelefono = b.clienteTelefono || appState.currentUser.telefono || '';
-      b.expiraTransferenciaEn = Date.now() + Store.TRANSFER_HOLD_MINUTES * 60 * 1000;
+      let datesValid = Boolean(b.fechaInicio);
+      if (datesValid && b.cartItems.some((c) => c.tipo === 'alojamiento')) {
+        if (!b.fechaFin || b.fechaFin <= b.fechaInicio) {
+          datesValid = false;
+          showToast('Selecciona una fecha de salida posterior al ingreso para continuar.', true);
+        } else {
+          const chk = Store.calculateCartPricing(ficha, b.cartItems, b.fechaInicio, b.fechaFin, b.selectedAddons || []);
+          if (chk.noches < (ficha.minNoches || 1)) {
+            datesValid = false;
+            showToast(`Este recinto requiere un mínimo de ${ficha.minNoches} noche(s).`, true);
+          }
+        }
+      } else if (!datesValid) {
+        showToast('Selecciona la fecha de ingreso antes de pasar al pago.', true);
+      }
+      if (datesValid) {
+        b.step = 2;
+        b.clienteNombre = b.clienteNombre || appState.currentUser.nombre || '';
+        b.clienteEmail = b.clienteEmail || appState.currentUser.email || '';
+        b.clienteTelefono = b.clienteTelefono || appState.currentUser.telefono || '';
+        b.expiraTransferenciaEn = Date.now() + Store.TRANSFER_HOLD_MINUTES * 60 * 1000;
+      }
     }
     const subEl = document.getElementById('booking-cart-subtitle');
     if (subEl) subEl.textContent = `${ficha.titulo} · ${ficha.comuna}`;
     const bodyEl = document.getElementById('booking-cart-body');
     if (!bodyEl) return;
+    const stickyCard = document.getElementById('sticky-booking-card');
+    if (stickyCard) {
+      stickyCard.innerHTML = '<div class="notice" style="margin:0;">Resumen de reserva abierto en ventana emergente.</div>';
+    }
     bodyEl.innerHTML = await buildPropertyCartAndCheckoutHtml(ficha, emp, disp, coupons, policy);
     bindStickyBookingEvents(bodyEl, ficha, emp, disp);
     openModal('modal-booking-cart');
@@ -3936,13 +4048,20 @@
             <div class="field-hint" style="margin-top:4px;">Política de Cancelación: <strong>${escapeHtml(policy.nombre)}</strong> — ${escapeHtml(policy.resumen)}</div>
           </div>
 
-          <div class="bank-card" style="padding:12px 14px; font-size:0.88rem;">
-            <strong style="display:block; margin-bottom:4px;">Cuenta del recinto (${escapeHtml(emp.nombreComercial)})</strong>
-            <div><strong>Banco:</strong> ${escapeHtml(emp.banco.institucion)} (${escapeHtml(emp.banco.tipoCuenta)})</div>
-            <div><strong>Cuenta:</strong> ${escapeHtml(emp.banco.numero)} · <strong>RUT:</strong> ${escapeHtml(emp.banco.rut)}</div>
-            <div><strong>Titular:</strong> ${escapeHtml(emp.banco.titular)}</div>
-            <div><strong>Correo:</strong> ${escapeHtml(emp.banco.correoComprobante)}</div>
-          </div>
+          ${
+            b.metodoPago === 'kushki' || b.metodoPago === 'mercadopago'
+              ? `<div class="notice notice-info" style="margin-bottom:12px;">
+                  <strong>Pasarela ${b.metodoPago === 'kushki' ? 'Kushki' : 'Mercado Pago'} (Simulación de pago inmediato):</strong>
+                  No necesitas subir comprobante bancario. Al confirmar se simulará el pago en línea con validación inmediata (+2% comisión de pasarela incluida).
+                </div>`
+              : `<div class="bank-card" style="padding:12px 14px; font-size:0.88rem;">
+                  <strong style="display:block; margin-bottom:4px;">Cuenta del recinto (${escapeHtml(emp.nombreComercial)})</strong>
+                  <div><strong>Banco:</strong> ${escapeHtml(emp.banco.institucion)} (${escapeHtml(emp.banco.tipoCuenta)})</div>
+                  <div><strong>Cuenta:</strong> ${escapeHtml(emp.banco.numero)} · <strong>RUT:</strong> ${escapeHtml(emp.banco.rut)}</div>
+                  <div><strong>Titular:</strong> ${escapeHtml(emp.banco.titular)}</div>
+                  <div><strong>Correo:</strong> ${escapeHtml(emp.banco.correoComprobante)}</div>
+                </div>`
+          }
 
           <form id="form-voucher1">
             <div class="field">
@@ -3961,10 +4080,14 @@
               <label for="bk-notas">Comentarios (opcional)</label>
               <input type="text" id="bk-notas" value="${escapeHtml(b.notas)}" placeholder="Ej: Llegamos a las 16:00">
             </div>
-            <div class="field">
-              <label for="bk-voucher-file">Comprobante de ${pctAnticipo === 100 ? 'pago 100%' : 'anticipo 50%'} (Voucher 1) *</label>
-              <input type="file" id="bk-voucher-file" accept="image/*,application/pdf" required ${expired ? 'disabled' : ''}>
-            </div>
+            ${
+              b.metodoPago === 'kushki' || b.metodoPago === 'mercadopago'
+                ? ''
+                : `<div class="field">
+                    <label for="bk-voucher-file">Comprobante de ${pctAnticipo === 100 ? 'pago 100%' : 'anticipo 50%'} (Voucher 1) *</label>
+                    <input type="file" id="bk-voucher-file" accept="image/*,application/pdf" required ${expired ? 'disabled' : ''}>
+                  </div>`
+            }
 
             <label class="terms-check-row">
               <input type="checkbox" id="bk-accept-terms" ${b.aceptoTerminos ? 'checked' : ''} required>
@@ -3975,8 +4098,8 @@
 
             <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;">
               <button type="button" class="btn btn-outline btn-sm" id="btn-back-step1">Volver al carrito</button>
-              <button type="submit" class="btn btn-primary" style="flex:1;" ${expired ? 'disabled' : ''}>
-                Enviar solicitud y Voucher 1
+              <button type="submit" class="btn btn-primary" style="flex:1;" ${expired && b.metodoPago === 'transferencia' ? 'disabled' : ''}>
+                ${b.metodoPago === 'kushki' ? 'Pagar ahora con Kushki' : b.metodoPago === 'mercadopago' ? 'Pagar ahora con Mercado Pago' : 'Enviar solicitud y Voucher 1'}
               </button>
             </div>
           </form>
@@ -9424,6 +9547,7 @@
     document.querySelectorAll('[data-search-mode]').forEach((btn) => {
       btn.addEventListener('click', () => {
         appState.filters.modalidad = btn.getAttribute('data-search-mode');
+        appState.filters.catalogPage = 1;
         appState.filters.fromAssistant = false;
         renderClientCatalog();
       });
@@ -9431,6 +9555,7 @@
 
     document.getElementById('search-form').addEventListener('submit', (e) => {
       e.preventDefault();
+      appState.filters.catalogPage = 1;
       if (appState.filters.modalidad === 'evento_dia') {
         appState.filters.comuna = document.getElementById('filter-comuna-evento').value;
         appState.filters.tipoEvento = document.getElementById('filter-tipo-evento').value;
@@ -9447,12 +9572,40 @@
       document.getElementById('catalogo-experiencias').scrollIntoView({ behavior: 'smooth' });
     });
 
+    const catalogTextSearch = document.getElementById('catalog-text-search');
+    const clearTextSearchBtn = document.getElementById('btn-clear-text-search');
+    let catalogSearchTimer = null;
+    if (catalogTextSearch) {
+      catalogTextSearch.addEventListener('input', (e) => {
+        const val = String(e.target.value || '').slice(0, 100);
+        appState.filters.texto = val;
+        appState.filters.catalogPage = 1;
+        if (clearTextSearchBtn) clearTextSearchBtn.hidden = val.trim().length === 0;
+        if (catalogSearchTimer) clearTimeout(catalogSearchTimer);
+        catalogSearchTimer = setTimeout(() => {
+          renderClientCatalog({ skipHomepage: true });
+        }, 120);
+      });
+    }
+    if (clearTextSearchBtn && catalogTextSearch) {
+      clearTextSearchBtn.addEventListener('click', () => {
+        if (catalogSearchTimer) clearTimeout(catalogSearchTimer);
+        catalogTextSearch.value = '';
+        appState.filters.texto = '';
+        appState.filters.catalogPage = 1;
+        clearTextSearchBtn.hidden = true;
+        renderClientCatalog({ skipHomepage: true });
+        catalogTextSearch.focus();
+      });
+    }
+
     document.getElementById('chips-categorias').addEventListener('click', (e) => {
       const btn = e.target.closest('[data-chip-cat]');
       if (!btn) return;
       const cat = btn.getAttribute('data-chip-cat');
       appState.filters.chipSelected = cat;
       appState.filters.categoria = 'Todas';
+      appState.filters.catalogPage = 1;
       appState.filters.fromAssistant = false;
       if (cat === 'Todas') {
         appState.filters.tipoEvento = 'Todos';
