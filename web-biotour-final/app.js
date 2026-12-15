@@ -1648,10 +1648,12 @@
   /* ========================================================================
      MODAL TÉRMINOS Y CONDICIONES v1.0 (VIAJEROS 35 + PRESTADORES 29) (S2, S8)
      ======================================================================== */
-  async function openTermsModal(activePolicyKey = null, initialTab = 'viajeros') {
+  async function openTermsModal(activePolicyKey = null, initialTab = 'viajeros', options = {}) {
     const body = document.getElementById('terminos-modal-body');
     const legal = global.BioTourTerminos || null;
-    let currentTab = initialTab === 'prestadores' ? 'prestadores' : 'viajeros';
+    // onlyTab limita el modal a un solo público (p. ej. desde el carrito, sólo "viajeros").
+    const onlyTab = options.onlyTab === 'viajeros' || options.onlyTab === 'prestadores' ? options.onlyTab : null;
+    let currentTab = onlyTab || (initialTab === 'prestadores' ? 'prestadores' : 'viajeros');
 
     const renderTermsContent = () => {
       const doc = legal ? (currentTab === 'prestadores' ? legal.prestadores : legal.viajeros) : null;
@@ -1659,12 +1661,20 @@
 
       body.innerHTML = `
         <div class="terms-tabs-bar" role="tablist">
-          <button type="button" class="terms-tab-btn ${currentTab === 'viajeros' ? 'active' : ''}" data-terms-tab="viajeros">
+          ${
+            onlyTab === 'prestadores'
+              ? ''
+              : `<button type="button" class="terms-tab-btn ${currentTab === 'viajeros' ? 'active' : ''}" data-terms-tab="viajeros">
             Términos para Viajeros (${legal && legal.viajeros ? legal.viajeros.totalClausulas : 35} cláusulas)
-          </button>
-          <button type="button" class="terms-tab-btn ${currentTab === 'prestadores' ? 'active' : ''}" data-terms-tab="prestadores">
+          </button>`
+          }
+          ${
+            onlyTab === 'viajeros'
+              ? ''
+              : `<button type="button" class="terms-tab-btn ${currentTab === 'prestadores' ? 'active' : ''}" data-terms-tab="prestadores">
             Términos para Prestadores (${legal && legal.prestadores ? legal.prestadores.totalClausulas : 29} cláusulas)
-          </button>
+          </button>`
+          }
         </div>
 
         <div class="notice notice-info" style="margin-bottom:12px;">
@@ -4296,7 +4306,7 @@
       if (termsBtn) {
         termsBtn.addEventListener('click', (e) => {
           e.preventDefault();
-          openTermsModal(ficha.politicaCancelacion);
+          openTermsModal(ficha.politicaCancelacion, 'viajeros', { onlyTab: 'viajeros' });
         });
       }
 
