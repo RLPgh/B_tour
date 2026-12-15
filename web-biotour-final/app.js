@@ -2999,25 +2999,35 @@
       }
     });
 
-    appState.booking = {
-      fichaId,
-      step: 1,
-      fechaInicio: start,
-      fechaFin: end,
-      cartItems: [],
-      selectedAddons: [],
-      unitSlotDraft,
-      unitPaxDraft,
-      cuponCodigo: '',
-      cuponResult: null,
-      clienteNombre: (appState.currentUser && appState.currentUser.nombre) || '',
-      clienteEmail: (appState.currentUser && appState.currentUser.email) || '',
-      clienteTelefono: (appState.currentUser && appState.currentUser.telefono) || '',
-      notas: '',
-      aceptoTerminos: false,
-      expiraTransferenciaEn: null,
-      createdReserva: null
-    };
+    // Conserva el carrito si el usuario vuelve a la misma ficha con items ya agregados;
+    // sólo se reinicia al abrir un emprendimiento distinto o sin carrito previo.
+    const prev = appState.booking;
+    const keepCart =
+      prev && prev.fichaId === fichaId && Array.isArray(prev.cartItems) && prev.cartItems.length > 0;
+    if (keepCart) {
+      prev.step = 1;
+      prev.createdReserva = null;
+    } else {
+      appState.booking = {
+        fichaId,
+        step: 1,
+        fechaInicio: start,
+        fechaFin: end,
+        cartItems: [],
+        selectedAddons: [],
+        unitSlotDraft,
+        unitPaxDraft,
+        cuponCodigo: '',
+        cuponResult: null,
+        clienteNombre: (appState.currentUser && appState.currentUser.nombre) || '',
+        clienteEmail: (appState.currentUser && appState.currentUser.email) || '',
+        clienteTelefono: (appState.currentUser && appState.currentUser.telefono) || '',
+        notas: '',
+        aceptoTerminos: false,
+        expiraTransferenciaEn: null,
+        createdReserva: null
+      };
+    }
 
     document.querySelectorAll('.role-view').forEach((v) => v.classList.remove('active'));
     document.getElementById('view-ficha-detalle').classList.add('active');
@@ -3655,63 +3665,101 @@
   async function updateFloatingCartButton(fichaArg, empArg) {
     const wrap = document.getElementById('header-cart');
     if (!wrap) return;
-    const hideCart = () => {
+    const setExpanded = (v) => {
+      const t = document.getElementById('header-cart-btn');
+      if (t) t.setAttribute('aria-expanded', v ? 'true' : 'false');
+    };
+    // El carrito se muestra en todo el contexto de viajero (catálogo, ficha y página de carrito),
+    // incluso vacío (badge 0). Se oculta sólo en paneles de emprendedor/admin.
+    const isClientContext =
+      appState.activeRole === 'cliente' ||
+      document.getElementById('view-ficha-detalle').classList.contains('active') ||
+      document.getElementById('view-carrito').classList.contains('active');
+    if (!isClientContext) {
       wrap.hidden = true;
       wrap.classList.remove('open');
-      const b2 = document.getElementById('header-cart-btn');
-      if (b2) b2.setAttribute('aria-expanded', 'false');
-    };
-    const isClientContext = appState.activeRole === 'cliente' || document.getElementById('view-ficha-detalle').classList.contains('active');
-    const b = appState.booking;
-    if (!isClientContext || !b || !b.fichaId || !Array.isArray(b.cartItems) || b.cartItems.length === 0) {
-      hideCart();
+      setExpanded(false);
       return;
     }
-    const ficha = fichaArg || (await Store.getFichaById(b.fichaId));
-    if (!ficha) {
-      hideCart();
-      return;
-    }
-    const emps = empArg ? [empArg] : await Store.getEmprendedores();
-    const emp = empArg || emps.find((e) => e.id === ficha.emprendedorId);
-    const opMode = global.BioTourFormalizacion ? global.BioTourFormalizacion.getOperatingMode(emp) : { canUseBookings: true };
-    if (!opMode.canUseBookings) {
-      hideCart();
-      return;
-    }
-    const pricing = Store.calculateCartPricing(ficha, b.cartItems, b.fechaInicio, b.fechaFin, b.selectedAddons || []);
-    const itemCount = b.cartItems.reduce((acc, it) => acc + (Number(it.cantidad) || 1), 0) + (b.selectedAddons ? b.selectedAddons.length : 0);
-    const badgeEl = document.getElementById('header-cart-badge');
-    if (badgeEl) badgeEl.textContent = itemCount;
 
+    const b = appState.booking;
+    const badgeEl = document.getElementById('header-cart-badge');
     const dd = document.getElementById('header-cart-dropdown');
+
+    // ¿Hay un carrito con items en un emprendimiento con reservas online?
+    let ficha = null;
+    let pricing = null;
+    let itemCount = 0;
+    let hasItems = false;
+    if (b && b.fichaId && Array.isArray(b.cartItems) && b.cartItems.length > 0) {
+      ficha = fichaArg || (await Store.getFichaById(b.fichaId));
+      if (ficha) {
+        const emps = empArg ? [empArg] : await Store.getEmprendedores();
+        const emp = empArg || emps.find((e) => e.id === ficha.emprendedorId);
+        const opMode = global.BioTourFormalizacion ? global.BioTourFormalizacion.getOperatingMode(emp) : { canUseBookings: true };
+        if (opMode.canUseBookings) {
+          pricing = Store.calculateCartPricing(ficha, b.cartItems, b.fechaInicio, b.fechaFin, b.selectedAddons || []);
+          itemCount = b.cartItems.reduce((acc, it) => acc + (Number(it.cantidad) || 1), 0) + (b.selectedAddons ? b.selectedAddons.length : 0);
+          hasItems = true;
+        }
+      }
+    }
+
+    if (badgeEl) badgeEl.textContent = hasItems ? itemCount : 0;
+
     if (dd) {
-      const lineasHtml = (pricing.desgloseLineas || [])
-        .map(
-          (l) =>
-            `<div class="hc-line"><span>${escapeHtml(l.etiqueta)}</span><span>${formatCLP(l.monto || 0)}</span></div>`
-        )
-        .join('');
-      dd.innerHTML = `
-        <div class="hc-head">
-          <strong>Tu carrito</strong>
-          <span class="hc-sub">${escapeHtml(ficha.titulo)} · ${escapeHtml(ficha.comuna)}</span>
-        </div>
-        <div class="hc-lines">${lineasHtml || '<div class="header-cart-empty">Tu carrito está vacío.</div>'}</div>
-        <div class="hc-total"><span>Total</span><strong>${formatCLP(pricing.precioBruto || 0)}</strong></div>
-        <button type="button" class="btn btn-primary hc-pay" id="header-cart-pay">Ir al carrito &rarr;</button>
-      `;
-      const payBtn = document.getElementById('header-cart-pay');
-      if (payBtn) {
-        payBtn.addEventListener('click', () => {
-          wrap.classList.remove('open');
-          const trigger = document.getElementById('header-cart-btn');
-          if (trigger) trigger.setAttribute('aria-expanded', 'false');
-          openCarritoPage();
-        });
+      if (hasItems) {
+        const lineasHtml = (pricing.desgloseLineas || [])
+          .map(
+            (l) =>
+              `<div class="hc-line"><span>${escapeHtml(l.etiqueta)}</span><span>${formatCLP(l.monto || 0)}</span></div>`
+          )
+          .join('');
+        dd.innerHTML = `
+          <div class="hc-head">
+            <strong>Tu carrito</strong>
+            <span class="hc-sub">${escapeHtml(ficha.titulo)} · ${escapeHtml(ficha.comuna)}</span>
+          </div>
+          <div class="hc-lines">${lineasHtml}</div>
+          <div class="hc-total"><span>Total</span><strong>${formatCLP(pricing.precioBruto || 0)}</strong></div>
+          <button type="button" class="btn btn-primary hc-pay" id="header-cart-pay">Ir al carrito &rarr;</button>
+        `;
+        const payBtn = document.getElementById('header-cart-pay');
+        if (payBtn) {
+          payBtn.addEventListener('click', () => {
+            wrap.classList.remove('open');
+            setExpanded(false);
+            openCarritoPage();
+          });
+        }
+      } else {
+        dd.innerHTML = `
+          <div class="hc-head"><strong>Tu carrito</strong></div>
+          <div class="header-cart-empty">Tu carrito está vacío.<br>Agrega hospedajes o experiencias para reservar.</div>
+          <button type="button" class="btn btn-outline hc-pay" id="header-cart-explore">Explorar destinos</button>
+        `;
+        const exBtn = document.getElementById('header-cart-explore');
+        if (exBtn) {
+          exBtn.addEventListener('click', () => {
+            wrap.classList.remove('open');
+            setExpanded(false);
+            goToCatalog();
+          });
+        }
       }
     }
     wrap.hidden = false;
+  }
+
+  // Navega al catálogo (vista cliente) sin perder el carrito. Opcional: fija la modalidad.
+  async function goToCatalog(modalidad) {
+    if (modalidad) appState.filters.modalidad = modalidad;
+    appState.filters.fromAssistant = false;
+    appState.activeRole = 'cliente';
+    document.querySelectorAll('.role-view').forEach((v) => v.classList.remove('active'));
+    document.getElementById('view-cliente').classList.add('active');
+    await renderClientCatalog();
+    updateFloatingCartButton();
   }
 
   // Compatibilidad: el antiguo pop-up de checkout ahora es la página de carrito.
@@ -3979,20 +4027,36 @@
           </div>
 
           <div class="payment-split-box">
-            <div class="payment-split-row">
-              <span>Total reserva</span>
-              <strong>${formatCLP(total)} CLP</strong>
-            </div>
             ${
               descuento > 0
-                ? `<div class="payment-split-row" style="color:var(--exito);">
+                ? `<div class="payment-split-row">
+                    <span>Precio base</span>
+                    <strong>${formatCLP(cartPricing.precioBruto)} CLP</strong>
+                  </div>
+                  <div class="payment-split-row" style="color:var(--exito);">
                     <span>Descuento aplicado</span>
                     <strong>- ${formatCLP(descuento)}</strong>
                   </div>`
                 : ''
             }
+            <div class="payment-split-row">
+              <span>Subtotal</span>
+              <strong>${formatCLP(payBreak.montoNeto)} CLP</strong>
+            </div>
+            <div class="payment-split-row">
+              <span>IVA (19%)</span>
+              <strong>${formatCLP(payBreak.iva)} CLP</strong>
+            </div>
+            ${
+              payBreak.comisionPasarela > 0
+                ? `<div class="payment-split-row">
+                    <span>Comisión de la pasarela (2%)</span>
+                    <strong>${formatCLP(payBreak.comisionPasarela)} CLP</strong>
+                  </div>`
+                : ''
+            }
             <div class="payment-split-row" style="border-top:1px solid var(--borde); padding-top:6px; margin-top:4px;">
-              <span>Total a pagar en línea</span>
+              <span><strong>Total a pagar en línea</strong></span>
               <strong style="color:var(--verde-musgo);">${formatCLP(total)} CLP</strong>
             </div>
             <div class="field-hint" style="margin-top:4px;">El pago se realiza en línea al confirmar, directo al emprendedor.</div>
@@ -8735,19 +8799,15 @@
 
     // Enlaces limpios de navegación en el header comercial (Hospedajes / Experiencias / Planes)
     document.querySelectorAll('[data-header-nav]').forEach((navBtn) => {
-      navBtn.addEventListener('click', () => {
+      navBtn.addEventListener('click', async () => {
         const target = navBtn.getAttribute('data-header-nav');
         document.querySelectorAll('[data-header-nav]').forEach((b) => b.classList.toggle('active', b === navBtn));
         if (target === 'emprende' || target === 'planes') {
           openModal('modal-emprende');
           return;
         }
-        if (appState.activeRole !== 'cliente') {
-          switchRole('cliente');
-        }
-        appState.filters.modalidad = target;
-        appState.filters.fromAssistant = false;
-        renderClientCatalog();
+        // Navega al catálogo conservando el carrito (incluso desde la página de carrito o una ficha).
+        await goToCatalog(target);
         const catEl = document.getElementById('catalogo-experiencias');
         if (catEl) catEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
       });
@@ -9150,6 +9210,7 @@
       await switchRole('admin');
     } else {
       await renderClientCatalog();
+      updateFloatingCartButton();
     }
   });
 })(window);
