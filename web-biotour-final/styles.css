@@ -3845,8 +3845,11 @@ button.today-rail-row:hover {
 }
 
 @media (min-width: 760px) {
-  .portada-grid {
+  .portada-grid,
+  .portada-spotlight {
+    display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
   }
 }
 
@@ -6379,6 +6382,54 @@ button.today-rail-row:hover {
   .reveal-on-scroll {
     opacity: 1;
     transform: none;
+  }
+}
+
+/* Móvil (< 760px): Carruseles horizontales táctiles (1 tarjeta + asomo) y header compacto en 1 fila */
+@media (max-width: 759px) {
+  .header-nav {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    justify-content: flex-start;
+    gap: 14px;
+    padding-bottom: 2px;
+  }
+  .header-nav::-webkit-scrollbar {
+    display: none;
+  }
+  .header-nav-link {
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  #portada-destacada-section {
+    padding: 18px 14px 20px;
+  }
+  .portada-grid,
+  .portada-spotlight,
+  .showcase-grid {
+    display: flex;
+    flex-direction: row;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-behavior: smooth;
+    -webkit-overflow-scrolling: touch;
+    gap: 14px;
+    padding-bottom: 6px;
+    scrollbar-width: none;
+  }
+  .portada-grid::-webkit-scrollbar,
+  .portada-spotlight::-webkit-scrollbar,
+  .showcase-grid::-webkit-scrollbar {
+    display: none;
+  }
+  .portada-grid > .portada-card,
+  .portada-spotlight > .portada-card,
+  .showcase-grid > .showcase-card {
+    flex: 0 0 86%;
+    min-width: 86%;
+    scroll-snap-align: start;
   }
 }
 

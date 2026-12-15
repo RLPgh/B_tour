@@ -2411,11 +2411,15 @@
           .join('');
 
         let activeSlide = 0;
-        const setSlide = (nextIdx) => {
+        const setSlide = (nextIdx, scrollMobile = false) => {
           activeSlide = (nextIdx + validPortadas.length) % validPortadas.length;
-          portadaGrid.querySelectorAll('.portada-spotlight-card').forEach((card, idx) => {
+          const cards = portadaGrid.querySelectorAll('.portada-spotlight-card');
+          cards.forEach((card, idx) => {
             card.classList.toggle('is-featured-slide', idx === activeSlide);
           });
+          if (scrollMobile && cards[activeSlide] && global.innerWidth < 760) {
+            portadaGrid.scrollTo({ left: cards[activeSlide].offsetLeft - 12, behavior: 'smooth' });
+          }
           if (portadaDots) {
             portadaDots.querySelectorAll('.portada-dot').forEach((dot, idx) => {
               dot.classList.toggle('active', idx === activeSlide);
@@ -2435,14 +2439,14 @@
                   .join('')
               : '';
           portadaDots.querySelectorAll('[data-portada-dot]').forEach((dot) => {
-            dot.addEventListener('click', () => setSlide(Number(dot.getAttribute('data-portada-dot')) || 0));
+            dot.addEventListener('click', () => setSlide(Number(dot.getAttribute('data-portada-dot')) || 0, true));
           });
         }
 
         const prevBtn = document.getElementById('portada-prev');
         const nextBtn = document.getElementById('portada-next');
-        if (prevBtn) prevBtn.onclick = () => setSlide(activeSlide - 1);
-        if (nextBtn) nextBtn.onclick = () => setSlide(activeSlide + 1);
+        if (prevBtn) prevBtn.onclick = () => setSlide(activeSlide - 1, true);
+        if (nextBtn) nextBtn.onclick = () => setSlide(activeSlide + 1, true);
 
         const reducedMotion = global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches;
         if (validPortadas.length > 1 && !reducedMotion) {
