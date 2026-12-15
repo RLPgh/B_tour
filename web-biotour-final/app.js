@@ -1812,8 +1812,6 @@
                       rateNote = `El plazo de ${ventanaResenaDias} días corridos para evaluar esta reserva ya venció.`;
                     }
                   }
-                  const anticipo = r.montoAnticipo50 != null ? r.montoAnticipo50 : Math.round(r.totalTransferir * 0.5);
-                  const saldo = r.saldoPendiente50 != null ? r.saldoPendiente50 : r.totalTransferir - anticipo;
                   const addonsTxt = Array.isArray(r.serviciosAdicionales) && r.serviciosAdicionales.length > 0
                     ? ` · Adicionales: ${r.serviciosAdicionales.map((a) => a.nombre).join(', ')}`
                     : '';
@@ -1825,7 +1823,7 @@
                   const cancelBlock = esCancelable
                     ? `<div class="cancel-res-box" style="margin-top:8px; border-top:1px dashed #e0e0e0; padding-top:8px;">
                         <div class="field-hint" style="margin:0 0 6px;">
-                          Política <strong>${escapeHtml(polLabel)}</strong>. Si cancelas ahora: <strong>${refundPrev.pct}% de devolución</strong> (${formatCLP(refundPrev.montoDevolucion)} sobre el anticipo pagado) · <em>${escapeHtml(refundPrev.tramoLabel)}</em>.
+                          Política <strong>${escapeHtml(polLabel)}</strong>. Si cancelas ahora: <strong>${refundPrev.pct}% de devolución</strong> (${formatCLP(refundPrev.montoDevolucion)} sobre el total pagado) · <em>${escapeHtml(refundPrev.tramoLabel)}</em>.
                         </div>
                         <div style="display:flex; gap:8px; flex-wrap:wrap;">
                           <button type="button" class="btn btn-outline btn-sm" data-cancel-res="${escapeHtml(r.id)}" data-cancel-pct="${refundPrev.pct}" data-cancel-monto="${refundPrev.montoDevolucion}">Cancelar reserva</button>
@@ -1865,11 +1863,8 @@
                         <span class="badge ${r.estado === 'Reservado' || r.estado === 'Completada' ? 'badge-ok' : r.estado === 'Pendiente' ? 'badge-warn' : 'badge-danger'}">${escapeHtml(r.estado)}</span>
                       </div>
                       <div style="font-size:0.9rem;">
-                        <strong>Total:</strong> ${formatCLP(r.totalTransferir)} ·
-                        <strong>Voucher 1 (50%):</strong> ${formatCLP(anticipo)} ·
-                        <strong>Voucher 2 al llegar (50%):</strong> ${formatCLP(saldo)} (${r.voucher2Recibido ? 'Pagado' : 'Pendiente al llegar'})
+                        <strong>Total:</strong> ${formatCLP(r.totalTransferir)} <span class="field-hint">· Pago en línea${r.estado === 'Pendiente' ? ' (por confirmar con el emprendedor)' : ''}</span>
                       </div>
-                      ${r.voucher1 ? `<div style="margin-top:6px;"><button type="button" class="btn btn-outline btn-sm" data-mi-voucher="${escapeHtml(r.id)}">Ver mi comprobante (Voucher 1)</button></div>` : ''}
                       ${cancelBlock}
                       ${
                         canRate
