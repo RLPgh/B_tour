@@ -456,6 +456,13 @@
         usados += Math.max(1, Number(unit.porPersona ? it.personas : it.cantidad) || 1);
       });
     });
+    // Reservas anotadas por el emprendedor (teléfono / WhatsApp).
+    (state.anotaciones || []).forEach((a) => {
+      if (a.fichaId !== ficha.id || a.unidadId !== unit.id || a.fecha !== fecha) return;
+      const otra = horarioDe(a.bloqueHorario);
+      if (hora && otra && hora !== otra) return;
+      usados += a.cantidad;
+    });
     return Math.max(0, total - usados);
   }
 
@@ -5175,8 +5182,60 @@
       return state.disponibilidad[fichaId];
     },
 
-    async registerManualBooking(fichaId, dateStr, nota, bloqueHorario = null, unitId = null) {
+    async getAnotaciones(fichaId) {
+      return (loadState().anotaciones || []).filter((a) => a.fichaId === fichaId);
+    },
+
+    async removeAnotacion(id) {
       const state = loadState();
+      const a = (state.anotaciones || []).find((x) => x.id === id);
+      if (!a) throw new Error('Anotación no encontrada.');
+      state.anotaciones = state.anotaciones.filter((x) => x.id !== id);
+      pushAudit(state, 'Emprendedor (Calendario)', 'Reserva tel/WhatsApp quitada', `${a.fecha} · ${a.cantidad} · "${a.nota}".`);
+      saveState(state);
+      return a;
+    },
+
+    // Bloqueos para el calendario externo: incluye los hospedajes que se llenaron con anotaciones.
+    async getDisponibilidadIcal(fichaId) {
+      const state = loadState();
+      const ficha = state.fichas.find((f) => f.id === fichaId);
+      const out = { ...(state.disponibilidad[fichaId] || {}) };
+      (state.anotaciones || []).forEach((a) => {
+        const unit = ficha && (ficha.unidades || []).find((u) => u.id === a.unidadId);
+        if (a.fichaId !== fichaId || !unit || unit.tipo === 'experiencia') return;
+        if (cuposDisponibles(state, ficha, unit, a.fecha) === 0) {
+          out[makeAvailabilityKey(a.fecha, null, unit.id)] = { estado: 'manual', unitId: unit.id };
+        }
+      });
+      return out;
+    },
+
+    async registerManualBooking(fichaId, dateStr, nota, bloqueHorario = null, unitId = null, cantidad = 1) {
+      const state = loadState();
+      const ficha = state.fichas.find((f) => f.id === fichaId);
+      const unit = ficha && (ficha.unidades || []).find((u) => u.id === unitId);
+      if (unit) {
+        const pide = Math.floor(Number(cantidad));
+        if (!dateStr) throw new Error('Selecciona una fecha.');
+        if (!(pide >= 1)) throw new Error('Indica una cantidad de al menos 1.');
+        const quedan = cuposDisponibles(state, ficha, unit, dateStr, bloqueHorario);
+        if (pide > quedan) throw new Error(`No hay cupo suficiente: quedan ${quedan}.`);
+        if (!Array.isArray(state.anotaciones)) state.anotaciones = [];
+        const anotacion = {
+          id: generateId('anot'),
+          fichaId,
+          unidadId: unit.id,
+          fecha: dateStr,
+          bloqueHorario: horarioDe(bloqueHorario),
+          cantidad: pide,
+          nota: (nota || 'Reserva por teléfono / WhatsApp').trim()
+        };
+        state.anotaciones.push(anotacion);
+        pushAudit(state, 'Emprendedor (Calendario)', 'Reserva tel/WhatsApp anotada', `${dateStr} · ${pide} · "${anotacion.nota}".`);
+        saveState(state);
+        return anotacion;
+      }
       if (!state.disponibilidad[fichaId]) state.disponibilidad[fichaId] = {};
       const key = makeAvailabilityKey(dateStr, bloqueHorario, unitId);
       const cleanNota = (nota || 'Reserva anotada por teléfono / WhatsApp').trim();

@@ -4528,8 +4528,14 @@
       ? (Array.isArray(targetUnit.bloquesHorarios) && targetUnit.bloquesHorarios.length > 0 ? targetUnit.bloquesHorarios : ['Día completo'])
       : (Array.isArray(ficha.bloquesHorarios) && ficha.bloquesHorarios.length > 0 ? ficha.bloquesHorarios : ['Día completo']);
     const hasCustomSlots = rawSlots.some((s) => s !== 'Día completo');
-    const calendarSlots = hasCustomSlots ? ['Día completo', ...rawSlots.filter((s) => s !== 'Día completo')] : ['Día completo'];
-    const defaultSlot = calendarSlots.includes(prefillSlot || appState.calSlot) ? prefillSlot || appState.calSlot : 'Día completo';
+    const calendarSlots = hasCustomSlots ? rawSlots.filter((s) => s !== 'Día completo') : ['Día completo'];
+    const defaultSlot = calendarSlots.includes(prefillSlot || appState.calSlot) ? prefillSlot || appState.calSlot : calendarSlots[0];
+    const cantidadFieldHtml = (u) => {
+      if (!u) return '';
+      const total = Store.cuposDe(u, null);
+      if (total <= 1) return '<input type="hidden" id="quick-manual-qty" value="1">';
+      return `<div class="field"><label for="quick-manual-qty">${u.porPersona ? 'Número de personas' : 'Cantidad de unidades'} *</label><input type="number" id="quick-manual-qty" min="1" step="1" required value="1"></div>`;
+    };
     const defaultDate = prefillDate || appState.calSelectedDate || isoOffset(2);
 
     titleEl.textContent = '+ Reserva teléfono / WhatsApp';
@@ -4539,8 +4545,8 @@
         : (Array.isArray(ficha.bloquesHorarios) && ficha.bloquesHorarios.length > 0 ? ficha.bloquesHorarios : ['Día completo']);
       const hasCustom = slotsRaw.some((s) => s !== 'Día completo');
       if (!hasCustom) return '';
-      const opts = ['Día completo', ...slotsRaw.filter((s) => s !== 'Día completo')];
-      const active = opts.includes(selSlot) ? selSlot : 'Día completo';
+      const opts = slotsRaw.filter((s) => s !== 'Día completo');
+      const active = opts.includes(selSlot) ? selSlot : opts[0];
       return `<div class="field"><label for="quick-manual-slot">Bloque horario</label><select id="quick-manual-slot">${opts.map((sl) => `<option value="${escapeHtml(sl)}" ${active === sl ? 'selected' : ''}>${escapeHtml(sl)}</option>`).join('')}</select></div>`;
     };
 
@@ -4553,8 +4559,9 @@
         }
         <div class="field"><label for="quick-manual-date">Fecha</label><input type="date" id="quick-manual-date" required value="${escapeHtml(defaultDate)}"></div>
         <div id="quick-manual-slot-wrap">${buildSlotFieldHtml(targetUnit, defaultSlot)}</div>
+        <div id="quick-manual-qty-wrap">${cantidadFieldHtml(targetUnit)}</div>
         <div class="field"><label for="quick-manual-note">Nombre o nota *</label><input type="text" id="quick-manual-note" required placeholder="Ej: Familia Muñoz"></div>
-        <button type="submit" class="btn btn-primary btn-block">Bloquear fecha</button>
+        <button type="submit" class="btn btn-primary btn-block">Anotar reserva</button>
       </form>
     `;
     openModal('modal-emp-quick-action');
@@ -4563,7 +4570,8 @@
       unitSelectEl.addEventListener('change', () => {
         const nextU = units.find((u) => u.id === unitSelectEl.value) || null;
         const wrap = document.getElementById('quick-manual-slot-wrap');
-        if (wrap) wrap.innerHTML = buildSlotFieldHtml(nextU, 'Día completo');
+        if (wrap) wrap.innerHTML = buildSlotFieldHtml(nextU, null);
+        document.getElementById('quick-manual-qty-wrap').innerHTML = cantidadFieldHtml(nextU);
       });
     }
     document.getElementById('form-emp-quick-manual').addEventListener('submit', async (e) => {
@@ -4576,10 +4584,11 @@
           document.getElementById('quick-manual-date').value,
           document.getElementById('quick-manual-note').value,
           slotEl ? slotEl.value : 'Día completo',
-          unitEl ? unitEl.value : targetUnitId
+          unitEl ? unitEl.value : targetUnitId,
+          (document.getElementById('quick-manual-qty') || {}).value || 1
         );
         closeModal('modal-emp-quick-action');
-        showToast('Bloqueo registrado.');
+        showToast('Reserva anotada.');
         await renderEmprendedorPanel();
       } catch (err) {
         showToast(err.message, true);
@@ -4876,6 +4885,16 @@
     return { nombre: clean || 'Turno', inicio: '10:00', fin: '13:00' };
   }
 
+  // Reservas anotadas y cupos de la ficha que se está viendo en el calendario del emprendedor.
+  let calAnotaciones = [];
+  let calCupos = () => 0;
+
+  function renderAnotacionesHtml(lista) {
+    return lista
+      .map((a) => `<div class="day-slot-simple"><div><span class="badge badge-comuna">Tel/WA · ${a.cantidad}</span><span class="day-slot-note">${escapeHtml(a.nota)}</span></div><button type="button" class="btn btn-outline btn-xs" data-anot-del="${escapeHtml(a.id)}" aria-label="Quitar anotación de ${escapeHtml(a.nota)}">Quitar</button></div>`)
+      .join('');
+  }
+
   function getDaySnapshot(isoDate, ficha, disp, reservasEmp, activeUnit = null) {
     const rawSlots = activeUnit
       ? (Array.isArray(activeUnit.bloquesHorarios) && activeUnit.bloquesHorarios.length > 0 ? activeUnit.bloquesHorarios : ['Día completo'])
@@ -4893,7 +4912,9 @@
     );
     const stockTotal = activeUnit ? Math.max(1, Number(activeUnit.stock) || 1) : 1;
     const stockUsado = activeUnit && activeUnit.tipo !== 'experiencia' ? getUnitReservedQtyForDate(fullDayReservas, activeUnit) : fullDayReservas.length;
-    const stockLibre = Math.max(0, stockTotal - stockUsado);
+    const anotaciones = activeUnit ? calAnotaciones.filter((a) => a.unidadId === activeUnit.id && a.fecha === isoDate) : [];
+    const anotDia = anotaciones.filter((a) => !a.bloqueHorario);
+    const stockLibre = Math.max(0, stockTotal - stockUsado - anotDia.reduce((n, a) => n + a.cantidad, 0));
 
     const slotStates = customSlots.map((slot) => {
       const key = Store.makeAvailabilityKey(isoDate, slot, unitIdKey);
@@ -4910,7 +4931,10 @@
       else if (entry && entry.estado === 'pendiente') status = 'pendiente';
       else if (entry && entry.estado === 'ocupado') status = 'ocupado';
       else if ((entry && entry.estado === 'manual') || isWholeDayManual) status = 'manual';
-      return { slot, status, dispEntry: entry, blockedByWholeDay: !entry && isWholeDayManual, reservas: slotReservas };
+      const anot = anotaciones.filter((a) => a.bloqueHorario === slot);
+      const quedan = activeUnit ? calCupos(activeUnit, isoDate, slot) : 0;
+      if (status === 'libre' && anot.length > 0 && quedan === 0) status = 'manual';
+      return { slot, status, dispEntry: entry, blockedByWholeDay: !entry && isWholeDayManual, reservas: slotReservas, anot, quedan };
     });
 
     const manualCount = (isWholeDayManual ? 1 : 0) + slotStates.filter((s) => s.dispEntry && s.dispEntry.estado === 'manual').length;
@@ -4925,6 +4949,8 @@
       fullDayReservas,
       wholeDayDisp,
       isWholeDayManual,
+      anotDia,
+      anotCount: anotaciones.length,
       slotStates,
       manualCount,
       freeSlotsCount,
@@ -4987,6 +5013,15 @@
       } else {
         bodyHtml = `<div class="day-slot-simple"><span class="day-slot-free-text">Disponible${stockInfo}</span><div class="day-slot-mini-actions"><button type="button" class="btn btn-outline btn-xs" data-slot-toggle-date="${escapeHtml(snap.isoDate)}" data-slot-toggle-name="Día completo" ${unitAttr}>Bloquear</button><button type="button" class="btn btn-outline btn-xs" data-slot-manual-date="${escapeHtml(snap.isoDate)}" data-slot-manual-name="Día completo" ${unitAttr}>+ Tel/WA</button></div></div>`;
       }
+      if (snap.anotDia.length > 0 && !snap.isWholeDayManual) {
+        if (snap.fullDayReservas.length === 0) {
+          bandCls = snap.stockLibre > 0 ? 'parcial' : 'manual';
+          bodyHtml = snap.stockLibre > 0
+            ? `<div class="day-slot-simple"><span class="day-slot-free-text">Quedan ${snap.stockLibre} de ${snap.stockTotal}</span><button type="button" class="btn btn-outline btn-xs" data-slot-manual-date="${escapeHtml(snap.isoDate)}" data-slot-manual-name="Día completo" ${unitAttr}>+ Tel/WA</button></div>`
+            : '';
+        }
+        bodyHtml = renderAnotacionesHtml(snap.anotDia) + bodyHtml;
+      }
       rows.push(`<div class="day-slot-row status-${bandCls}"><div class="day-slot-time"><strong>${isExp ? 'Día completo' : 'Hospedaje / Por noche'}</strong></div><div class="day-slot-content">${bodyHtml}</div></div>`);
     }
 
@@ -5002,6 +5037,12 @@
         }</div>`;
       } else {
         bodyHtml = `<div class="day-slot-simple"><span class="day-slot-free-text">Turno disponible</span><div class="day-slot-mini-actions"><button type="button" class="btn btn-outline btn-xs" data-slot-toggle-date="${escapeHtml(snap.isoDate)}" data-slot-toggle-name="${escapeHtml(st.slot)}" ${unitAttr}>Bloquear</button><button type="button" class="btn btn-outline btn-xs" data-slot-manual-date="${escapeHtml(snap.isoDate)}" data-slot-manual-name="${escapeHtml(st.slot)}" ${unitAttr}>+ Tel/WA</button></div></div>`;
+      }
+      if (unit && !(st.dispEntry && st.dispEntry.estado === 'manual') && !st.blockedByWholeDay && (st.anot.length > 0 || st.reservas.length > 0)) {
+        const libre = st.quedan > 0
+          ? `<div class="day-slot-simple"><span class="day-slot-free-text">Quedan ${st.quedan} de ${Store.cuposDe(unit, st.slot)} cupos</span><div class="day-slot-mini-actions">${st.reservas.length === 0 ? `<button type="button" class="btn btn-outline btn-xs" data-slot-toggle-date="${escapeHtml(snap.isoDate)}" data-slot-toggle-name="${escapeHtml(st.slot)}" ${unitAttr}>Bloquear</button>` : ''}<button type="button" class="btn btn-outline btn-xs" data-slot-manual-date="${escapeHtml(snap.isoDate)}" data-slot-manual-name="${escapeHtml(st.slot)}" ${unitAttr}>+ Tel/WA</button></div></div>`
+          : '<span class="day-slot-free-text">Sin cupos</span>';
+        bodyHtml = (st.reservas.length > 0 ? `<div class="day-booking-stack">${st.reservas.map(renderAgendaBookingMiniRow).join('')}</div>` : '') + renderAnotacionesHtml(st.anot) + libre;
       }
       rows.push(`<div class="day-slot-row status-${st.status}"><div class="day-slot-time"><strong>${escapeHtml(st.slot)}</strong></div><div class="day-slot-content">${bodyHtml}</div></div>`);
     });
@@ -5062,7 +5103,7 @@
         <div class="day-agenda-head">
           <div>
             <h4 class="day-agenda-title">${escapeHtml(formatCalDateHuman(snap.isoDate))}${activeUnit ? ` — ${escapeHtml(activeUnit.nombre)}` : ''}</h4>
-            <p class="day-agenda-summary">${snap.activeReservas.length} reserva(s) · ${snap.manualCount} bloqueo(s)${activeUnit && activeUnit.tipo !== 'experiencia' ? ` · Stock ${snap.stockLibre}/${snap.stockTotal}` : ''}</p>
+            <p class="day-agenda-summary">${snap.activeReservas.length} reserva(s) · ${snap.manualCount} bloqueo(s)${snap.anotCount ? ` · ${snap.anotCount} anotada(s)` : ''}${activeUnit && activeUnit.tipo !== 'experiencia' ? ` · Stock ${snap.stockLibre}/${snap.stockTotal}` : ''}</p>
           </div>
           <div class="day-agenda-head-actions">
             <button type="button" class="btn btn-primary btn-xs" data-slot-manual-date="${escapeHtml(snap.isoDate)}" data-slot-manual-name="${escapeHtml(snap.customSlots.length > 0 ? snap.customSlots[0] : 'Día completo')}" ${unitAttr}>+ Anotar tel/WA</button>
@@ -5080,6 +5121,8 @@
       container.innerHTML = '<div class="panel-tab-loading" role="status">Cargando calendario…</div>';
     }
     const disp = await Store.getDisponibilidad(ficha.id);
+    calAnotaciones = await Store.getAnotaciones(ficha.id);
+    calCupos = await Store.getCupos(ficha.id);
     const reservasEmp = reservasEmpArg || (await Store.getReservas({ emprendedorId: emp.id }));
     const gcalBackendReady = await gcalReady();
     let gcalRealStatus = null;
@@ -5217,6 +5260,7 @@
           let anyPending = false;
           let anyOccupied = false;
           let anyManual = false;
+          let anyAnot = false;
           let totalDayRes = 0;
           units.forEach((u, idx) => {
             const uSnap = getDaySnapshot(iso, ficha, disp, reservasEmp, u);
@@ -5224,13 +5268,16 @@
             if (uSnap.pendingReservas.length > 0) anyPending = true;
             if (uSnap.activeReservas.length > 0) anyOccupied = true;
             if (uSnap.manualCount > 0) anyManual = true;
-            if (uSnap.activeReservas.length > 0 || uSnap.manualCount > 0) {
+            if (uSnap.anotCount > 0) anyAnot = true;
+            if (uSnap.activeReservas.length > 0 || uSnap.manualCount > 0 || uSnap.anotCount > 0) {
               const shortName = u.nombre.length > 13 ? `${u.nombre.slice(0, 12)}…` : u.nombre;
               const statusTxt = uSnap.pendingReservas.length > 0
                 ? 'Pend.'
                 : uSnap.activeReservas.length > 0
                 ? `${uSnap.activeReservas.length}r`
-                : 'Bloq.';
+                : uSnap.manualCount > 0
+                ? 'Bloq.'
+                : 'Tel/WA';
               pills.push(`<span class="gcal-mini-pill" style="background:${getUnitCalColor(idx)};">${escapeHtml(shortName)} · ${statusTxt}</span>`);
             }
           });
@@ -5238,6 +5285,7 @@
           if (anyPending) { cls = 'pendiente'; tag = 'Pend.'; }
           else if (anyOccupied) { cls = 'parcial'; tag = 'Activo'; }
           else if (anyManual) { cls = 'manual'; tag = 'Bloq.'; }
+          else if (anyAnot) { cls = 'parcial'; tag = 'Tel/WA'; }
           if (pills.length > 0) {
             miniEventsHtml = `<span class="gcal-mini-events">${pills.slice(0, 2).join('')}${pills.length > 2 ? `<span class="gcal-mini-pill" style="background:#555;">+${pills.length - 2} más</span>` : ''}</span>`;
           }
@@ -5251,11 +5299,12 @@
             else if (totalPend > 0) { cls = 'pendiente'; tag = 'Pend.'; }
             else if (activeUnit && activeUnit.tipo !== 'experiencia' && snap.stockTotal > 1) {
               if (snap.stockLibre === 0) { cls = 'ocupado'; tag = 'Lleno'; }
-              else if (snap.stockUsado > 0) { cls = 'parcial'; tag = `${snap.stockLibre}/${snap.stockTotal} lib.`; }
+              else if (snap.stockLibre < snap.stockTotal) { cls = 'parcial'; tag = `${snap.stockLibre}/${snap.stockTotal} lib.`; }
               else { cls = 'libre'; tag = `${snap.stockTotal}/${snap.stockTotal} lib.`; }
             }
             else if (totalRes > 0 && hasCustomSlots && snap.freeSlotsCount > 0) { cls = 'parcial'; tag = `${snap.freeSlotsCount} libre`; }
             else if (totalRes > 0) { cls = 'ocupado'; tag = 'Reserv.'; }
+            else if (snap.anotCount > 0) { cls = hasCustomSlots || snap.stockLibre > 0 ? 'parcial' : 'ocupado'; tag = 'Tel/WA'; }
             if (hasCustomSlots) {
               slotBarsHtml = `<span class="cal-slot-bars" aria-hidden="true">${snap.slotStates.map((st) => `<span class="cal-slot-bar-seg seg-${st.status}"></span>`).join('')}</span>`;
             }
@@ -5296,12 +5345,12 @@
         if (!activeUnit && units.length > 0) {
           const hasAny = units.some((u) => {
             const s = getDaySnapshot(dIso, ficha, disp, reservasEmp, u);
-            return s.activeReservas.length > 0 || s.manualCount > 0;
+            return s.activeReservas.length > 0 || s.manualCount > 0 || s.anotCount > 0;
           });
           if (hasAny) dateSet.add(dIso);
         } else {
           const snapCheck = getDaySnapshot(dIso, ficha, disp, reservasEmp, activeUnit);
-          if (snapCheck.activeReservas.length > 0 || snapCheck.manualCount > 0) dateSet.add(dIso);
+          if (snapCheck.activeReservas.length > 0 || snapCheck.manualCount > 0 || snapCheck.anotCount > 0) dateSet.add(dIso);
         }
       }
       const sortedDates = Array.from(dateSet).sort();
@@ -5426,7 +5475,7 @@
         try {
           if (gcalBackendReady && gcal.conectado) {
             // 1) Publica la disponibilidad (solo fechas) para el feed iCal.
-            const icalEvents = global.BioTourGoogleCalendar.buildIcalEvents(reservasEmp, disp);
+            const icalEvents = global.BioTourGoogleCalendar.buildIcalEvents(reservasEmp, await Store.getDisponibilidadIcal(ficha.id));
             await global.BioTourGoogleCalendar.publishIcal(emp.id, icalEvents);
             // 2) Empuja a Google los eventos de reservas confirmadas futuras.
             const futuras = reservasEmp.filter((r) => (r.estado === 'Reservado' || r.estado === 'Completada') && (r.fechaFin || r.fechaInicio) >= todayIso);
@@ -5459,7 +5508,7 @@
     const goSubBtn = document.getElementById('btn-cal-go-sub');
     if (goSubBtn) goSubBtn.addEventListener('click', () => { appState.empTab = 'suscripcion'; renderEmprendedorPanel(); });
     const copyIcalBtn = document.getElementById('btn-copy-ical-feed');
-    if (copyIcalBtn) copyIcalBtn.addEventListener('click', (e) => {
+    if (copyIcalBtn) copyIcalBtn.addEventListener('click', async (e) => {
       e.preventDefault();
       e.stopPropagation();
       if (gcalBackendReady && gcal.conectado) {
@@ -5467,7 +5516,7 @@
         copyToClipboard(copyIcalBtn.getAttribute('data-ical-url'), 'Enlace iCal copiado.');
       } else {
         // Sin backend: descarga un .ics real generado en el navegador.
-        const icalEvents = global.BioTourGoogleCalendar.buildIcalEvents(reservasEmp, disp);
+        const icalEvents = global.BioTourGoogleCalendar.buildIcalEvents(reservasEmp, await Store.getDisponibilidadIcal(ficha.id));
         global.BioTourGoogleCalendar.downloadIcs(icalEvents, emp.id);
         showToast('Archivo .ics descargado con tu disponibilidad.');
       }
@@ -5577,6 +5626,9 @@
         showToast('Disponibilidad actualizada.');
         await renderEmprendedorPanel();
       } catch (err) { showToast(err.message, true); }
+    }));
+    container.querySelectorAll('[data-anot-del]').forEach((b) => b.addEventListener('click', async () => {
+      try { await Store.removeAnotacion(b.getAttribute('data-anot-del')); showToast('Anotación quitada.'); await renderEmprendedorPanel(); } catch (err) { showToast(err.message, true); }
     }));
     container.querySelectorAll('[data-slot-manual-date]').forEach((b) => b.addEventListener('click', () => openEmpQuickManualModal(emp, ficha, b.getAttribute('data-slot-manual-date'), b.getAttribute('data-slot-manual-name'), b.getAttribute('data-slot-unit-id') || null)));
     container.querySelectorAll('[data-day-close]').forEach((b) => b.addEventListener('click', async () => { try { await Store.blockFullDay(ficha.id, b.getAttribute('data-day-close'), 'Día cerrado completo', b.getAttribute('data-slot-unit-id') || null); showToast('Día cerrado.'); await renderEmprendedorPanel(); } catch (err) { showToast(err.message, true); } }));

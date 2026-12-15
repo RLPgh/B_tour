@@ -6015,3 +6015,4 @@ button.today-rail-row:hover {
   .gcal-slot-edit-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .gcal-slot-edit-row > input:first-child { grid-column: 1 / -1; }
 }
+.day-slot-content > .day-slot-simple + .day-slot-simple { margin-top: 6px; }
