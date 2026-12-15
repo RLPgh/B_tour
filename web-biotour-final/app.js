@@ -9016,6 +9016,65 @@
         openAuthModal('register_pyme', '', { pymeMode: 'vitrina' });
       });
     }
+    let pinnedInfoTipBtn = null;
+    const getInfoTipPortal = () => {
+      let el = document.getElementById('biotour-info-tip-portal');
+      if (!el) {
+        el = document.createElement('div');
+        el.id = 'biotour-info-tip-portal';
+        el.className = 'info-tip-portal';
+        el.setAttribute('role', 'tooltip');
+        document.body.appendChild(el);
+      }
+      return el;
+    };
+    const showFloatingInfoTip = (btn) => {
+      if (!btn) return;
+      const wrap = btn.closest('.info-tip-wrap');
+      const bubble = wrap && wrap.querySelector('.info-tip-bubble');
+      const text = (bubble && bubble.textContent) || btn.getAttribute('aria-label') || '';
+      if (!text.trim()) return;
+      const portal = getInfoTipPortal();
+      portal.textContent = text.trim();
+      portal.classList.add('is-visible');
+      const rect = btn.getBoundingClientRect();
+      const tipRect = portal.getBoundingClientRect();
+      let top = rect.top - tipRect.height - 8;
+      if (top < 10) top = rect.bottom + 8;
+      let left = rect.left + rect.width / 2 - tipRect.width / 2;
+      left = Math.max(12, Math.min(window.innerWidth - tipRect.width - 12, left));
+      portal.style.top = `${Math.round(top)}px`;
+      portal.style.left = `${Math.round(left)}px`;
+    };
+    const hideFloatingInfoTip = () => {
+      const portal = document.getElementById('biotour-info-tip-portal');
+      if (portal) portal.classList.remove('is-visible');
+    };
+
+    document.addEventListener('mouseover', (e) => {
+      const tipBtn = e.target && e.target.closest && e.target.closest('.info-tip-btn');
+      if (tipBtn) showFloatingInfoTip(tipBtn);
+    });
+    document.addEventListener('mouseout', (e) => {
+      const tipBtn = e.target && e.target.closest && e.target.closest('.info-tip-btn');
+      if (tipBtn && pinnedInfoTipBtn !== tipBtn) hideFloatingInfoTip();
+    });
+    document.addEventListener('focusin', (e) => {
+      const tipBtn = e.target && e.target.closest && e.target.closest('.info-tip-btn');
+      if (tipBtn) showFloatingInfoTip(tipBtn);
+    });
+    document.addEventListener('focusout', (e) => {
+      const tipBtn = e.target && e.target.closest && e.target.closest('.info-tip-btn');
+      if (tipBtn && pinnedInfoTipBtn !== tipBtn) hideFloatingInfoTip();
+    });
+    window.addEventListener('scroll', () => {
+      if (pinnedInfoTipBtn && document.body.contains(pinnedInfoTipBtn)) {
+        showFloatingInfoTip(pinnedInfoTipBtn);
+      } else {
+        hideFloatingInfoTip();
+      }
+    }, true);
+
     document.addEventListener('click', (e) => {
       const tipBtn = e.target && e.target.closest && e.target.closest('.info-tip-btn');
       document.querySelectorAll('.info-tip-wrap.is-open').forEach((w) => {
@@ -9025,8 +9084,16 @@
         e.preventDefault();
         e.stopPropagation();
         const wrap = tipBtn.closest('.info-tip-wrap');
-        if (wrap) wrap.classList.toggle('is-open');
+        const opening = pinnedInfoTipBtn !== tipBtn;
+        pinnedInfoTipBtn = opening ? tipBtn : null;
+        if (wrap) wrap.classList.toggle('is-open', opening);
+        if (opening) showFloatingInfoTip(tipBtn);
+        else hideFloatingInfoTip();
         return;
+      }
+      if (pinnedInfoTipBtn) {
+        pinnedInfoTipBtn = null;
+        hideFloatingInfoTip();
       }
       const trigger = e.target && e.target.closest && e.target.closest('[data-open-emprende]');
       if (trigger) openModal('modal-emprende');

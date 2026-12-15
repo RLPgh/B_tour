@@ -6008,30 +6008,29 @@ button.today-rail-row:hover {
   border-color: #212c02;
 }
 .info-tip-bubble {
+  display: none !important;
+}
+.info-tip-portal {
   display: none;
-  position: absolute;
-  bottom: calc(100% + 8px);
-  left: 50%;
-  transform: translateX(-50%);
-  width: max-content;
-  max-width: 240px;
-  padding: 8px 11px;
+  position: fixed;
+  top: 0;
+  left: 0;
+  max-width: 260px;
+  padding: 9px 12px;
   border-radius: 9px;
   background: #212c02;
   color: #fcfdde;
   font-family: 'Quicksand', sans-serif;
-  font-size: 0.78rem;
+  font-size: 0.79rem;
   font-weight: 600;
-  line-height: 1.35;
+  line-height: 1.38;
   white-space: normal;
   text-align: left;
-  box-shadow: 0 8px 20px rgba(33, 44, 2, 0.28);
-  z-index: 1500;
+  box-shadow: 0 10px 24px rgba(33, 44, 2, 0.32);
+  z-index: 9999;
   pointer-events: none;
 }
-.info-tip-wrap:hover .info-tip-bubble,
-.info-tip-wrap:focus-within .info-tip-bubble,
-.info-tip-wrap.is-open .info-tip-bubble {
+.info-tip-portal.is-visible {
   display: block;
 }
 
