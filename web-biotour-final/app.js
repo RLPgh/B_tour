@@ -8312,7 +8312,7 @@
         </section>
 
         <section class="panel-section-flat">
-          <h3>Categorías de Experiencias y Servicios (${categorias.length})</h3>
+          <h3>Categorías de Experiencias y Servicios (${categorias.length}) ${infoTip('Se sincronizan automáticamente con el buscador público, chips y "Te orientamos en 3 clics". Se recomienda mantener entre 8 y 15 categorías macro para no saturar la pantalla (lo específico se encuentra con el buscador con lupa).')}</h3>
           <form id="form-cfg-add-cat" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
             <input type="text" id="cfg-new-cat" class="sheet-search" required placeholder="Ej: Observación de Aves o Termas">
             <button type="submit" class="btn btn-forest btn-sm">+ Agregar categoría</button>
