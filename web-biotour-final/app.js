@@ -3740,10 +3740,12 @@
         `;
         const exBtn = document.getElementById('header-cart-explore');
         if (exBtn) {
-          exBtn.addEventListener('click', () => {
+          exBtn.addEventListener('click', async () => {
             wrap.classList.remove('open');
             setExpanded(false);
-            goToCatalog();
+            await goToCatalog();
+            const catEl = document.getElementById('catalogo-experiencias');
+            if (catEl) catEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
           });
         }
       }
