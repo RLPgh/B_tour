@@ -5329,7 +5329,12 @@
         }
       }
 
-      const totalFinal = Math.max(0, cartPricing.precioBruto - descuento);
+      const metodoPago = ['transferencia', 'kushki', 'mercadopago'].includes(payload.metodoPago)
+        ? payload.metodoPago
+        : 'transferencia';
+      const baseConIva = Math.max(0, cartPricing.precioBruto - descuento);
+      const recargoPasarela = metodoPago === 'kushki' || metodoPago === 'mercadopago' ? Math.round(baseConIva * 0.02) : 0;
+      const totalFinal = baseConIva + recargoPasarela;
       const isOnlyExperience = cartPricing.items.length > 0 && cartPricing.items.every((it) => it.tipo === 'experiencia');
       const pctAnticipo = isOnlyExperience && Number(ficha.porcentajeAnticipoExperiencia) === 100 ? 100 : 50;
       const montoAnticipo50 = pctAnticipo === 100 ? totalFinal : Math.round(totalFinal * 0.5);
@@ -5358,6 +5363,8 @@
         cuponCodigo,
         descuentoMonto: descuento,
         cuponAsumidoPor,
+        metodoPago,
+        recargoPasarela,
         totalTransferir: totalFinal,
         montoAnticipo50,
         saldoPendiente50,

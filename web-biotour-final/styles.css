@@ -1640,7 +1640,8 @@ th {
   max-width: 620px;
 }
 
-.modal-head {
+.modal-head,
+.modal-header {
   position: sticky;
   top: 0;
   background: var(--verde-musgo);
@@ -1653,10 +1654,16 @@ th {
   z-index: 5;
 }
 
-.modal-head h2 {
+.modal-head h2,
+.modal-header h2 {
   color: var(--blanco);
   margin: 0;
   font-size: 1.3rem;
+}
+
+.modal-head .field-hint,
+.modal-header .field-hint {
+  color: rgba(255, 255, 255, 0.85);
 }
 
 .modal-close {
@@ -5964,6 +5971,68 @@ button.today-rail-row:hover {
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
+}
+
+/* Tooltips accesibles (i) — funcionan con hover (PC) y tap/clic (móvil) */
+.info-tip-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+  margin-left: 5px;
+}
+.info-tip-btn {
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  border: 1.5px solid #4d6d48;
+  background: #f2f5eb;
+  color: #212c02;
+  font-family: Georgia, serif;
+  font-style: italic;
+  font-weight: 800;
+  font-size: 11px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  flex-shrink: 0;
+}
+.info-tip-btn:hover,
+.info-tip-btn:focus-visible,
+.info-tip-wrap.is-open .info-tip-btn {
+  background: #212c02;
+  color: #fcfdde;
+  border-color: #212c02;
+}
+.info-tip-bubble {
+  display: none;
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 240px;
+  padding: 8px 11px;
+  border-radius: 9px;
+  background: #212c02;
+  color: #fcfdde;
+  font-family: 'Quicksand', sans-serif;
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.35;
+  white-space: normal;
+  text-align: left;
+  box-shadow: 0 8px 20px rgba(33, 44, 2, 0.28);
+  z-index: 1500;
+  pointer-events: none;
+}
+.info-tip-wrap:hover .info-tip-bubble,
+.info-tip-wrap:focus-within .info-tip-bubble,
+.info-tip-wrap.is-open .info-tip-bubble {
+  display: block;
 }
 
 @media (max-width: 768px) {

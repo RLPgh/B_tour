@@ -430,6 +430,11 @@
       .replace(/'/g, '&#39;');
   }
 
+  function infoTip(text) {
+    const safe = escapeHtml(text);
+    return `<span class="info-tip-wrap"><button type="button" class="info-tip-btn" aria-label="${safe}">i</button><span class="info-tip-bubble" role="tooltip">${safe}</span></span>`;
+  }
+
   function formatCLP(amount) {
     const val = Math.round(Number(amount) || 0);
     return (val < 0 ? '-$' : '$') + Math.abs(val).toLocaleString('es-CL');
@@ -1367,9 +1372,10 @@
   /* ========================================================================
      MODAL AUTH (LOGIN + REGISTRO VIAJERO + AUTO-REGISTRO EMPRENDEDOR)
      ======================================================================== */
-  function openAuthModal(initialTab = 'login', promptNote = '') {
+  function openAuthModal(initialTab = 'login', promptNote = '', opts = {}) {
     appState.authModalTab = initialTab || 'login';
     appState.authPromptNote = promptNote || '';
+    appState.authPymeMode = opts && opts.pymeMode ? opts.pymeMode : '';
     renderAuthModal();
     openModal('modal-auth');
   }
@@ -1663,11 +1669,16 @@
       const termsLink = document.getElementById('reg-t-terms-link');
       if (termsLink) termsLink.addEventListener('click', () => openTermsModal(null, 'viajeros'));
     } else {
+      const isEmpresaMode = appState.authPymeMode === 'empresa';
+      const isVitrinaMode = appState.authPymeMode === 'vitrina';
+      const modeNoticeHtml = isEmpresaMode
+        ? `<div class="notice" style="margin-top:0; margin-bottom:12px;"><strong>Modo seleccionado: Empresa / PYME formalizada</strong> — Con inicio de actividades. Al aprobarse tu cuenta podrás recibir reservas online y pagos 50/50 o pasarela.</div>`
+        : isVitrinaMode
+          ? `<div class="notice notice-warn" style="margin-top:0; margin-bottom:12px;"><strong>Modo seleccionado: Vitrina (sin inicio de actividades)</strong> — Tu ficha se publicará con contacto directo por WhatsApp mientras te formalizas.</div>`
+          : `<p class="field-hint" style="margin-top:0;">Envía tu solicitud con <strong>RUT empresa</strong> (reservas online) o <strong>RUT personal</strong> (modo Vitrina WhatsApp). Tu cuenta quedará <strong>En revisión</strong> por BioTour.</p>`;
       body.innerHTML = `
         ${tabsHtml}
-        <p class="field-hint" style="margin-top:0;">
-          Envía tu solicitud sin necesidad de RUT de empresa (aceptamos <strong>RUT personal</strong>). Tu cuenta quedará <strong>En revisión</strong> para confirmación vía teléfono o panel por BioTour.
-        </p>
+        ${modeNoticeHtml}
         <form id="form-self-affiliation">
           <div class="form-grid-2">
             <div class="field">
@@ -1683,8 +1694,8 @@
             <div class="field">
               <label for="afi-rut-tipo">Tipo de RUT *</label>
               <select id="afi-rut-tipo">
-                <option value="personal">RUT personal (Persona natural)</option>
-                <option value="empresa">RUT empresa</option>
+                <option value="personal" ${isEmpresaMode ? '' : 'selected'}>RUT personal (Persona natural — Modo Vitrina)</option>
+                <option value="empresa" ${isEmpresaMode ? 'selected' : ''}>RUT empresa (Con inicio de actividades)</option>
               </select>
             </div>
             <div class="field">
@@ -1797,6 +1808,7 @@
             nombreComercial: document.getElementById('afi-nombre').value,
             titular: document.getElementById('afi-titular').value,
             rutTipo: document.getElementById('afi-rut-tipo').value,
+            esEmpresa: document.getElementById('afi-rut-tipo').value === 'empresa',
             rut: document.getElementById('afi-rut').value,
             comuna: document.getElementById('afi-comuna').value,
             telefono: document.getElementById('afi-fono').value,
@@ -2182,6 +2194,32 @@
   /* ========================================================================
      ROL 1: PORTAL PÚBLICO (PORTADA 15D + DESTACADOS + CATÁLOGO + FICHA)
      ======================================================================== */
+  async function syncPublicExperienceCategories() {
+    const expCats = await Store.getCategoriasExperiencia();
+    const tipoSel = document.getElementById('filter-tipo-evento');
+    if (tipoSel) {
+      const prevVal = tipoSel.value || appState.filters.tipoEvento || 'Todos';
+      tipoSel.innerHTML =
+        `<option value="Todos">${escapeHtml(t('allExperiences'))}</option>` +
+        expCats.map((c) => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+      tipoSel.value = prevVal !== 'Todos' && expCats.includes(prevVal) ? prevVal : 'Todos';
+    }
+    const cats = ['Todas', 'Hospedajes', ...expCats];
+    const chipsCats = document.getElementById('chips-categorias');
+    if (chipsCats) {
+      const activeChip =
+        appState.filters.modalidad === 'evento_dia' && appState.filters.tipoEvento && appState.filters.tipoEvento !== 'Todos'
+          ? appState.filters.tipoEvento
+          : appState.filters.chipSelected || 'Todas';
+      chipsCats.innerHTML = cats
+        .map(
+          (c) =>
+            `<button type="button" class="chip chip-cat ${activeChip === c ? 'active' : ''}" data-chip-cat="${escapeHtml(c)}">${c === 'Todas' ? 'Todas las categorías' : escapeHtml(c)}</button>`
+        )
+        .join('');
+    }
+  }
+
   function initStaticClientElements() {
     const comunaOptions =
       `<option value="Todas">${escapeHtml(t('allDistricts'))}</option>` +
@@ -2194,14 +2232,7 @@
       (c) => `<span>${escapeHtml(c)}</span>`
     ).join('');
 
-    const cats = ['Todas', 'Hospedajes', ...Store.TIPOS_EVENTO_DIA];
-    const chipsCats = document.getElementById('chips-categorias');
-    chipsCats.innerHTML = cats
-      .map(
-        (c) =>
-          `<button type="button" class="chip chip-cat ${appState.filters.categoria === c ? 'active' : ''}" data-chip-cat="${escapeHtml(c)}">${c === 'Todas' ? 'Todas las categorías' : escapeHtml(c)}</button>`
-      )
-      .join('');
+    syncPublicExperienceCategories();
 
     document.getElementById('filter-fecha-inicio').value = appState.filters.fechaInicio;
     document.getElementById('filter-fecha-fin').value = appState.filters.fechaFin;
@@ -2277,7 +2308,7 @@
                     <p class="ficha-sub">${escapeHtml(p.subtitulo || ficha.subtitulo)}</p>
                   </div>
                   <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-top:8px;">
-                    <strong>${escapeHtml(t('fromPriceNight'))} ${formatCLP(ficha.tarifaBaja)} ${escapeHtml(t('perNight'))}</strong>
+                    <strong>${escapeHtml(t('fromPriceNight'))} ${formatCLP(ficha.tarifaBaja)} ${escapeHtml(Array.isArray(ficha.modalidades) && !ficha.modalidades.includes('alojamiento') ? t('perDay') : t('perNight'))}</strong>
                     <button type="button" class="btn btn-primary btn-sm" data-open-ficha="${escapeHtml(ficha.id)}">${escapeHtml(t('viewDestination'))}</button>
                   </div>
                 </div>
@@ -2396,8 +2427,12 @@
     const banner = document.getElementById('active-filter-banner');
     const isEvento = appState.filters.modalidad === 'evento_dia';
 
+    const activeChipKey =
+      appState.filters.modalidad === 'evento_dia' && appState.filters.tipoEvento && appState.filters.tipoEvento !== 'Todos'
+        ? appState.filters.tipoEvento
+        : appState.filters.chipSelected || 'Todas';
     document.querySelectorAll('[data-chip-cat]').forEach((btn) => {
-      btn.classList.toggle('active', btn.getAttribute('data-chip-cat') === appState.filters.categoria);
+      btn.classList.toggle('active', btn.getAttribute('data-chip-cat') === activeChipKey);
     });
     document.getElementById('filter-comuna-aloj').value = appState.filters.comuna;
     document.getElementById('filter-comuna-evento').value = appState.filters.comuna;
@@ -2681,7 +2716,7 @@
     openModal('modal-assistant');
   }
 
-  function renderAssistantStep() {
+  async function renderAssistantStep() {
     const body = document.getElementById('assistant-body');
     const st = appState.assistant;
     if (!Array.isArray(st.accesibilidad)) st.accesibilidad = [];
@@ -2694,6 +2729,7 @@
     `;
 
     if (st.step === 1) {
+      const expCatsDynamic = await Store.getCategoriasExperiencia();
       body.innerHTML = `
         ${stepperHtml}
         <h3 style="margin-bottom:10px;">${escapeHtml(t('asistQ1'))}</h3>
@@ -2703,7 +2739,7 @@
         </div>
         <div style="font-size:0.84rem; font-weight:700; color:var(--texto-suave); margin-bottom:8px;">${escapeHtml(t('asistOrCat'))}</div>
         <div style="display:flex; flex-wrap:wrap; gap:8px;">
-          ${Store.TIPOS_EVENTO_DIA.map(
+          ${expCatsDynamic.map(
             (cat) => `<button type="button" class="chip chip-cat" data-asist-exp-cat="${escapeHtml(cat)}">${escapeHtml(cat)}</button>`
           ).join('')}
         </div>
@@ -2992,6 +3028,8 @@
 
   async function closeFichaDetail() {
     stopCheckoutTimer();
+    const fcBtn = document.getElementById('floating-cart-btn');
+    if (fcBtn) fcBtn.hidden = true;
     document.querySelectorAll('.role-view').forEach((v) => v.classList.remove('active'));
     document.getElementById('view-cliente').classList.add('active');
     appState.activeRole = 'cliente';
@@ -3605,9 +3643,9 @@
   async function updateFloatingCartButton(fichaArg, empArg) {
     const btn = document.getElementById('floating-cart-btn');
     if (!btn) return;
-    const isClientContext = appState.activeRole === 'cliente' || document.getElementById('view-ficha-detalle').classList.contains('active');
+    const isFichaActive = document.getElementById('view-ficha-detalle').classList.contains('active');
     const b = appState.booking;
-    if (!isClientContext || !b || !b.fichaId || !Array.isArray(b.cartItems) || b.cartItems.length === 0) {
+    if (!isFichaActive || !b || !b.fichaId || !Array.isArray(b.cartItems) || b.cartItems.length === 0) {
       btn.hidden = true;
       return;
     }
@@ -3634,19 +3672,22 @@
     btn.hidden = false;
   }
 
-  async function openBookingCartModal() {
+  async function openBookingCartModal(preserveStep = false) {
     const b = appState.booking;
     if (!b || !b.fichaId || !Array.isArray(b.cartItems) || b.cartItems.length === 0) {
       showToast('Agrega al menos un hospedaje o experiencia al carrito primero.', true);
       return;
     }
-    if (!appState.currentUser) {
+    if (!appState.currentUser || appState.currentUser.rol !== 'viajero') {
       appState.pendingAuthRedirect = {
         fichaId: b.fichaId,
         openCartDrawer: true,
         bookingDraft: JSON.parse(JSON.stringify(b))
       };
-      openAuthModal('login', 'Inicia sesión para continuar con el resumen y pago de tu reserva.');
+      const note = !appState.currentUser
+        ? 'Inicia sesión como Viajero para continuar con el resumen y pago de tu reserva.'
+        : 'Para reservar debes iniciar sesión con una cuenta de Viajero (tu sesión actual es de ' + appState.currentUser.rol + ').';
+      openAuthModal('login', note);
       return;
     }
     const ficha = await Store.getFichaById(b.fichaId);
@@ -3659,7 +3700,7 @@
     const emp = emps.find((e) => e.id === ficha.emprendedorId);
     const coupons = couponsAll.filter((c) => c.activo && (c.alcance === 'global' || c.fichaId === ficha.id));
     const policy = Store.getCancellationPolicyInfo(ficha.politicaCancelacion);
-    if (b.step < 2) {
+    if (!preserveStep && b.step < 2) {
       b.step = 2;
       b.clienteNombre = b.clienteNombre || appState.currentUser.nombre || '';
       b.clienteEmail = b.clienteEmail || appState.currentUser.email || '';
@@ -3696,7 +3737,7 @@
     }
 
     const b = appState.booking;
-    if (!b.metodoPago) b.metodoPago = 'kushki';
+    if (!b.metodoPago) b.metodoPago = 'transferencia';
     const cartPricing = Store.calculateCartPricing(ficha, b.cartItems, b.fechaInicio, b.fechaFin, b.selectedAddons || []);
 
     if (b.cuponResult && b.cuponResult.valid && b.cuponCodigo && cartPricing.precioBruto > 0) {
@@ -3711,11 +3752,10 @@
     }
 
     const descuento = b.cuponResult && b.cuponResult.valid ? b.cuponResult.descuento : 0;
-    const montoNeto = Math.max(0, cartPricing.precioBruto - descuento);
-    const payBreak = Payments
-      ? Payments.calculatePaymentBreakdown(montoNeto, b.metodoPago)
-      : { montoNeto, iva: Math.round(montoNeto * 0.19), comisionPasarela: Math.round(montoNeto * 0.02), montoTotal: Math.round(montoNeto * 1.21), etiquetaValidacion: 'Validación inmediata en línea' };
-    const total = payBreak.montoTotal;
+    const montoBaseConIva = Math.max(0, cartPricing.precioBruto - descuento);
+    const ivaIncluido = montoBaseConIva - Math.round(montoBaseConIva / 1.19);
+    const recargoPasarela = b.metodoPago === 'kushki' || b.metodoPago === 'mercadopago' ? Math.round(montoBaseConIva * 0.02) : 0;
+    const total = montoBaseConIva + recargoPasarela;
     const hasAloj = cartPricing.items.some((i) => i.tipo === 'alojamiento');
     const isOnlyExp = cartPricing.items.length > 0 && !hasAloj;
     const pctAnticipo = isOnlyExp && Number(ficha.porcentajeAnticipoExperiencia) === 100 ? 100 : 50;
@@ -3863,7 +3903,28 @@
               : ''
           }
 
+          <div class="field" style="margin-bottom:10px;">
+            <label for="bk-metodo-pago">Método de pago</label>
+            <select id="bk-metodo-pago">
+              <option value="transferencia" ${b.metodoPago === 'transferencia' ? 'selected' : ''}>Transferencia bancaria directa (0% recargo · IVA incluido)</option>
+              <option value="kushki" ${b.metodoPago === 'kushki' ? 'selected' : ''}>Pasarela Kushki (+2% comisión de pasarela)</option>
+              <option value="mercadopago" ${b.metodoPago === 'mercadopago' ? 'selected' : ''}>Mercado Pago (+2% comisión de pasarela)</option>
+            </select>
+          </div>
+
           <div class="payment-split-box">
+            <div class="payment-split-row">
+              <span>Tarifa total (incluye IVA 19%: ${formatCLP(ivaIncluido)}):</span>
+              <strong>${formatCLP(montoBaseConIva)} CLP</strong>
+            </div>
+            ${
+              recargoPasarela > 0
+                ? `<div class="payment-split-row">
+                    <span>Recargo pasarela de pago (2%):</span>
+                    <strong>+ ${formatCLP(recargoPasarela)} CLP</strong>
+                  </div>`
+                : ''
+            }
             <div class="payment-split-row">
               <span><strong>${lblVoucher1}:</strong></span>
               <strong style="font-size:1.1rem; color:var(--verde-musgo);">${formatCLP(anticipo50)} CLP</strong>
@@ -3956,29 +4017,37 @@
 
   function bindStickyBookingEvents(container, ficha, _emp, disp) {
     const b = appState.booking;
-    const card = container.querySelector('#sticky-booking-card');
+    const card = container.querySelector('#sticky-booking-card') || container;
     if (!card) return;
+
+    const refreshBookingViews = async () => {
+      await renderFichaDetailView();
+      const cartModal = document.getElementById('modal-booking-cart');
+      if (cartModal && cartModal.classList.contains('open')) {
+        await openBookingCartModal(true);
+      }
+    };
 
     if (b.step === 1) {
       const syncDates = () => {
-        const ini = document.getElementById('bk-inicio');
-        const fin = document.getElementById('bk-fin');
-        const cup = document.getElementById('bk-cupon');
+        const ini = card.querySelector('#bk-inicio');
+        const fin = card.querySelector('#bk-fin');
+        const cup = card.querySelector('#bk-cupon');
         if (ini) b.fechaInicio = ini.value;
         if (fin) b.fechaFin = fin.value;
         if (cup) b.cuponCodigo = cup.value.trim().toUpperCase();
       };
 
-      ['bk-inicio', 'bk-fin'].forEach((id) => {
-        const el = document.getElementById(id);
-        if (el) el.addEventListener('change', () => { syncDates(); renderFichaDetailView(); });
+      ['#bk-inicio', '#bk-fin'].forEach((sel) => {
+        const el = card.querySelector(sel);
+        if (el) el.addEventListener('change', () => { syncDates(); refreshBookingViews(); });
       });
 
       card.querySelectorAll('[data-cart-remove]').forEach((btn) => {
         btn.addEventListener('click', () => {
           const uid = btn.getAttribute('data-cart-remove');
           b.cartItems = b.cartItems.filter((c) => c.unidadId !== uid);
-          renderFichaDetailView();
+          refreshBookingViews();
         });
       });
 
@@ -3994,17 +4063,17 @@
           b.clienteEmail,
           pNow.alojamientoSubtotal > 0 ? 'alojamiento' : 'evento_dia'
         );
-        renderFichaDetailView();
+        await refreshBookingViews();
       };
 
       card.querySelectorAll('[data-try-coupon]').forEach((btn) => {
         btn.addEventListener('click', () => applyCouponNow(btn.getAttribute('data-try-coupon')));
       });
 
-      const applyBtn = document.getElementById('btn-apply-coupon');
+      const applyBtn = card.querySelector('#btn-apply-coupon');
       if (applyBtn) applyBtn.addEventListener('click', () => applyCouponNow(null));
 
-      const nextBtn = document.getElementById('btn-goto-step2');
+      const nextBtn = card.querySelector('#btn-goto-step2');
       if (nextBtn) {
         nextBtn.addEventListener('click', async () => {
           syncDates();
@@ -4047,7 +4116,7 @@
           b.clienteTelefono = b.clienteTelefono || appState.currentUser.telefono;
           b.expiraTransferenciaEn = Date.now() + Store.TRANSFER_HOLD_MINUTES * 60 * 1000;
           b.step = 2;
-          await renderFichaDetailView();
+          await refreshBookingViews();
         });
       }
       return;
@@ -4058,29 +4127,31 @@
         b.expiraTransferenciaEn = Date.now() + Store.TRANSFER_HOLD_MINUTES * 60 * 1000;
       }
 
+      stopCheckoutTimer();
       const tickClock = () => {
-        const clockEl = document.getElementById('checkout-countdown-clock');
-        if (!clockEl || !b.expiraTransferenciaEn) return;
+        if (!b.expiraTransferenciaEn) return;
         const rem = Math.max(0, Math.floor((b.expiraTransferenciaEn - Date.now()) / 1000));
         const mins = String(Math.floor(rem / 60)).padStart(2, '0');
         const secs = String(rem % 60).padStart(2, '0');
-        clockEl.textContent = `${mins}:${secs}`;
+        document.querySelectorAll('#checkout-countdown-clock').forEach((clockEl) => {
+          clockEl.textContent = `${mins}:${secs}`;
+        });
         if (rem <= 0) {
           stopCheckoutTimer();
-          renderFichaDetailView();
+          refreshBookingViews();
         }
       };
       checkoutTimerHandle = setInterval(tickClock, 1000);
 
-      const reset15Btn = document.getElementById('btn-reset-15m');
+      const reset15Btn = card.querySelector('#btn-reset-15m');
       if (reset15Btn) {
         reset15Btn.addEventListener('click', () => {
           b.expiraTransferenciaEn = Date.now() + Store.TRANSFER_HOLD_MINUTES * 60 * 1000;
-          renderFichaDetailView();
+          refreshBookingViews();
         });
       }
 
-      const termsBtn = document.getElementById('btn-open-terms-inline');
+      const termsBtn = card.querySelector('#btn-open-terms-inline');
       if (termsBtn) {
         termsBtn.addEventListener('click', (e) => {
           e.preventDefault();
@@ -4089,34 +4160,44 @@
       }
 
       const syncStep2 = () => {
-        const n = document.getElementById('bk-nombre');
-        const e = document.getElementById('bk-email');
-        const f = document.getElementById('bk-fono');
-        const nt = document.getElementById('bk-notas');
-        const tm = document.getElementById('bk-accept-terms');
+        const n = card.querySelector('#bk-nombre');
+        const e = card.querySelector('#bk-email');
+        const f = card.querySelector('#bk-fono');
+        const nt = card.querySelector('#bk-notas');
+        const tm = card.querySelector('#bk-accept-terms');
+        const mp = card.querySelector('#bk-metodo-pago');
         if (n) b.clienteNombre = n.value;
         if (e) b.clienteEmail = e.value;
         if (f) b.clienteTelefono = f.value;
         if (nt) b.notas = nt.value;
         if (tm) b.aceptoTerminos = tm.checked;
+        if (mp) b.metodoPago = mp.value;
       };
 
-      const backBtn = document.getElementById('btn-back-step1');
+      const payMethodSel = card.querySelector('#bk-metodo-pago');
+      if (payMethodSel) {
+        payMethodSel.addEventListener('change', () => {
+          syncStep2();
+          refreshBookingViews();
+        });
+      }
+
+      const backBtn = card.querySelector('#btn-back-step1');
       if (backBtn) {
         backBtn.addEventListener('click', () => {
           stopCheckoutTimer();
           syncStep2();
           b.step = 1;
-          renderFichaDetailView();
+          refreshBookingViews();
         });
       }
 
-      const form = document.getElementById('form-voucher1');
+      const form = card.querySelector('#form-voucher1');
       if (form) {
         form.addEventListener('submit', async (ev) => {
           ev.preventDefault();
           syncStep2();
-          const fileInput = document.getElementById('bk-voucher-file');
+          const fileInput = card.querySelector('#bk-voucher-file');
           const file = fileInput && fileInput.files && fileInput.files[0];
           try {
             const created = await Store.createReserva(
@@ -4130,6 +4211,7 @@
                 fechaInicio: b.fechaInicio,
                 fechaFin: b.fechaFin,
                 cuponCodigo: b.cuponResult && b.cuponResult.valid ? b.cuponResult.coupon.codigo : null,
+                metodoPago: b.metodoPago || 'transferencia',
                 notas: b.notas,
                 aceptoTerminos: b.aceptoTerminos,
                 expiraTransferenciaEn: b.expiraTransferenciaEn
@@ -4138,17 +4220,13 @@
             );
             stopCheckoutTimer();
             if (global.BioTourSupabase && global.BioTourSupabase.isConfigured() && global.BioTourSupabase.getSession()) {
-              await global.BioTourSupabase.syncReservaPago(created, b.metodoPago || 'kushki');
+              await global.BioTourSupabase.syncReservaPago(created, b.metodoPago || 'transferencia');
             }
             b.createdReserva = created;
             b.step = 3;
             showToast(`Solicitud ${created.codigo} registrada.`);
             await refreshNotificationBadge();
-            await renderFichaDetailView();
-            const cartModal = document.getElementById('modal-booking-cart');
-            if (cartModal && cartModal.classList.contains('open')) {
-              await openBookingCartModal();
-            }
+            await refreshBookingViews();
           } catch (err) {
             showToast(err.message || 'Error al registrar reserva.', true);
           }
@@ -4158,11 +4236,21 @@
     }
 
     if (b.step === 3) {
-      const doneBtn = document.getElementById('btn-close-done');
-      if (doneBtn) doneBtn.addEventListener('click', closeFichaDetail);
+      const doneBtn = card.querySelector('#btn-close-done');
+      if (doneBtn) {
+        doneBtn.addEventListener('click', () => {
+          closeModal('modal-booking-cart');
+          closeFichaDetail();
+        });
+      }
 
-      const myBtn = document.getElementById('btn-view-my-bookings-after');
-      if (myBtn) myBtn.addEventListener('click', openMisReservasModal);
+      const myBtn = card.querySelector('#btn-view-my-bookings-after');
+      if (myBtn) {
+        myBtn.addEventListener('click', () => {
+          closeModal('modal-booking-cart');
+          openMisReservasModal();
+        });
+      }
     }
   }
 
@@ -5359,6 +5447,8 @@
     const gcalDiscBtn = document.getElementById('btn-gcal-disconnect');
     if (gcalDiscBtn) {
       gcalDiscBtn.addEventListener('click', async () => {
+        const ok = await showConfirmDialog('¿Desconectar Google Calendar? Dejarán de sincronizarse los bloqueos automáticos.', { okLabel: 'Sí, desconectar', danger: true });
+        if (!ok) return;
         try {
           if (gcalBackendReady) {
             await global.BioTourGoogleCalendar.disconnect(emp.id);
@@ -5741,24 +5831,25 @@
         <h3 style="margin-bottom:12px;" id="unit-form-title">Crear o editar modalidad de servicio</h3>
         ${
           units.length >= caps.maxUnidades
-            ? `<div class="plan-gate-card">
-                <div><strong>Límite de modalidades alcanzado (${units.length}/${caps.maxUnidades})</strong><div class="field-hint">Mejora a Plan 2 — Impulso BioTour o Plan 3 — BioTour a tu Medida para publicar modalidades ilimitadas.</div></div>
+            ? `<div class="plan-gate-card" style="margin-bottom:12px;">
+                <div><strong>Límite de nuevas modalidades alcanzado (${units.length}/${caps.maxUnidades})</strong><div class="field-hint">Aún puedes editar tus modalidades existentes haciendo clic en "Editar". Para agregar más, mejora tu plan.</div></div>
                 <button type="button" class="btn btn-primary btn-sm" id="btn-unit-go-sub">Ver planes</button>
               </div>`
-            : `<form id="form-add-unit" class="form-grid-3" style="align-items:end;">
-                <input type="hidden" id="un-edit-id" value="">
-                <div class="field"><label for="un-nombre">Nombre modalidad *</label><input type="text" id="un-nombre" required placeholder="Ej: Cabaña 6 personas o Circuito Canopy 500m"></div>
-                <div class="field"><label for="un-tipo">Tipo</label><select id="un-tipo"><option value="alojamiento">Hospedaje (por noche)</option><option value="experiencia">Experiencia o servicio (por turno/día)</option></select></div>
-                <div class="field"><label for="un-precio">Tarifa base (CLP) *</label><input type="number" id="un-precio" required value="75000" min="1000"></div>
-                <div class="field"><label for="un-cap">Capacidad personas</label><input type="number" id="un-cap" value="4" min="1"></div>
-                <div class="field"><label for="un-stock">Cantidad / cupos disponibles</label><input type="number" id="un-stock" value="1" min="1"></div>
-                <div class="field"><label for="un-desc">Descripción breve</label><input type="text" id="un-desc" placeholder="Características principales"></div>
-                <div style="grid-column: 1 / -1; display:flex; gap:8px; flex-wrap:wrap;">
-                  <button type="submit" class="btn btn-primary" id="btn-submit-unit">+ Guardar modalidad</button>
-                  <button type="button" class="btn btn-outline btn-sm" id="btn-cancel-edit-unit" style="display:none;">Cancelar edición</button>
-                </div>
-              </form>`
+            : ''
         }
+        <form id="form-add-unit" class="form-grid-3" style="align-items:end; ${units.length >= caps.maxUnidades ? 'display:none;' : ''}">
+          <input type="hidden" id="un-edit-id" value="">
+          <div class="field"><label for="un-nombre">Nombre modalidad *</label><input type="text" id="un-nombre" required placeholder="Ej: Cabaña 6 personas o Circuito Canopy 500m"></div>
+          <div class="field"><label for="un-tipo">Tipo</label><select id="un-tipo"><option value="alojamiento">Hospedaje (por noche)</option><option value="experiencia">Experiencia o servicio (por turno/día)</option></select></div>
+          <div class="field"><label for="un-precio">Tarifa base (CLP) *</label><input type="number" id="un-precio" required value="75000" min="1000"></div>
+          <div class="field"><label for="un-cap">Capacidad personas</label><input type="number" id="un-cap" value="4" min="1"></div>
+          <div class="field"><label for="un-stock">Cantidad / cupos disponibles</label><input type="number" id="un-stock" value="1" min="1"></div>
+          <div class="field"><label for="un-desc">Descripción breve</label><input type="text" id="un-desc" placeholder="Características principales"></div>
+          <div style="grid-column: 1 / -1; display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="submit" class="btn btn-primary" id="btn-submit-unit">+ Guardar modalidad</button>
+            <button type="button" class="btn btn-outline btn-sm" id="btn-cancel-edit-unit" style="display:none;">Cancelar edición</button>
+          </div>
+        </form>
       </div>
 
       <!-- S9: Servicios adicionales / complementarios compatibles por modalidad -->
@@ -5882,10 +5973,13 @@
     });
 
     const cancelEditUnitBtn = document.getElementById('btn-cancel-edit-unit');
+    const addUnitForm = document.getElementById('form-add-unit');
+    const atUnitLimit = units.length >= caps.maxUnidades;
     container.querySelectorAll('[data-edit-unit]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const u = units.find((x) => x.id === btn.getAttribute('data-edit-unit'));
         if (!u || !document.getElementById('un-edit-id')) return;
+        if (addUnitForm) addUnitForm.style.display = '';
         document.getElementById('un-edit-id').value = u.id;
         document.getElementById('un-nombre').value = u.nombre;
         document.getElementById('un-tipo').value = u.tipo || 'alojamiento';
@@ -5902,20 +5996,29 @@
     if (cancelEditUnitBtn) {
       cancelEditUnitBtn.addEventListener('click', () => {
         document.getElementById('un-edit-id').value = '';
-        document.getElementById('form-add-unit').reset();
+        if (addUnitForm) {
+          addUnitForm.reset();
+          if (atUnitLimit) addUnitForm.style.display = 'none';
+        }
         document.getElementById('unit-form-title').textContent = 'Crear o editar modalidad de servicio';
         document.getElementById('btn-submit-unit').textContent = '+ Guardar modalidad';
         cancelEditUnitBtn.style.display = 'none';
       });
     }
 
-    const addUnitForm = document.getElementById('form-add-unit');
     if (addUnitForm) {
       addUnitForm.addEventListener('submit', async (e) => {
         e.preventDefault();
         try {
           const editId = document.getElementById('un-edit-id').value;
           const tipo = document.getElementById('un-tipo').value;
+          const existingUnit = editId ? units.find((x) => x.id === editId) : null;
+          const preservedSlots =
+            tipo === 'experiencia'
+              ? existingUnit && Array.isArray(existingUnit.bloquesHorarios) && existingUnit.bloquesHorarios.length > 0
+                ? existingUnit.bloquesHorarios
+                : ['Mañana (10:00–13:00)', 'Tarde (15:00–18:00)']
+              : [];
           await Store.saveUnit(ficha.id, emp.id, {
             id: editId || null,
             nombre: document.getElementById('un-nombre').value,
@@ -5925,7 +6028,7 @@
             stock: document.getElementById('un-stock').value,
             descripcion: document.getElementById('un-desc').value,
             porPersona: tipo === 'experiencia',
-            bloquesHorarios: tipo === 'experiencia' ? ['Mañana (10:00–13:00)', 'Tarde (15:00–18:00)'] : []
+            bloquesHorarios: preservedSlots
           });
           showToast(editId ? 'Modalidad actualizada.' : 'Modalidad agregada a tu oferta.');
           renderEmprendedorPanel();
@@ -5938,6 +6041,8 @@
 
     container.querySelectorAll('[data-del-unit]').forEach((btn) => {
       btn.addEventListener('click', async () => {
+        const ok = await showConfirmDialog('¿Eliminar esta modalidad de tu oferta?', { okLabel: 'Sí, eliminar', danger: true });
+        if (!ok) return;
         try {
           await Store.deleteUnit(ficha.id, btn.getAttribute('data-del-unit'));
           showToast('Modalidad quitada.');
@@ -6005,6 +6110,8 @@
 
     container.querySelectorAll('[data-del-addon]').forEach((btn) => {
       btn.addEventListener('click', async () => {
+        const ok = await showConfirmDialog('¿Eliminar este servicio adicional?', { okLabel: 'Sí, eliminar', danger: true });
+        if (!ok) return;
         await Store.deleteAdditionalService(ficha.id, btn.getAttribute('data-del-addon'));
         showToast('Servicio adicional eliminado.');
         renderEmprendedorPanel();
@@ -6109,6 +6216,8 @@
 
     container.querySelectorAll('[data-emp-del-media]').forEach((btn) => {
       btn.addEventListener('click', async () => {
+        const ok = await showConfirmDialog('¿Eliminar este archivo de tu galería?', { okLabel: 'Sí, eliminar', danger: true });
+        if (!ok) return;
         await Store.deleteMedia(btn.getAttribute('data-emp-del-media'), `Emprendedor (${emp.nombreComercial})`);
         showToast('Archivo eliminado de la galería.');
         await refreshNotificationBadge();
@@ -6704,7 +6813,7 @@
     const pendingAfi = pendingAfiList.length;
     const reviewAlertCount = alerts.length + (state.resenas || []).filter((r) => !r.revisadaAdmin).length;
     const redBadgeCount = pendingAfi + reviewAlertCount;
-    const totalHoy = pendingMedia + planesPendingCount + pendingAfi + alerts.length;
+    const totalHoy = pendingMedia + planesPendingCount + pendingAfi + reviewAlertCount;
 
     return {
       pendingMedia,
@@ -6783,6 +6892,21 @@
   }
 
   async function renderAdminPanel() {
+    const prevActive = document.activeElement;
+    const adminView = document.getElementById('view-admin');
+    const restoreFocus =
+      prevActive &&
+      adminView &&
+      adminView.contains(prevActive) &&
+      prevActive.id &&
+      (prevActive.tagName === 'INPUT' || prevActive.tagName === 'TEXTAREA')
+        ? {
+            id: prevActive.id,
+            start: typeof prevActive.selectionStart === 'number' ? prevActive.selectionStart : null,
+            end: typeof prevActive.selectionEnd === 'number' ? prevActive.selectionEnd : null
+          }
+        : null;
+
     normalizeAdminRoute(appState.adminTab);
     const counts = await computeAdminMetricsAndCounts();
     setBadgeCount('badge-admin-hoy', counts.totalHoy);
@@ -6802,8 +6926,8 @@
         container,
         'pymes',
         [
-          { key: 'directorio', label: 'Directorio e Impacto (Hoja de cálculo)', badge: 0 },
-          { key: 'afiliaciones', label: 'Solicitudes de Afiliación', badge: counts.pendingAfi }
+          { key: 'directorio', label: 'Listado de negocios', badge: 0 },
+          { key: 'afiliaciones', label: 'Nuevas inscripciones', badge: counts.pendingAfi }
         ],
         async (subWrap, sub) => {
           if (sub === 'directorio') await renderAdminMovimientosTab(subWrap);
@@ -6815,8 +6939,8 @@
         container,
         'calidad',
         [
-          { key: 'moderacion', label: 'Moderación 24 h (Fotos/Videos)', badge: counts.pendingMedia },
-          { key: 'resenas', label: 'Reseñas, Permanencia y Lista Negra', badge: counts.reviewAlertCount }
+          { key: 'moderacion', label: 'Aprobar fotos y videos (24 h)', badge: counts.pendingMedia },
+          { key: 'resenas', label: 'Reseñas, Regla de calidad y Lista Negra', badge: counts.reviewAlertCount }
         ],
         async (subWrap, sub) => {
           if (sub === 'moderacion') await renderAdminModeracionTab(subWrap);
@@ -6828,7 +6952,7 @@
         container,
         'comercial',
         [
-          { key: 'suscripciones', label: 'Suscripciones, Portada 15d y Videos', badge: counts.planesPendingCount },
+          { key: 'suscripciones', label: 'Suscripciones, Portada y Videos', badge: counts.planesPendingCount },
           { key: 'cupones', label: 'Cupones Globales', badge: 0 },
           { key: 'derivaciones', label: 'Consultas WhatsApp', badge: counts.newDirectLeads }
         ],
@@ -6843,13 +6967,25 @@
     } else if (appState.adminTab === 'config') {
       await renderAdminConfigTab(container);
     }
+
+    if (restoreFocus && restoreFocus.id) {
+      const nextEl = document.getElementById(restoreFocus.id);
+      if (nextEl) {
+        nextEl.focus({ preventScroll: true });
+        if (restoreFocus.start !== null && typeof nextEl.setSelectionRange === 'function') {
+          try {
+            nextEl.setSelectionRange(restoreFocus.start, restoreFocus.end != null ? restoreFocus.end : restoreFocus.start);
+          } catch (_e) { /* ignore non-selectable input types */ }
+        }
+      }
+    }
   }
 
   async function renderAdminHoyTab(container, counts) {
     const actions = [
-      { title: 'Fotos pendientes de moderación (plazo 24 h)', count: counts.pendingMedia, btnLabel: 'Revisar fotos →', targetTab: 'moderacion', urgent: counts.pendingMedia > 0 },
-      { title: 'Alertas de calidad (1★ / < 3,0★)', count: counts.reviewAlertCount, btnLabel: 'Ir a Calidad →', targetTab: 'resenas', urgent: counts.alertsCount > 0 },
-      { title: 'Solicitudes de afiliación En revisión', count: counts.pendingAfi, btnLabel: 'Revisar altas →', targetTab: 'afiliaciones', urgent: false },
+      { title: 'Fotos pendientes de aprobación (plazo 24 h)', count: counts.pendingMedia, btnLabel: 'Revisar fotos →', targetTab: 'moderacion', urgent: counts.pendingMedia > 0 },
+      { title: 'Alertas de calidad y reseñas por revisar', count: counts.reviewAlertCount, btnLabel: 'Ir a Calidad →', targetTab: 'resenas', urgent: counts.alertsCount > 0 },
+      { title: 'Nuevas inscripciones en revisión', count: counts.pendingAfi, btnLabel: 'Revisar solicitudes →', targetTab: 'afiliaciones', urgent: false },
       { title: 'Suscripciones por validar o por vencer', count: counts.planesPendingCount, btnLabel: 'Ir a Comercial →', targetTab: 'planes', urgent: false }
     ];
     const activeActions = actions.filter((a) => a.count > 0);
@@ -6867,19 +7003,19 @@
           <div class="field-hint" style="margin-top:2px;">Planes ${formatCLP(counts.mrr)} + Portada ${formatCLP(counts.portadaRevenue)}</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-label">Conversión y Cobertura</div>
+          <div class="kpi-label">Efectividad y Cobertura ${infoTip('Porcentaje de visitas que terminan en reserva y comunas del Biobío con al menos 1 negocio activo.')}</div>
           <div class="kpi-value">${counts.globalCtr}% · ${counts.comunasActivas}/14</div>
-          <div class="field-hint" style="margin-top:2px;">Clics → Reserva · Comunas activas</div>
+          <div class="field-hint" style="margin-top:2px;">Visitas → Reserva · Comunas activas</div>
         </div>
         <div class="kpi-card terracota">
           <div class="kpi-label">Pendientes 24 h y Calidad</div>
-          <div class="kpi-value">${counts.pendingMedia} fotos · ${counts.alertsCount} 1★</div>
-          <div class="field-hint" style="margin-top:2px;">Afiliaciones en revisión: ${counts.pendingAfi}</div>
+          <div class="kpi-value">${counts.pendingMedia} fotos · ${counts.reviewAlertCount} calidad</div>
+          <div class="field-hint" style="margin-top:2px;">Inscripciones en revisión: ${counts.pendingAfi}</div>
         </div>
         <div class="kpi-card cielo">
-          <div class="kpi-label">Actividad operativa PYMES</div>
-          <div class="kpi-value">${counts.confirmedReservasCount} res. · ${counts.directLeadsCount} WA</div>
-          <div class="field-hint" style="margin-top:2px;">Volumen agregado (sin montos privados)</div>
+          <div class="kpi-label">Actividad de negocios ${infoTip('Solo muestra cantidad de reservas y consultas WhatsApp. Los montos de ventas privadas de cada PYME nunca se exponen.')}</div>
+          <div class="kpi-value">${counts.confirmedReservasCount} reservas · ${counts.directLeadsCount} WhatsApp</div>
+          <div class="field-hint" style="margin-top:2px;">Privacidad activa (sin montos privados)</div>
         </div>
       </div>
 
@@ -6959,7 +7095,7 @@
           <td>
             <div class="sheet-actions">
               <button type="button" class="btn btn-outline btn-xs" data-mod-preview="${escapeHtml(m.id)}">Ver</button>
-              <button type="button" class="btn btn-dark btn-xs" data-mod-revert="${escapeHtml(m.id)}">Revertir</button>
+              <button type="button" class="btn btn-dark btn-xs" data-mod-revert="${escapeHtml(m.id)}">Volver a pendiente</button>
               <button type="button" class="btn btn-danger btn-xs" data-mod-delete="${escapeHtml(m.id)}">Eliminar</button>
             </div>
           </td>
@@ -7235,20 +7371,20 @@
             <div class="field-hint" style="font-size:0.78rem;">${escapeHtml(row.emp.titular || '')}</div>
           </td>
           <td>${escapeHtml(row.emp.comuna || '—')}</td>
-          <td><span class="badge ${row.isFormal ? 'badge-ok' : 'badge-cielo'}">${row.isFormal ? 'Empresa · IVA' : 'Vitrina · WA'}</span></td>
+          <td><span class="badge ${row.isFormal ? 'badge-ok' : 'badge-cielo'}">${row.isFormal ? 'Reservas online' : 'Solo WhatsApp'}</span></td>
           <td>${escapeHtml(row.plan.codigo || row.plan.nombre)}</td>
           <td><strong>${escapeHtml(row.crecimientoTxt)}</strong></td>
           <td>${row.empConfirmed.length} res. · ${row.ctr.ctrClicReserva}%</td>
           <td>
             <span class="badge ${isPub ? 'badge-ok' : 'badge-danger'}">${isPub ? 'Publicada' : 'Pausada'}</span>
-            ${isDest ? '<span class="badge badge-cupon" style="margin-left:4px;">★</span>' : ''}
+            ${isDest ? '<span class="badge badge-cupon" style="margin-left:4px;">Destacado</span>' : ''}
           </td>
           <td>
             <div class="sheet-actions">
-              <button type="button" class="btn btn-outline btn-xs" data-adm-pyme-360="${escapeHtml(row.emp.id)}">360°</button>
+              <button type="button" class="btn btn-outline btn-xs" data-adm-pyme-360="${escapeHtml(row.emp.id)}">Ver detalle</button>
               ${f ? `<button type="button" class="btn btn-outline btn-xs" data-dir-toggle-pub="${escapeHtml(f.id)}">${isPub ? 'Pausar' : 'Publicar'}</button>` : ''}
-              ${f ? `<button type="button" class="btn btn-outline btn-xs" data-dir-toggle-dest="${escapeHtml(f.id)}">${isDest ? 'Quitar ★' : 'Destacar'}</button>` : ''}
-              <button type="button" class="btn btn-forest btn-xs" data-impact-report="${escapeHtml(row.emp.id)}">Reporte</button>
+              ${f ? `<button type="button" class="btn btn-outline btn-xs" data-dir-toggle-dest="${escapeHtml(f.id)}">${isDest ? 'Quitar destacado' : 'Destacar'}</button>` : ''}
+              <button type="button" class="btn btn-forest btn-xs" data-impact-report="${escapeHtml(row.emp.id)}">Mensaje resumen</button>
             </div>
           </td>
         </tr>
@@ -7296,7 +7432,7 @@
           </div>
           <div>
             <h4 style="margin:0 0 8px;">Distribución por Plan</h4>
-            ${renderSvgDonutChart(planSegments, plans.length, 'Planes')}
+            ${renderSvgDonutChart(planSegments, allRows.length, 'Negocios')}
           </div>
         </div>
 
@@ -7337,11 +7473,11 @@
               <tr>
                 <th>Emprendimiento</th>
                 <th>Comuna</th>
-                <th>Formalización</th>
+                <th>Formalización ${infoTip('Empresas con Inicio de Actividades aceptan reservas online e IVA; sin formalizar operan solo como vitrina WhatsApp.')}</th>
                 <th>Plan</th>
-                <th>Capacidad</th>
-                <th>Actividad</th>
-                <th>Estado</th>
+                <th>Capacidad ${infoTip('Muestra cuántas unidades/cabañas tenía el negocio al entrar y cuántas tiene hoy (crecimiento en BioTour).')}</th>
+                <th>Actividad ${infoTip('Reservas confirmadas y % de visitantes que reservaron tras abrir esta ficha.')}</th>
+                <th>Estado ${infoTip('Destacar resalta el negocio gratis dentro del catálogo; es independiente del espacio pagado en Portada.')}</th>
                 <th>Acciones</th>
               </tr>
             </thead>
@@ -7653,7 +7789,7 @@
         </section>
 
         <section class="panel-section-flat">
-          <h3>Portada Destacada (Add-on 15 días)</h3>
+          <h3>Destacado en portada (15 días) ${infoTip('Espacio promocional pagado que rota en la parte superior de la página principal por 15 días.')}</h3>
           <form id="form-activate-portada" class="form-grid-3" style="align-items:end; margin-bottom:12px;">
             <div class="field" style="margin-bottom:0;">
               <label for="port-ficha">Emprendimiento</label>
@@ -7687,7 +7823,7 @@
         </section>
 
         <section class="panel-section-flat">
-          <h3>Producción Mensual de Video en Redes (Plan 2)</h3>
+          <h3>Videos mensuales en redes BioTour ${infoTip('Entregables audiovisuales mensuales para Instagram, Facebook, YouTube y TikTok incluidos en Plan 2.')}</h3>
           <div class="table-wrap">
             <table class="sheet-table">
               <thead><tr><th>Emprendimiento</th><th>Formato</th><th>Mes</th><th>Nota</th><th>Estado</th></tr></thead>
@@ -7809,7 +7945,7 @@
           <div class="item-card-head" style="margin-bottom:10px;">
             <div>
               <h3 style="margin:0;">Cobertura Territorial — 14 Comunas (${cubiertas}/14 activas)</h3>
-              <p class="field-hint" style="margin:2px 0 0;">Las comunas en gris (0 fichas) marcan oportunidad comercial de captación.</p>
+              <p class="field-hint" style="margin:2px 0 0;">Las comunas en gris (0 negocios) marcan oportunidad comercial de captación.</p>
             </div>
             <button type="button" class="btn btn-forest btn-xs" id="btn-export-cobertura-csv">&#128196; Exportar Cobertura</button>
           </div>
@@ -7833,8 +7969,8 @@
 
         <section class="panel-section-flat">
           <div class="sheet-toolbar">
-            <strong style="font-size:1rem;">Bitácora de Auditoría (${filteredAudit.length})</strong>
-            <input type="search" id="audit-search" class="sheet-search" value="${escapeHtml(fState.auditSearch || '')}" placeholder="Buscar actor, acción o detalle...">
+            <strong style="font-size:1rem;">Historial de cambios (${filteredAudit.length}) ${infoTip('Registro automático de quién creó, aprobó o modificó cada dato para respaldo y transparencia.')}</strong>
+            <input type="search" id="audit-search" class="sheet-search" value="${escapeHtml(fState.auditSearch || '')}" placeholder="Buscar persona, acción o detalle...">
             <select id="audit-period" class="sheet-select" aria-label="Filtrar período auditoría">
               <option value="all" ${auditPeriod === 'all' ? 'selected' : ''}>Todo el período</option>
               <option value="30d" ${auditPeriod === '30d' ? 'selected' : ''}>Últimos 30 días</option>
@@ -7846,7 +7982,7 @@
           </div>
           <div class="table-wrap">
             <table class="sheet-table">
-              <thead><tr><th>Fecha / Hora</th><th>Actor</th><th>Acción</th><th>Detalle</th></tr></thead>
+              <thead><tr><th>Fecha / Hora</th><th>Quién lo hizo</th><th>Acción</th><th>Detalle</th></tr></thead>
               <tbody>
                 ${
                   auditPg.items.length === 0
@@ -7909,22 +8045,41 @@
         </section>
 
         <section class="panel-section-flat">
-          <h3>Planes oficiales BioTour (precios y topes)</h3>
+          <h3>Planes oficiales BioTour (precios, topes y permisos) ${infoTip('Cada plan habilita automáticamente topes y herramientas en el panel del emprendedor. Usa Detalle y permisos para editar beneficios y funciones.')}</h3>
           <div class="table-wrap">
             <table class="sheet-table">
-              <thead><tr><th>Plan</th><th>Precio mensual (CLP)</th><th>Modalidades</th><th>Fotos</th><th>Videos</th><th>Video mensual</th><th>Acción</th></tr></thead>
+              <thead>
+                <tr>
+                  <th>Nombre del plan</th>
+                  <th>Precio mensual (CLP) ${infoTip('En planes cotizables ("A medida") el valor se acuerda directamente con el emprendedor.')}</th>
+                  <th>Máx. cabañas / servicios ${infoTip('Cantidad máxima de cabañas, habitaciones o experiencias distintas que una PYME puede publicar en su ficha.')}</th>
+                  <th>Máx. fotos ${infoTip('Tope total de fotografías que el emprendedor puede subir a su galería.')}</th>
+                  <th>Máx. videos ${infoTip('Tope total de videos que el emprendedor puede subir a su galería.')}</th>
+                  <th>Video mensual ${infoTip('Activa el módulo de producción mensual de video en redes BioTour dentro del panel del emprendedor.')}</th>
+                  <th>Acciones</th>
+                </tr>
+              </thead>
               <tbody>
                 ${plans
                   .map(
                     (p) => `
                     <tr data-cfg-plan-row="${escapeHtml(p.id)}">
-                      <td><input type="text" class="sheet-inline-input" name="nombre" value="${escapeHtml(p.nombre)}" style="min-width:190px;"></td>
-                      <td><input type="number" class="sheet-inline-input" name="precioMensual" value="${p.precioMensual}" min="0" style="width:110px;"></td>
-                      <td><input type="number" class="sheet-inline-input" name="maxUnidades" value="${p.maxUnidades}" min="1" style="width:72px;"></td>
-                      <td><input type="number" class="sheet-inline-input" name="maxFotos" value="${p.maxFotos}" min="1" style="width:72px;"></td>
-                      <td><input type="number" class="sheet-inline-input" name="maxVideos" value="${p.maxVideos}" min="0" style="width:72px;"></td>
+                      <td><input type="text" class="sheet-inline-input" name="nombre" value="${escapeHtml(p.nombre)}" style="min-width:240px;"></td>
+                      <td>${
+                        p.esCotizable
+                          ? `<span class="badge badge-cielo">A medida</span><input type="hidden" name="precioMensual" value="${p.precioMensual}">`
+                          : `<input type="number" class="sheet-inline-input" name="precioMensual" value="${p.precioMensual}" min="0" style="width:110px;">`
+                      }</td>
+                      <td><input type="number" class="sheet-inline-input" name="maxUnidades" value="${p.maxUnidades}" min="1" style="width:74px;"></td>
+                      <td><input type="number" class="sheet-inline-input" name="maxFotos" value="${p.maxFotos}" min="1" style="width:74px;"></td>
+                      <td><input type="number" class="sheet-inline-input" name="maxVideos" value="${p.maxVideos}" min="0" style="width:74px;"></td>
                       <td style="text-align:center;"><input type="checkbox" name="incluyeContenidoMensual" ${p.incluyeContenidoMensual ? 'checked' : ''} aria-label="Video mensual ${escapeHtml(p.nombre)}"></td>
-                      <td><button type="button" class="btn btn-forest btn-xs" data-cfg-save-plan="${escapeHtml(p.id)}">Guardar</button></td>
+                      <td>
+                        <div class="sheet-actions">
+                          <button type="button" class="btn btn-forest btn-xs" data-cfg-save-plan="${escapeHtml(p.id)}">Guardar</button>
+                          <button type="button" class="btn btn-outline btn-xs" data-cfg-plan-detail="${escapeHtml(p.id)}">Detalle y permisos</button>
+                        </div>
+                      </td>
                     </tr>
                   `
                   )
@@ -7957,10 +8112,10 @@
         <section class="panel-section-flat">
           <div class="item-card-head">
             <div>
-              <h3 style="margin:0;">Integración Cloud Supabase & Seguridad RLS</h3>
-              <p class="field-hint" style="margin:2px 0 0;">Modo actual: <strong>${sbConfigured ? 'Conectado a Supabase (Cloud)' : 'Modo Simulado Local (Cloudflare)'}</strong></p>
+              <h3 style="margin:0;">Estado de conexión y respaldo (Soporte técnico) ${infoTip('Indica si la plataforma está guardando datos en la nube (Supabase) o en modo de prueba local. Uso exclusivo de soporte técnico.')}</h3>
+              <p class="field-hint" style="margin:2px 0 0;">Modo actual: <strong>${sbConfigured ? 'Conectado a la nube (Supabase)' : 'Guardado solo en este equipo (modo prueba)'}</strong></p>
             </div>
-            <button type="button" class="btn btn-outline btn-sm" id="btn-cfg-open-supabase">&#9729; Abrir diagnóstico Supabase</button>
+            <button type="button" class="btn btn-outline btn-sm" id="btn-cfg-open-supabase">&#9729; Ver estado técnico</button>
           </div>
         </section>
       </div>
@@ -7999,11 +8154,57 @@
       });
     });
 
+    container.querySelectorAll('[data-cfg-plan-detail]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const pid = btn.getAttribute('data-cfg-plan-detail');
+        const p = plans.find((x) => x.id === pid);
+        if (!p) return;
+        document.getElementById('email-title').textContent = `Detalle y permisos — ${p.nombre}`;
+        document.getElementById('email-body').innerHTML = `
+          <form id="form-modal-plan-detail">
+            <div class="field"><label for="mp-desc">Descripción / beneficios visibles al emprendedor</label><textarea id="mp-desc" rows="3">${escapeHtml(p.beneficios || '')}</textarea></div>
+            <div class="field"><label for="mp-precio">Precio mensual referencial (CLP)</label><input type="number" id="mp-precio" value="${p.precioMensual}" min="0"></div>
+            <div class="field">
+              <label>Herramientas que habilita esta suscripción:</label>
+              <div style="display:grid; gap:8px; margin-top:6px;">
+                <label><input type="checkbox" id="mp-gcal" ${p.permiteGoogleCalendar !== false ? 'checked' : ''}> Sincronización con Google Calendar</label>
+                <label><input type="checkbox" id="mp-ical" ${p.permiteIcal ? 'checked' : ''}> Exportación iCal (.ics para Booking / Airbnb)</label>
+                <label><input type="checkbox" id="mp-ctr" ${p.permiteAnaliticaCtr ? 'checked' : ''}> Estadísticas de visitas y rendimiento</label>
+                <label><input type="checkbox" id="mp-cup" ${p.permiteCupones ? 'checked' : ''}> Cupones de descuento propios</label>
+                <label><input type="checkbox" id="mp-vid" ${p.incluyeContenidoMensual ? 'checked' : ''}> Producción mensual de video en redes BioTour</label>
+                <label><input type="checkbox" id="mp-cot" ${p.esCotizable ? 'checked' : ''}> Plan cotizable ("A medida / Conversemos")</label>
+              </div>
+            </div>
+            <button type="submit" class="btn btn-forest btn-block">Guardar detalle y permisos</button>
+          </form>
+        `;
+        document.getElementById('form-modal-plan-detail').addEventListener('submit', async (ev) => {
+          ev.preventDefault();
+          await Store.savePlan({
+            ...p,
+            beneficios: document.getElementById('mp-desc').value,
+            precioMensual: document.getElementById('mp-precio').value,
+            permiteGoogleCalendar: document.getElementById('mp-gcal').checked,
+            permiteIcal: document.getElementById('mp-ical').checked,
+            permiteAnaliticaCtr: document.getElementById('mp-ctr').checked,
+            permiteCupones: document.getElementById('mp-cup').checked,
+            incluyeContenidoMensual: document.getElementById('mp-vid').checked,
+            esCotizable: document.getElementById('mp-cot').checked
+          });
+          closeModal('modal-email');
+          showToast('Detalle y permisos del plan guardados.');
+          renderAdminPanel();
+        });
+        openModal('modal-email');
+      });
+    });
+
     document.getElementById('form-cfg-add-cat').addEventListener('submit', async (e) => {
       e.preventDefault();
       try {
         await Store.addCategoriaExperiencia(document.getElementById('cfg-new-cat').value);
-        showToast('Categoría agregada al portal.');
+        await syncPublicExperienceCategories();
+        showToast('Categoría agregada al portal y sincronizada en el buscador.');
         renderAdminPanel();
       } catch (err) { showToast(err.message, true); }
     });
@@ -8015,8 +8216,10 @@
         if (!ok) return;
         try {
           await Store.deleteCategoriaExperiencia(cat);
+          await syncPublicExperienceCategories();
           showUndoToast(`Categoría "${cat}" eliminada.`, async () => {
             await Store.addCategoriaExperiencia(cat);
+            await syncPublicExperienceCategories();
             showToast(`Categoría "${cat}" restaurada.`);
             renderAdminPanel();
           });
@@ -8312,8 +8515,10 @@
     }));
 
     container.querySelectorAll('[data-rev-blacklist]').forEach((btn) => btn.addEventListener('click', async () => {
+      const ok = await showConfirmDialog('¿Borrar esta opinión y bloquear al usuario en la Lista Negra? (Podrás deshacerlo desde Lista Negra).', { okLabel: 'Sí, borrar y bloquear', danger: true });
+      if (!ok) return;
       await Store.deleteAndBlacklistReviewer(btn.getAttribute('data-rev-blacklist'), 'Calificación abusiva reiterada');
-      showToast('Calificador eliminado y agregado a Lista Negra (puedes usar Deshacer).');
+      showToast('Opinión borrada y usuario bloqueado en Lista Negra.');
       await refreshNotificationBadge();
       renderAdminPanel();
     }));
@@ -8773,19 +8978,24 @@
 
     // Enlaces limpios de navegación en el header comercial (Hospedajes / Experiencias / Planes)
     document.querySelectorAll('[data-header-nav]').forEach((navBtn) => {
-      navBtn.addEventListener('click', () => {
+      navBtn.addEventListener('click', async () => {
         const target = navBtn.getAttribute('data-header-nav');
         document.querySelectorAll('[data-header-nav]').forEach((b) => b.classList.toggle('active', b === navBtn));
         if (target === 'emprende' || target === 'planes') {
           openModal('modal-emprende');
           return;
         }
+        const fichaView = document.getElementById('view-ficha-detalle');
         if (appState.activeRole !== 'cliente') {
-          switchRole('cliente');
+          await switchRole('cliente');
+        } else if (fichaView && fichaView.classList.contains('active')) {
+          await closeFichaDetail();
         }
         appState.filters.modalidad = target;
+        appState.filters.chipSelected = target === 'alojamiento' ? 'Hospedajes' : 'Todas';
         appState.filters.fromAssistant = false;
-        renderClientCatalog();
+        syncSearchModeUI();
+        await renderClientCatalog();
         const catEl = document.getElementById('catalogo-experiencias');
         if (catEl) catEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
       });
@@ -8795,7 +9005,7 @@
     if (btnEmprendeFormal) {
       btnEmprendeFormal.addEventListener('click', () => {
         closeModal('modal-emprende');
-        openAuthModal('register_pyme', '');
+        openAuthModal('register_pyme', '', { pymeMode: 'empresa' });
       });
     }
     const btnEmprendeVitrina = document.getElementById('btn-emprende-vitrina');
@@ -8803,10 +9013,21 @@
       btnEmprendeVitrina.addEventListener('click', () => {
         closeModal('modal-emprende');
         showToast('Registro en modo Vitrina (sin IVA): tu ficha mostrará contacto directo por WhatsApp.');
-        openAuthModal('register_pyme', '');
+        openAuthModal('register_pyme', '', { pymeMode: 'vitrina' });
       });
     }
     document.addEventListener('click', (e) => {
+      const tipBtn = e.target && e.target.closest && e.target.closest('.info-tip-btn');
+      document.querySelectorAll('.info-tip-wrap.is-open').forEach((w) => {
+        if (!tipBtn || !w.contains(tipBtn)) w.classList.remove('is-open');
+      });
+      if (tipBtn) {
+        e.preventDefault();
+        e.stopPropagation();
+        const wrap = tipBtn.closest('.info-tip-wrap');
+        if (wrap) wrap.classList.toggle('is-open');
+        return;
+      }
       const trigger = e.target && e.target.closest && e.target.closest('[data-open-emprende]');
       if (trigger) openModal('modal-emprende');
     });
@@ -8847,18 +9068,17 @@
       const btn = e.target.closest('[data-chip-cat]');
       if (!btn) return;
       const cat = btn.getAttribute('data-chip-cat');
-      appState.filters.categoria = cat;
+      appState.filters.chipSelected = cat;
+      appState.filters.categoria = 'Todas';
       appState.filters.fromAssistant = false;
       if (cat === 'Todas') {
         appState.filters.tipoEvento = 'Todos';
       } else if (cat === 'Hospedajes') {
         appState.filters.modalidad = 'alojamiento';
-        appState.filters.categoria = 'Todas';
         appState.filters.tipoEvento = 'Todos';
         syncSearchModeUI();
       } else {
         appState.filters.modalidad = 'evento_dia';
-        appState.filters.categoria = 'Todas';
         appState.filters.tipoEvento = cat;
         const tipoSel = document.getElementById('filter-tipo-evento');
         if (tipoSel) tipoSel.value = cat;
