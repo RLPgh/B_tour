@@ -229,12 +229,12 @@
     if (!isConfigured() || !session || !session.user || !session.user.id || !reserva) {
       return { ok: false, skipped: true };
     }
-    const allowedMetodo = ['mercadopago', 'kushki', 'transferencia'].includes(metodo) ? metodo : 'kushki';
-    const total = Math.max(1000, Math.round(Number(reserva.totalTransferir) || 50000));
-    const neto = Math.round(total / 1.19);
-    const iva = Math.max(0, total - neto);
-    const comision = allowedMetodo === 'transferencia' ? 0 : Math.round(total * 0.02);
-    const totalFinal = total + comision;
+    const allowedMetodo = ['mercadopago', 'kushki', 'transferencia'].includes(metodo) ? metodo : 'transferencia';
+    const totalFinal = Math.max(1000, Math.round(Number(reserva.totalTransferir) || 50000));
+    const comision = allowedMetodo === 'transferencia' ? 0 : Math.max(0, Math.round(Number(reserva.recargoPasarela) || 0));
+    const baseConIva = Math.max(0, totalFinal - comision);
+    const neto = Math.round(baseConIva / 1.19);
+    const iva = Math.max(0, baseConIva - neto);
 
     return requestJson('/rest/v1/pagos', {
       method: 'POST',

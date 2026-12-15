@@ -753,6 +753,8 @@
     const desgloseLineas = [];
     const itemsResueltos = [];
     const serviciosAdicionalesResueltos = [];
+    let personasEstadia = 0;
+    let personasExp = 0;
 
     items.forEach((it) => {
       const unitDef = units.find((u) => u.id === it.unidadId);
@@ -761,8 +763,14 @@
       const baseRate = unitDef ? Number(unitDef.precioBase) || 0 : Number(it.precioUnitario) || 0;
       const qty = Math.max(1, Number(it.cantidad) || 1);
       const slot = tipo === 'experiencia' ? (it.bloqueHorario || (unitDef && unitDef.bloquesHorarios && unitDef.bloquesHorarios[0]) || 'Día completo') : null;
-      const paxPerUnit = unitDef && unitDef.porPersona ? Math.max(1, Number(it.personas) || 2) : (unitDef ? unitDef.capacidad : 2);
-      totalPersonas += qty * (unitDef && unitDef.porPersona ? paxPerUnit : (unitDef ? unitDef.capacidad : 2));
+      const maxCap = unitDef ? Math.max(1, Number(unitDef.capacidad) || 2) : 2;
+      const paxPerUnit = unitDef && unitDef.porPersona ? Math.min(maxCap, Math.max(1, Number(it.personas) || 2)) : maxCap;
+      if (tipo === 'alojamiento') {
+        personasEstadia += qty * maxCap;
+      } else {
+        personasExp += qty * paxPerUnit;
+      }
+      totalPersonas = Math.max(personasEstadia, personasExp, 1);
 
       let lineTotal = 0;
       if (tipo === 'alojamiento') {
@@ -808,7 +816,7 @@
           subtotal: lineTotal
         });
       } else {
-        const pax = unitDef && unitDef.porPersona ? Math.max(1, Number(it.personas) || 2) : 1;
+        const pax = unitDef && unitDef.porPersona ? Math.min(maxCap, Math.max(1, Number(it.personas) || 2)) : 1;
         let rate = baseRate;
         const slotRule = activeRules.find(
           (r) =>
@@ -5669,12 +5677,23 @@
         : null;
 
       const disp = state.disponibilidad[ficha.id] || {};
+      const activeReservasFicha = (state.reservas || []).filter(
+        (r) => r.fichaId === ficha.id && (r.estado === 'Pendiente' || r.estado === 'Confirmada')
+      );
       for (const it of cartPricing.items) {
         const itSlot = it.tipo === 'experiencia' && it.bloqueHorario && it.bloqueHorario !== 'Día completo' ? it.bloqueHorario : null;
         const itDias = it.tipo === 'alojamiento' ? datesBetween(payload.fechaInicio, fechaFinFinal) : [payload.fechaInicio];
         const unitDef = (ficha.unidades || []).find((u) => u.id === it.unidadId);
         const stockTotal = unitDef ? Math.max(1, Number(unitDef.stock) || 1) : 1;
         for (const d of itDias) {
+          // Bloqueo manual de día completo o bloque horario aplica incluso si stock > 1
+          const wholeDayBlock = disp[d];
+          if (wholeDayBlock && wholeDayBlock.estado === 'manual') {
+            throw new Error(`"${it.nombre}" está cerrado manualmente para el ${d}.`);
+          }
+          if (itSlot && disp[`${d}__${itSlot}`] && disp[`${d}__${itSlot}`].estado === 'manual') {
+            throw new Error(`"${it.nombre}" (${itSlot}) está cerrado manualmente para el ${d}.`);
+          }
           if (stockTotal <= 1 && isDateOrSlotBlocked(disp, d, itSlot, it.unidadId || null)) {
             throw new Error(`"${it.nombre}" no está disponible para el ${d}${itSlot ? ` (${itSlot})` : ''}.`);
           }
@@ -5682,6 +5701,20 @@
             const unitWhole = disp[makeAvailabilityKey(d, itSlot, it.unidadId || null)];
             if (unitWhole && unitWhole.estado === 'manual') {
               throw new Error(`"${it.nombre}" está cerrado manualmente para el ${d}.`);
+            }
+            // Contar cupos ya ocupados por reservas activas en esa fecha/unidad
+            let bookedQty = 0;
+            activeReservasFicha.forEach((r) => {
+              const rDias = r.modalidad === 'alojamiento' ? datesBetween(r.fechaInicio, r.fechaFin) : [r.fechaInicio];
+              if (!rDias.includes(d)) return;
+              (r.items || []).forEach((ri) => {
+                if (ri.unidadId === it.unidadId && (!itSlot || ri.bloqueHorario === itSlot)) {
+                  bookedQty += Math.max(1, Number(ri.cantidad) || 1);
+                }
+              });
+            });
+            if (bookedQty + (Number(it.cantidad) || 1) > stockTotal) {
+              throw new Error(`Sin cupos suficientes para "${it.nombre}" el ${d} (disponibles: ${Math.max(0, stockTotal - bookedQty)}).`);
             }
           }
         }

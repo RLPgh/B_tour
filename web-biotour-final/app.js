@@ -3297,6 +3297,23 @@
     }
   }
 
+  function pruneIncompatibleAddons(ficha) {
+    const b = appState.booking;
+    if (!b || !Array.isArray(b.selectedAddons) || b.selectedAddons.length === 0) return;
+    const selectedIds = new Set((b.cartItems || []).map((c) => c.unidadId));
+    if (selectedIds.size === 0) {
+      b.selectedAddons = [];
+      return;
+    }
+    const addons = Array.isArray(ficha && ficha.serviciosAdicionales) ? ficha.serviciosAdicionales : [];
+    b.selectedAddons = b.selectedAddons.filter((aid) => {
+      const ad = addons.find((a) => a.id === aid && a.activo !== false);
+      if (!ad) return false;
+      const compat = Array.isArray(ad.modalidadesCompatibles) ? ad.modalidadesCompatibles : [];
+      return compat.length === 0 || compat.some((uid) => selectedIds.has(uid));
+    });
+  }
+
   function updateCartQuantity(ficha, unit, delta) {
     const b = appState.booking;
     const existingIdx = b.cartItems.findIndex((c) => c.unidadId === unit.id);
@@ -3306,7 +3323,7 @@
         nombre: unit.nombre,
         tipo: unit.tipo,
         cantidad: 1,
-        personas: unit.porPersona ? b.unitPaxDraft[unit.id] || 2 : unit.capacidad,
+        personas: unit.porPersona ? Math.min(unit.capacidad || 20, Math.max(1, b.unitPaxDraft[unit.id] || 2)) : unit.capacidad,
         bloqueHorario: unit.tipo === 'experiencia' ? b.unitSlotDraft[unit.id] || (unit.bloquesHorarios && unit.bloquesHorarios[0]) || 'Día completo' : null,
         precioUnitario: unit.precioBase
       });
@@ -3318,6 +3335,7 @@
         b.cartItems[existingIdx].cantidad = nextQty;
       }
     }
+    pruneIncompatibleAddons(ficha);
   }
 
   async function renderFichaDetailView() {
@@ -3743,7 +3761,10 @@
     container.querySelectorAll('[data-unit-pax]').forEach((inp) => {
       inp.addEventListener('change', () => {
         const uid = inp.getAttribute('data-unit-pax');
-        const val = Math.max(1, Number(inp.value) || 2);
+        const uDef = units.find((u) => u.id === uid);
+        const maxCap = uDef ? Math.max(1, Number(uDef.capacidad) || 20) : 20;
+        const val = Math.min(maxCap, Math.max(1, Number(inp.value) || 2));
+        inp.value = String(val);
         b.unitPaxDraft[uid] = val;
         const entry = b.cartItems.find((c) => c.unidadId === uid);
         if (entry) {
@@ -3820,12 +3841,15 @@
       return;
     }
     const pricing = Store.calculateCartPricing(ficha, b.cartItems, b.fechaInicio, b.fechaFin, b.selectedAddons || []);
-    const itemCount = b.cartItems.reduce((acc, it) => acc + (Number(it.cantidad) || 1), 0) + (b.selectedAddons ? b.selectedAddons.length : 0);
+    const itemCount = b.cartItems.reduce((acc, it) => acc + (Number(it.cantidad) || 1), 0) + (pricing.serviciosAdicionales ? pricing.serviciosAdicionales.length : 0);
+    const descFloat = b.cuponResult && b.cuponResult.valid ? b.cuponResult.descuento : 0;
+    const baseFloat = Math.max(0, (pricing.precioBruto || 0) - descFloat);
+    const recFloat = b.metodoPago === 'kushki' || b.metodoPago === 'mercadopago' ? Math.round(baseFloat * 0.02) : 0;
     const countEl = document.getElementById('floating-cart-count');
     const totalEl = document.getElementById('floating-cart-total');
     const ctaEl = btn.querySelector('.floating-cart-cta');
     if (countEl) countEl.textContent = `${itemCount} ${itemCount === 1 ? t('cartServiceOne') : t('cartServiceMany')}`;
-    if (totalEl) totalEl.textContent = formatCLP(pricing.precioBruto || 0);
+    if (totalEl) totalEl.textContent = formatCLP(baseFloat + recFloat);
     if (ctaEl) ctaEl.textContent = t('cartPayCta');
     btn.hidden = false;
   }
@@ -3919,11 +3943,13 @@
     if (!b.metodoPago) b.metodoPago = 'transferencia';
     const cartPricing = Store.calculateCartPricing(ficha, b.cartItems, b.fechaInicio, b.fechaFin, b.selectedAddons || []);
 
-    if (b.cuponResult && b.cuponResult.valid && b.cuponCodigo && cartPricing.precioBruto > 0) {
+    if (cartPricing.precioBruto <= 0) {
+      b.cuponResult = null;
+    } else if (b.cuponResult && b.cuponCodigo) {
       b.cuponResult = await Store.validateCoupon(
         b.cuponCodigo,
         ficha.id,
-        cartPricing.alojamientoSubtotal,
+        cartPricing.alojamientoSubtotal > 0 ? cartPricing.alojamientoSubtotal : cartPricing.precioBruto,
         cartPricing.noches,
         b.clienteEmail,
         cartPricing.alojamientoSubtotal > 0 ? 'alojamiento' : 'evento_dia'
@@ -3946,7 +3972,7 @@
     const stepperHtml = `
       <div class="stepper" style="margin-bottom:14px;">
         <div class="step-pill ${b.step === 1 ? 'active' : b.step > 1 ? 'done' : ''}">1. Carrito</div>
-        <div class="step-pill ${b.step === 2 ? 'active' : b.step > 2 ? 'done' : ''}">2. ${pctAnticipo === 100 ? 'Pago 100%' : 'Pago 50/50'}</div>
+        <div class="step-pill ${b.step === 2 ? 'active' : b.step > 2 ? 'done' : ''}">2. Pago</div>
         <div class="step-pill ${b.step === 3 ? 'active' : ''}">3. Solicitud</div>
       </div>
     `;
@@ -4058,18 +4084,23 @@
       const mins = String(Math.floor(remSec / 60)).padStart(2, '0');
       const secs = String(remSec % 60).padStart(2, '0');
 
+      const isOnlinePay = b.metodoPago === 'kushki' || b.metodoPago === 'mercadopago';
       return `
         <div>
-          <h3 style="margin:0 0 8px;">${pctAnticipo === 100 ? 'Pago 100% y Comprobante' : 'Pago 50/50 y Comprobante'}</h3>
+          <h3 style="margin:0 0 8px;">${isOnlinePay ? 'Pago en línea' : pctAnticipo === 100 ? 'Pago 100% y Comprobante' : 'Pago y Comprobante (50/50)'}</h3>
           ${stepperHtml}
 
-          <div class="countdown-box">
-            <div>
-              <strong>Tiempo para transferir anticipo:</strong>
-              <div style="font-size:0.82rem;">Sin comprobante (Voucher 1) la fecha no queda reservada.</div>
-            </div>
-            <span class="countdown-clock" id="checkout-countdown-clock">${mins}:${secs}</span>
-          </div>
+          ${
+            isOnlinePay
+              ? ''
+              : `<div class="countdown-box">
+                  <div>
+                    <strong>Tiempo para transferir anticipo:</strong>
+                    <div style="font-size:0.82rem;">Sin comprobante (Voucher 1) la fecha no queda reservada.</div>
+                  </div>
+                  <span class="countdown-clock" id="checkout-countdown-clock">${mins}:${secs}</span>
+                </div>`
+          }
 
           ${
             expired
@@ -4237,6 +4268,7 @@
         btn.addEventListener('click', () => {
           const uid = btn.getAttribute('data-cart-remove');
           b.cartItems = b.cartItems.filter((c) => c.unidadId !== uid);
+          pruneIncompatibleAddons(ficha);
           refreshBookingViews();
         });
       });
@@ -4248,7 +4280,7 @@
         b.cuponResult = await Store.validateCoupon(
           b.cuponCodigo,
           ficha.id,
-          pNow.alojamientoSubtotal,
+          pNow.alojamientoSubtotal > 0 ? pNow.alojamientoSubtotal : pNow.precioBruto,
           pNow.noches,
           b.clienteEmail,
           pNow.alojamientoSubtotal > 0 ? 'alojamiento' : 'evento_dia'
