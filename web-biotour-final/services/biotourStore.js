@@ -4436,6 +4436,18 @@
       if (filters.comuna && filters.comuna !== 'Todas') {
         list = list.filter((f) => f.comuna === filters.comuna);
       }
+      if (filters.modoOperacion && filters.modoOperacion !== 'todos') {
+        const emprendimientos = state.emprendedores || [];
+        const Formalizacion = (typeof window !== 'undefined' && window.BioTourFormalizacion) || null;
+        const puedeReservar = (f) => {
+          const emp = emprendimientos.find((e) => e.id === f.emprendedorId);
+          if (Formalizacion) return Formalizacion.getOperatingMode(emp).canUseBookings;
+          return Boolean(emp && (emp.esEmpresa || emp.tieneInicioActividades || emp.rutEmpresa));
+        };
+        list = list.filter((f) =>
+          filters.modoOperacion === 'vitrina' ? !puedeReservar(f) : puedeReservar(f)
+        );
+      }
       if (filters.categoria && filters.categoria !== 'Todas') {
         list = list.filter(
           (f) =>
