@@ -3876,7 +3876,7 @@ button.today-rail-row:hover {
   .portada-card-media {
     aspect-ratio: auto;
     height: 100%;
-    min-height: 180px;
+    min-height: 240px;
   }
 }
 
@@ -3887,7 +3887,7 @@ button.today-rail-row:hover {
 }
 
 .portada-card-body {
-  padding: 16px;
+  padding: 18px 20px;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -3965,7 +3965,7 @@ button.today-rail-row:hover {
 }
 
 .showcase-card-img {
-  aspect-ratio: 16 / 10;
+  height: 145px;
   background: #141908;
   overflow: hidden;
   cursor: pointer;
@@ -3978,10 +3978,10 @@ button.today-rail-row:hover {
 }
 
 .showcase-card-body {
-  padding: 12px 14px;
+  padding: 10px 12px;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
   flex: 1;
 }
 

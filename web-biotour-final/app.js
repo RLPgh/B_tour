@@ -9466,11 +9466,10 @@
     document.getElementById('btn-open-assistant').addEventListener('click', openAssistantModal);
     document.getElementById('btn-clear-filters').addEventListener('click', clearClientFilters);
 
-    // Enlaces limpios de navegación en el header comercial (Hospedajes / Experiencias / Planes)
+    // Enlaces limpios de navegación en el header comercial (Hospedajes / Experiencias / Nosotros / Emprende)
     document.querySelectorAll('[data-header-nav]').forEach((navBtn) => {
       navBtn.addEventListener('click', async () => {
         const target = navBtn.getAttribute('data-header-nav');
-        document.querySelectorAll('[data-header-nav]').forEach((b) => b.classList.toggle('active', b === navBtn));
         if (target === 'nosotros') {
           openModal('modal-sobre-biotour');
           return;
@@ -9479,6 +9478,7 @@
           openModal('modal-emprende');
           return;
         }
+        document.querySelectorAll('[data-header-nav]').forEach((b) => b.classList.toggle('active', b === navBtn));
         const fichaView = document.getElementById('view-ficha-detalle');
         if (appState.activeRole !== 'cliente') {
           await switchRole('cliente');

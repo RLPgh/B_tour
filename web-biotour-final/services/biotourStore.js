@@ -7,7 +7,7 @@
 (function (global) {
   'use strict';
 
-  const STATE_KEY = 'biotour_state_v10';
+  const STATE_KEY = 'biotour_state_v11';
   const DB_NAME = 'biotour_media_db';
   const DB_VERSION = 1;
   const BLOB_STORE = 'media_blobs';
@@ -1376,6 +1376,46 @@
           fechaSuspension: null,
           motivoSuspension: '',
           reincorporacion: null
+        },
+        {
+          id: 'emp-nacimiento',
+          nombreComercial: 'Alfarería & Cabañas de Nacimiento',
+          titular: 'Carmen Villalobos',
+          comuna: 'Nacimiento',
+          telefono: '+56 9 7781 5520',
+          correo: 'taller@alfarerianacimiento.cl',
+          rutTipo: 'empresa',
+          rut: '76.781.552-3',
+          esEmpresa: true,
+          unidadesIniciales: 1,
+          unidadesActuales: 2,
+          onboarding: { completed: true, servicios: ['alojamiento', 'evento_dia'], metodosFechas: ['manual'], metodoFechas: 'manual', temporadaPreset: 'verano', aplicaParejasAuto: false },
+          banco: { institucion: 'BancoEstado', tipoCuenta: 'Cuenta RUT', numero: '15781552', titular: 'Carmen Villalobos', rut: '15.781.552-3', correoComprobante: 'taller@alfarerianacimiento.cl' },
+          googleCalendar: { conectado: false, cuentaEmail: '', calendarId: 'primary', syncBidireccional: false, ultimaSincronizacion: null },
+          estadoPermanencia: 'excelente',
+          fechaSuspension: null,
+          motivoSuspension: '',
+          reincorporacion: null
+        },
+        {
+          id: 'emp-tucapel',
+          nombreComercial: 'Senderos & Refugio Tucapel',
+          titular: 'Esteban Valenzuela',
+          comuna: 'Tucapel',
+          telefono: '+56 9 8432 1907',
+          correo: 'hola@refugiotucapel.cl',
+          rutTipo: 'empresa',
+          rut: '77.432.190-7',
+          esEmpresa: true,
+          unidadesIniciales: 2,
+          unidadesActuales: 3,
+          onboarding: { completed: true, servicios: ['alojamiento', 'evento_dia'], metodosFechas: ['manual'], metodoFechas: 'manual', temporadaPreset: 'verano', aplicaParejasAuto: true },
+          banco: { institucion: 'Banco de Chile', tipoCuenta: 'Cuenta Vista', numero: '00-843-21907-1', titular: 'Refugio Tucapel SpA', rut: '77.432.190-7', correoComprobante: 'hola@refugiotucapel.cl' },
+          googleCalendar: { conectado: false, cuentaEmail: '', calendarId: 'primary', syncBidireccional: false, ultimaSincronizacion: null },
+          estadoPermanencia: 'excelente',
+          fechaSuspension: null,
+          motivoSuspension: '',
+          reincorporacion: null
         }
       ],
       fichas: [
@@ -2066,6 +2106,78 @@
           destacado: false,
           publicada: true,
           imagenPortada: './assets/bosque.jpg',
+          serviciosAdicionales: [],
+          googleReviews: { conectado: false, placeUrl: '', promedio: null, totalResenas: 0, resenasDestacadas: [] }
+        },
+        {
+          id: 'ficha-nacimiento',
+          emprendedorId: 'emp-nacimiento',
+          titulo: 'Alfarería & Cabañas de Nacimiento',
+          subtitulo: 'Talleres de greda patrimonial, hospedaje rural y sabores del río Vergara',
+          descripcion: 'Vive la tradición alfarera de Nacimiento con talleres guiados en torno, estadía en cabañas familiares y desayuno artesanal.',
+          comuna: 'Nacimiento',
+          categoria: 'Turismo Cultural y Rural',
+          categoriasExtra: ['Turismo Cultural y Rural', 'Cabañas'],
+          modalidades: ['alojamiento', 'evento_dia'],
+          tipoEventoDia: 'Turismo Cultural y Rural',
+          horarioDia: '10:00 – 18:30',
+          politicaCancelacion: 'flexible',
+          tarifaBaja: 62000,
+          tarifaAlta: 78000,
+          tarifaParejas: 56000,
+          tarifaDiaPersona: 19000,
+          porcentajeAnticipoExperiencia: 50,
+          unidades: [
+            { id: 'uni-nac-cab', nombre: 'Cabaña Patrimonial 4 personas', tipo: 'alojamiento', capacidad: 4, stock: 2, precioBase: 62000, descripcion: 'Cabaña equipada con terraza y acceso al taller.', activo: true, porPersona: false },
+            { id: 'uni-nac-taller', nombre: 'Taller de alfarería en greda (2 h)', tipo: 'experiencia', capacidad: 10, stock: 2, precioBase: 19000, descripcion: 'Incluye materiales, pieza cocida y once campesina.', activo: true, porPersona: true, bloquesHorarios: ['Mañana (10:30–12:30)', 'Tarde (15:30–17:30)'] }
+          ],
+          metricasCtr: { vistasFicha: 118, clicsUnidad: 39 },
+          minNoches: 1,
+          capacidadMax: 4,
+          capacidadEventos: 16,
+          horarioCheckIn: '15:00',
+          horarioCheckOut: '12:00',
+          servicios: ['Taller de greda', 'Desayuno artesanal', 'Estacionamiento', 'Wi-Fi'],
+          accesibilidad: ['Acceso plano al taller'],
+          destacado: false,
+          publicada: true,
+          imagenPortada: './assets/yumbel-campo.jpg',
+          serviciosAdicionales: [],
+          googleReviews: { conectado: false, placeUrl: '', promedio: null, totalResenas: 0, resenasDestacadas: [] }
+        },
+        {
+          id: 'ficha-tucapel',
+          emprendedorId: 'emp-tucapel',
+          titulo: 'Senderos & Refugio Tucapel',
+          subtitulo: 'Trekking guiado por precordillera de Huépil y cabañas con chimenea a leña',
+          descripcion: 'Punto de partida ideal para rutas cordilleranas en Tucapel y Laguna del Laja, con refugio calefaccionado y guías locales.',
+          comuna: 'Tucapel',
+          categoria: 'Trekking y Senderos',
+          categoriasExtra: ['Trekking y Senderos', 'Cabañas'],
+          modalidades: ['alojamiento', 'evento_dia'],
+          tipoEventoDia: 'Trekking y Senderos',
+          horarioDia: '08:30 – 18:00',
+          politicaCancelacion: 'moderada',
+          tarifaBaja: 72000,
+          tarifaAlta: 94000,
+          tarifaParejas: 65000,
+          tarifaDiaPersona: 22000,
+          porcentajeAnticipoExperiencia: 50,
+          unidades: [
+            { id: 'uni-tuc-ref', nombre: 'Refugio Cordillera 4 personas', tipo: 'alojamiento', capacidad: 4, stock: 2, precioBase: 72000, descripcion: 'Chimenea a leña, cocina completa y vista a la precordillera.', activo: true, porPersona: false },
+            { id: 'uni-tuc-trek', nombre: 'Trekking guiado Precordillera (4 h)', tipo: 'experiencia', capacidad: 12, stock: 2, precioBase: 22000, descripcion: 'Ruta interpretativa de flora nativa con bastones y colación.', activo: true, porPersona: true, bloquesHorarios: ['Mañana (09:00–13:00)', 'Tarde (14:00–18:00)'] }
+          ],
+          metricasCtr: { vistasFicha: 134, clicsUnidad: 46 },
+          minNoches: 1,
+          capacidadMax: 6,
+          capacidadEventos: 18,
+          horarioCheckIn: '15:00',
+          horarioCheckOut: '12:00',
+          servicios: ['Chimenea a leña', 'Guías locales', 'Estacionamiento', 'Senderos privados'],
+          accesibilidad: ['Rutas nivel familiar y medio'],
+          destacado: false,
+          publicada: true,
+          imagenPortada: './assets/montana.jpg',
           serviciosAdicionales: [],
           googleReviews: { conectado: false, placeUrl: '', promedio: null, totalResenas: 0, resenasDestacadas: [] }
         }
