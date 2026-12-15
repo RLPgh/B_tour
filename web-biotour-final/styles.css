@@ -3846,14 +3846,28 @@ button.today-rail-row:hover {
 
 @media (min-width: 760px) {
   .portada-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
+#portada-destacada-section {
+  background: linear-gradient(180deg, #fbf5e8 0%, #f5f7ee 100%);
+  border: 1px solid #e7dec6;
+  border-radius: 22px;
+  padding: 24px 24px 26px;
+  margin-top: 22px;
+  box-shadow: 0 10px 28px rgba(33, 44, 2, 0.06);
+}
+
 .portada-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
   background: var(--blanco);
-  border: 2px solid var(--naranjo);
-  border-radius: var(--radius-md);
+  border: 1.5px solid #e2d4b5;
+  border-radius: 16px;
+  overflow: hidden;
+}
   overflow: hidden;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -3867,16 +3881,16 @@ button.today-rail-row:hover {
 }
 
 .portada-card-media {
-  aspect-ratio: 16 / 10;
+  position: relative;
+  height: 215px;
   background: #141908;
   overflow: hidden;
 }
 
 @media (min-width: 580px) {
   .portada-card-media {
-    aspect-ratio: auto;
-    height: 100%;
-    min-height: 240px;
+    height: 225px;
+    min-height: 225px;
   }
 }
 
@@ -5762,9 +5776,24 @@ button.today-rail-row:hover {
   transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
 }
 .portada-spotlight-card.is-featured-slide {
-  border-color: #ed832b;
-  box-shadow: 0 12px 28px rgba(237, 131, 43, 0.2);
-  transform: translateY(-2px);
+  border-color: #e75838;
+  box-shadow: 0 16px 34px rgba(231, 88, 56, 0.18), 0 0 0 2px rgba(231, 88, 56, 0.16);
+  transform: translateY(-4px);
+}
+.portada-spotlight-card.is-featured-slide::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 3.5px;
+  width: 100%;
+  background: linear-gradient(90deg, #e75838, #ed832b, #4d6d48);
+  transform-origin: left center;
+  animation: portadaProgress 5.5s linear forwards;
+}
+@keyframes portadaProgress {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
 }
 .portada-floating-star {
   position: absolute;

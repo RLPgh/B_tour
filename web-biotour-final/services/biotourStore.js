@@ -7,7 +7,7 @@
 (function (global) {
   'use strict';
 
-  const STATE_KEY = 'biotour_state_v11';
+  const STATE_KEY = 'biotour_state_v12';
   const DB_NAME = 'biotour_media_db';
   const DB_VERSION = 1;
   const BLOB_STORE = 'media_blobs';
@@ -2211,6 +2211,18 @@
           subtitulo: 'Escapadas cordilleranas y tinajas de ciprés frente al volcán',
           fechaInicio: isoDateOffset(-1),
           fechaFin: isoDateOffset(14),
+          dias: 15,
+          montoPagado: 14990,
+          activo: true
+        },
+        {
+          id: 'port-sl-1',
+          fichaId: 'ficha-saltolaja',
+          emprendedorId: 'emp-saltolaja',
+          titulo: 'Cabañas & Mirador Salto del Laja',
+          subtitulo: 'Cabañas familiares con terraza directa hacia las cascadas del Salto del Laja',
+          fechaInicio: isoDateOffset(-2),
+          fechaFin: isoDateOffset(13),
           dias: 15,
           montoPagado: 14990,
           activo: true
