@@ -4107,11 +4107,54 @@
       sol.estado = 'Aprobada';
       sol.motivoRechazo = '';
       sol.confirmadaVia = viaConfirmacion;
+      sol.emprendedorCreadoId = empId;
+      sol.fichaCreadaId = fichaId;
       pushAudit(
         state,
         'Admin BioTour (Catalina Carrasco)',
         `Afiliación aprobada (${viaConfirmacion})`,
         `${sol.nombreComercial} (${sol.comuna}) quedó activa con plan ${plan.nombre}.`
+      );
+      saveState(state);
+      return sol;
+    },
+
+    async undoApproveAffiliation(solId) {
+      const state = loadState();
+      const sol = (state.solicitudesAfiliacion || []).find((s) => s.id === solId);
+      if (!sol) throw new Error('Solicitud no encontrada.');
+      if (sol.estado !== 'Aprobada') throw new Error('Solo se puede revocar una solicitud aprobada.');
+
+      const targetEmp =
+        (sol.emprendedorCreadoId && state.emprendedores.find((e) => e.id === sol.emprendedorCreadoId)) ||
+        state.emprendedores.find((e) => e.nombreComercial === sol.nombreComercial && e.comuna === sol.comuna);
+
+      if (targetEmp) {
+        const hasReservas = (state.reservas || []).some((r) => r.emprendedorId === targetEmp.id);
+        if (hasReservas) {
+          targetEmp.estado = 'Suspendido';
+          state.fichas.forEach((f) => {
+            if (f.emprendedorId === targetEmp.id) f.pausadaPorCalidad = true;
+          });
+        } else {
+          state.emprendedores = state.emprendedores.filter((e) => e.id !== targetEmp.id);
+          const removedFichaIds = state.fichas.filter((f) => f.emprendedorId === targetEmp.id).map((f) => f.id);
+          state.fichas = state.fichas.filter((f) => f.emprendedorId !== targetEmp.id);
+          removedFichaIds.forEach((fid) => { delete state.disponibilidad[fid]; });
+          state.suscripciones = (state.suscripciones || []).filter((s) => s.emprendedorId !== targetEmp.id);
+          state.usuarios = (state.usuarios || []).filter((u) => u.emprendedorId !== targetEmp.id);
+        }
+      }
+
+      sol.estado = 'En revisión';
+      sol.confirmadaVia = '';
+      sol.emprendedorCreadoId = null;
+      sol.fichaCreadaId = null;
+      pushAudit(
+        state,
+        'Admin BioTour (Catalina Carrasco)',
+        'Aprobación de afiliación revocada',
+        `${sol.nombreComercial} (${sol.comuna}) regresó a estado En revisión.`
       );
       saveState(state);
       return sol;

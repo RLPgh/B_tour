@@ -8763,77 +8763,215 @@
 
   async function renderAdminAfiliacionesTab(container) {
     const [solicitudes, plans] = await Promise.all([Store.getAffiliations(), Store.getPlans()]);
+    const fState = appState.adminFilters;
     const getPlanName = (pid) => { const p = plans.find((x) => x.id === pid); return p ? p.nombre : pid; };
 
+    const pendingList = solicitudes.filter((s) => s.estado === 'En revisión');
+    const historyList = solicitudes.filter((s) => s.estado !== 'En revisión');
+
+    const afiQuery = (fState.afiSearch || '').trim().toLowerCase();
+    const afiEstado = fState.afiEstado || 'todos';
+    const afiVia = fState.afiVia || 'todas';
+    const filteredHistory = historyList.filter((s) => {
+      if (afiEstado !== 'todos' && s.estado !== afiEstado) return false;
+      if (afiVia === 'asistida' && s.via !== 'asistida_adulto_mayor') return false;
+      if (afiVia === 'auto' && s.via === 'asistida_adulto_mayor') return false;
+      if (afiQuery) {
+        const hay = `${s.nombreComercial || ''} ${s.titular || ''} ${s.comuna || ''} ${s.rut || ''}`.toLowerCase();
+        if (!hay.includes(afiQuery)) return false;
+      }
+      return true;
+    });
+    const afiPg = paginateSlice(filteredHistory, 'afiPage', 'afiSize');
+
     container.innerHTML = `
-      <div class="panel-card" data-tour="admin-afiliaciones">
-        <div class="item-card-head" style="margin-bottom:14px;">
+      <section class="panel-section-flat" data-tour="admin-afiliaciones">
+        <div class="sheet-toolbar">
           <div>
-            <h3 style="margin-bottom:4px;">Afiliación Dual de Emprendimientos</h3>
-            <p class="field-hint" style="margin:0;">Acepta auto-registros con RUT personal (estado En revisión) o crea fichas asistidas para adultos mayores.</p>
+            <h3 style="margin:0;">Nuevas inscripciones y Alta asistida ${infoTip('Bandeja de entrada de postulantes. Dos vías: auto-registro web (Empresa con RUT empresa o Vitrina con RUT personal) o ficha asistida creada por BioTour para adultos mayores. Al aprobar, el negocio pasa automáticamente a Listado de negocios.')}</h3>
+            <p class="field-hint" style="margin:2px 0 0;">Revisa solicitudes nuevas antes de publicarlas o crea una ficha asistida para emprendedores sin acceso digital.</p>
           </div>
-          <button type="button" class="btn btn-primary" id="btn-open-assisted-afi">+ Crear ficha asistida (Adulto mayor)</button>
+          <button type="button" class="btn btn-primary btn-sm" id="btn-open-assisted-afi">+ Crear ficha asistida (Adulto mayor)</button>
         </div>
 
-        <div class="item-list">
-          ${solicitudes
-            .map(
-              (s) => `
-              <div class="item-card">
-                <div class="item-card-head">
-                  <div>
-                    <strong>${escapeHtml(s.nombreComercial)}</strong> (${escapeHtml(s.comuna)})
-                    <span class="badge badge-cielo" style="margin-left:6px;">${s.via === 'asistida_adulto_mayor' ? 'Asistida BioTour' : 'Auto-registro'}</span>
-                    <div class="field-hint">
-                      Titular: ${escapeHtml(s.titular)} · RUT (${escapeHtml(s.rutTipo)}): ${escapeHtml(s.rut)} · Tel: ${escapeHtml(s.telefono)} · Plan inicial: <strong>${escapeHtml(getPlanName(s.planInicialId))}</strong>
-                    </div>
-                  </div>
-                  <span class="badge ${s.estado === 'Aprobada' ? 'badge-ok' : s.estado === 'En revisión' ? 'badge-warn' : 'badge-danger'}">${escapeHtml(s.estado)}</span>
-                </div>
-                ${s.motivoRechazo ? `<div class="field-hint" style="color:var(--peligro);">Motivo rechazo: ${escapeHtml(s.motivoRechazo)}</div>` : ''}
-                <div class="item-actions">
-                  ${
-                    s.estado === 'En revisión'
-                      ? `<button type="button" class="btn btn-forest btn-sm" data-afi-approve-panel="${escapeHtml(s.id)}">Aprobar y publicar</button>
-                         <button type="button" class="btn btn-outline btn-sm" data-afi-approve-phone="${escapeHtml(s.id)}">Confirmar vía teléfono</button>
-                         <button type="button" class="btn btn-danger btn-sm" data-afi-reject="${escapeHtml(s.id)}">Rechazar</button>`
-                      : s.estado === 'Rechazada'
-                      ? `<button type="button" class="btn btn-outline btn-sm" data-afi-undo-reject="${escapeHtml(s.id)}">Deshacer rechazo</button>`
-                      : ''
-                  }
-                </div>
-              </div>
-            `
-            )
-            .join('')}
+        <h4 style="margin:10px 0 8px;">Pendientes por revisar (${pendingList.length})</h4>
+        ${
+          pendingList.length === 0
+            ? '<div class="notice" style="margin-bottom:16px;">No hay inscripciones pendientes de revisión.</div>'
+            : `<div class="table-wrap" style="margin-bottom:18px;">
+                <table class="sheet-table">
+                  <thead>
+                    <tr>
+                      <th>Emprendimiento</th>
+                      <th>Titular y RUT</th>
+                      <th>Vía / Tipo</th>
+                      <th>Plan inicial</th>
+                      <th>Acciones</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${pendingList
+                      .map(
+                        (s) => `
+                        <tr style="background:#fffdf5;">
+                          <td>
+                            <strong>${escapeHtml(s.nombreComercial)}</strong>
+                            <div class="field-hint" style="font-size:0.78rem;">${escapeHtml(s.comuna)} · ${escapeHtml(s.telefono || '')}</div>
+                          </td>
+                          <td>
+                            ${escapeHtml(s.titular)}
+                            <div class="field-hint" style="font-size:0.78rem;">RUT ${escapeHtml(s.rutTipo)}: ${escapeHtml(s.rut)}</div>
+                          </td>
+                          <td>
+                            <span class="badge ${s.via === 'asistida_adulto_mayor' ? 'badge-cielo' : 'badge-comuna'}">${s.via === 'asistida_adulto_mayor' ? 'Asistida BioTour' : 'Auto-registro'}</span>
+                            <div class="field-hint" style="font-size:0.76rem; margin-top:2px;">${s.rutTipo === 'empresa' ? 'Empresa (Reservas)' : 'Vitrina (WhatsApp)'}</div>
+                          </td>
+                          <td><strong>${escapeHtml(getPlanName(s.planInicialId))}</strong></td>
+                          <td style="white-space:nowrap;">
+                            <div style="display:flex; gap:5px; flex-wrap:wrap;">
+                              <button type="button" class="btn btn-forest btn-xs" data-afi-approve-panel="${escapeHtml(s.id)}">✓ Aprobar y publicar</button>
+                              <button type="button" class="btn btn-outline btn-xs" data-afi-approve-phone="${escapeHtml(s.id)}">Confirmar vía teléfono</button>
+                              <button type="button" class="btn btn-danger btn-xs" data-afi-reject="${escapeHtml(s.id)}">Rechazar</button>
+                            </div>
+                          </td>
+                        </tr>
+                      `
+                      )
+                      .join('')}
+                  </tbody>
+                </table>
+              </div>`
+        }
+
+        <div class="sheet-toolbar" style="margin-top:16px;">
+          <div>
+            <h4 style="margin:0;">Historial procesado (${filteredHistory.length})</h4>
+            <p class="field-hint" style="margin:2px 0 0;">Las solicitudes aprobadas ya operan en <strong>Listado de negocios</strong>. Si aprobaste o rechazaste por error, puedes revertirlo aquí.</p>
+          </div>
+          <div class="sheet-toolbar-controls">
+            <input type="search" id="afi-search" class="sheet-search" value="${escapeHtml(fState.afiSearch || '')}" placeholder="Buscar negocio, titular, RUT o comuna...">
+            <select id="afi-estado" class="sheet-select" aria-label="Filtrar estado inscripción">
+              <option value="todos" ${afiEstado === 'todos' ? 'selected' : ''}>Todos los estados</option>
+              <option value="Aprobada" ${afiEstado === 'Aprobada' ? 'selected' : ''}>Aprobadas</option>
+              <option value="Rechazada" ${afiEstado === 'Rechazada' ? 'selected' : ''}>Rechazadas</option>
+            </select>
+            <select id="afi-via" class="sheet-select" aria-label="Filtrar vía de ingreso">
+              <option value="todas" ${afiVia === 'todas' ? 'selected' : ''}>Todas las vías</option>
+              <option value="auto" ${afiVia === 'auto' ? 'selected' : ''}>Auto-registro web</option>
+              <option value="asistida" ${afiVia === 'asistida' ? 'selected' : ''}>Asistida adulto mayor</option>
+            </select>
+          </div>
         </div>
-      </div>
+
+        <div class="table-wrap">
+          <table class="sheet-table">
+            <thead>
+              <tr>
+                <th>Emprendimiento</th>
+                <th>Titular y RUT</th>
+                <th>Vía / Plan</th>
+                <th>Estado</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${
+                afiPg.items.length === 0
+                  ? '<tr><td colspan="5" style="text-align:center; padding:16px;" class="field-hint">No hay registros en el historial para este filtro.</td></tr>'
+                  : afiPg.items
+                      .map(
+                        (s) => `
+                        <tr>
+                          <td>
+                            <strong>${escapeHtml(s.nombreComercial)}</strong>
+                            <div class="field-hint" style="font-size:0.78rem;">${escapeHtml(s.comuna)}</div>
+                          </td>
+                          <td>
+                            ${escapeHtml(s.titular)}
+                            <div class="field-hint" style="font-size:0.78rem;">RUT ${escapeHtml(s.rutTipo)}: ${escapeHtml(s.rut)}</div>
+                          </td>
+                          <td>
+                            <span class="badge ${s.via === 'asistida_adulto_mayor' ? 'badge-cielo' : 'badge-comuna'}">${s.via === 'asistida_adulto_mayor' ? 'Asistida BioTour' : 'Auto-registro'}</span>
+                            <div class="field-hint" style="font-size:0.78rem; margin-top:2px;">${escapeHtml(getPlanName(s.planInicialId))}</div>
+                          </td>
+                          <td>
+                            <span class="badge ${s.estado === 'Aprobada' ? 'badge-ok' : 'badge-danger'}">${escapeHtml(s.estado)}</span>
+                            ${s.motivoRechazo ? `<div class="field-hint" style="color:var(--peligro); font-size:0.76rem; margin-top:2px;">${escapeHtml(s.motivoRechazo)}</div>` : ''}
+                          </td>
+                          <td style="white-space:nowrap;">
+                            <div style="display:flex; gap:5px; flex-wrap:wrap;">
+                              ${
+                                s.estado === 'Aprobada'
+                                  ? `<button type="button" class="btn btn-outline btn-xs" data-afi-go-dir="${escapeHtml(s.nombreComercial)}">Ver en Listado &rarr;</button>
+                                     <button type="button" class="btn btn-danger btn-xs" data-afi-undo-approve="${escapeHtml(s.id)}">Revocar aprobación</button>`
+                                  : `<button type="button" class="btn btn-outline btn-xs" data-afi-undo-reject="${escapeHtml(s.id)}">Deshacer rechazo</button>`
+                              }
+                            </div>
+                          </td>
+                        </tr>
+                      `
+                      )
+                      .join('')
+              }
+            </tbody>
+          </table>
+        </div>
+        ${renderPaginationBar(afiPg, 'afi')}
+      </section>
     `;
 
     document.getElementById('btn-open-assisted-afi').addEventListener('click', openAssistedAffiliationModal);
 
+    const afiSearchEl = document.getElementById('afi-search');
+    if (afiSearchEl) afiSearchEl.addEventListener('input', (e) => { fState.afiSearch = e.target.value; fState.afiPage = 1; renderAdminPanel(); });
+    const afiEstadoEl = document.getElementById('afi-estado');
+    if (afiEstadoEl) afiEstadoEl.addEventListener('change', (e) => { fState.afiEstado = e.target.value; fState.afiPage = 1; renderAdminPanel(); });
+    const afiViaEl = document.getElementById('afi-via');
+    if (afiViaEl) afiViaEl.addEventListener('change', (e) => { fState.afiVia = e.target.value; fState.afiPage = 1; renderAdminPanel(); });
+    bindPaginationEvents('afi', 'afiPage', 'afiSize');
+
     container.querySelectorAll('[data-afi-approve-panel]').forEach((btn) => btn.addEventListener('click', async () => {
       await Store.approveAffiliation(btn.getAttribute('data-afi-approve-panel'), 'panel');
-      showToast('Emprendimiento aprobado y publicado con plan inicial.');
+      showToast('Emprendimiento aprobado y publicado en Listado de negocios.');
       await refreshNotificationBadge();
       renderAdminPanel();
     }));
     container.querySelectorAll('[data-afi-approve-phone]').forEach((btn) => btn.addEventListener('click', async () => {
       await Store.approveAffiliation(btn.getAttribute('data-afi-approve-phone'), 'teléfono');
-      showToast('Confirmado vía teléfono y publicado.');
+      showToast('Confirmado vía teléfono y publicado en Listado de negocios.');
       await refreshNotificationBadge();
       renderAdminPanel();
     }));
     container.querySelectorAll('[data-afi-reject]').forEach((btn) => btn.addEventListener('click', async () => {
+      const ok = await showConfirmDialog('¿Rechazar esta solicitud de inscripción? (Podrás deshacerlo desde el historial).', { okLabel: 'Sí, rechazar', danger: true });
+      if (!ok) return;
       await Store.rejectAffiliation(btn.getAttribute('data-afi-reject'), 'Datos pendientes de verificación');
-      showToast('Solicitud rechazada (puedes usar Deshacer).');
+      showToast('Solicitud rechazada (puedes usar Deshacer en el historial).');
       await refreshNotificationBadge();
       renderAdminPanel();
     }));
     container.querySelectorAll('[data-afi-undo-reject]').forEach((btn) => btn.addEventListener('click', async () => {
       await Store.undoRejectAffiliation(btn.getAttribute('data-afi-undo-reject'));
-      showToast('Rechazo deshecho: la solicitud volvió a En revisión.');
+      showToast('Rechazo deshecho: la solicitud volvió a Pendientes.');
       await refreshNotificationBadge();
+      renderAdminPanel();
+    }));
+    container.querySelectorAll('[data-afi-undo-approve]').forEach((btn) => btn.addEventListener('click', async () => {
+      const ok = await showConfirmDialog('¿Revocar esta aprobación? El emprendimiento volverá a Pendientes por revisar y saldrá del catálogo público.', { okLabel: 'Sí, revocar', danger: true });
+      if (!ok) return;
+      try {
+        await Store.undoApproveAffiliation(btn.getAttribute('data-afi-undo-approve'));
+        showToast('Aprobación revocada: la solicitud volvió a Pendientes.');
+        await refreshNotificationBadge();
+        renderAdminPanel();
+      } catch (err) {
+        showToast(err.message || 'No se pudo revocar la aprobación.', true);
+      }
+    }));
+    container.querySelectorAll('[data-afi-go-dir]').forEach((btn) => btn.addEventListener('click', () => {
+      fState.dirSearch = btn.getAttribute('data-afi-go-dir') || '';
+      fState.dirPage = 1;
+      appState.adminSubTab.pymes = 'directorio';
       renderAdminPanel();
     }));
   }
