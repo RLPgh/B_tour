@@ -46,8 +46,8 @@
       catHeadingExp: 'Experiencias y servicios en la Provincia de Biobío',
       catSubExp: 'Tinajas, rafting, gastronomía y actividades en entornos naturales.',
       clearFilters: 'Ver todos los destinos',
-      trust1Title: '1. Reserva 50% y 50% al llegar',
-      trust1Desc: 'Abonas el 50% de anticipo al enviar tu comprobante y el 50% restante al llegar al recinto.',
+      trust1Title: '1. Trato directo y sin comisiones',
+      trust1Desc: 'Conectas directamente con emprendedores verificados de las 14 comunas, sin cobros ocultos de intermediarios.',
       trust2Title: '2. Elige unidades a tu medida',
       trust2Desc: 'Combina cabañas por capacidad y experiencias por horario en un mismo carrito.',
       trust3Title: '3. Asistencia oficial BioTour',
@@ -137,8 +137,8 @@
       catHeadingExp: 'Experiences & Services across Biobío Province',
       catSubExp: 'Hot tubs, rafting and outdoor day activities.',
       clearFilters: 'View all destinations',
-      trust1Title: '1. Pay 50% now & 50% on arrival',
-      trust1Desc: 'Send your 50% deposit receipt to hold the dates and settle the balance on arrival.',
+      trust1Title: '1. Direct booking, zero commissions',
+      trust1Desc: 'Connect directly with verified local hosts across all 14 districts, with no hidden intermediary fees.',
       trust2Title: '2. Multi-unit property cart',
       trust2Desc: 'Combine cabins by capacity and timed experiences in a single cart.',
       trust3Title: '3. Official BioTour support',
@@ -228,8 +228,8 @@
       catHeadingExp: 'Experiências e Serviços na Província de Biobío',
       catSubExp: 'Tinajas, rafting e atividades ao ar livre.',
       clearFilters: 'Ver todos os destinos',
-      trust1Title: '1. Sinal de 50% e 50% na chegada',
-      trust1Desc: 'Envie o comprovante dos 50% de sinal e pague o restante ao chegar ao local.',
+      trust1Title: '1. Contato direto e sem comissões',
+      trust1Desc: 'Conecte-se diretamente com anfitriões verificados das 14 comunas, sem taxas ocultas de intermediários.',
       trust2Title: '2. Carrinho multi-unidade',
       trust2Desc: 'Combine cabanas por capacidade e experiências por horário em um só pedido.',
       trust3Title: '3. Atendimento oficial BioTour',
@@ -1764,12 +1764,7 @@
       if (termsLink) termsLink.addEventListener('click', () => openTermsModal(null, 'viajeros'));
     } else {
       const isEmpresaMode = appState.authPymeMode === 'empresa';
-      const isVitrinaMode = appState.authPymeMode === 'vitrina';
-      const modeNoticeHtml = isEmpresaMode
-        ? `<div class="notice" style="margin-top:0; margin-bottom:12px;"><strong>Modo seleccionado: Empresa / PYME formalizada</strong> — Con inicio de actividades. Al aprobarse tu cuenta podrás recibir reservas online y pagos 50/50 o pasarela.</div>`
-        : isVitrinaMode
-          ? `<div class="notice notice-warn" style="margin-top:0; margin-bottom:12px;"><strong>Modo seleccionado: Vitrina (sin inicio de actividades)</strong> — Tu ficha se publicará con contacto directo por WhatsApp mientras te formalizas.</div>`
-          : `<p class="field-hint" style="margin-top:0;">Envía tu solicitud con <strong>RUT empresa</strong> (reservas online) o <strong>RUT personal</strong> (modo Vitrina WhatsApp). Tu cuenta quedará <strong>En revisión</strong> por BioTour.</p>`;
+      const modeNoticeHtml = `<p class="field-hint" style="margin-top:0;">Completa tus datos. Tu solicitud quedará <strong>En revisión</strong> y te enviaremos un aviso a tu correo al confirmarla.</p>`;
       body.innerHTML = `
         ${tabsHtml}
         ${modeNoticeHtml}
@@ -1916,7 +1911,7 @@
             <div class="notice">
               <strong>Solicitud enviada correctamente</strong>
               <p style="margin:6px 0 0;">
-                Tu emprendimiento <strong>${escapeHtml(sol.nombreComercial)}</strong> quedó en estado <strong>En revisión</strong>. El equipo BioTour validará tus datos vía teléfono o desde el panel administrativo.
+                Tu emprendimiento <strong>${escapeHtml(sol.nombreComercial)}</strong> quedó en estado <strong>En revisión</strong>. Enviamos un aviso de recepción a <strong>${escapeHtml(sol.correo || 'tu correo')}</strong> y el equipo BioTour te notificará al aprobar tu cuenta.
               </p>
             </div>
             <button type="button" class="btn btn-forest btn-block" id="btn-close-afi-sent">Entendido</button>
