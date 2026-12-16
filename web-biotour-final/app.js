@@ -3205,11 +3205,29 @@
   /* ========================================================================
      FICHA COMPLETA: MULTI-UNIDAD + CARRITO + AUTH-GATE + 50/50 + 15 MIN
      ======================================================================== */
-  async function openFichaDetail(fichaId) {
+  function syncDestinoUrl(fichaId, mode = 'push') {
+    try {
+      const url = new URL(window.location.href);
+      const current = url.searchParams.get('destino') || '';
+      const next = fichaId ? String(fichaId).trim() : '';
+      if (current === next) return;
+      if (next) url.searchParams.set('destino', next);
+      else url.searchParams.delete('destino');
+      const target = url.pathname + url.search + url.hash;
+      if (mode === 'replace') window.history.replaceState({ destino: next || null }, '', target);
+      else window.history.pushState({ destino: next || null }, '', target);
+    } catch (_) { /* ignore history restrictions */ }
+  }
+
+  async function openFichaDetail(fichaId, opts = {}) {
     stopActivePreviewVideo();
     stopCheckoutTimer();
     const ficha = await Store.getFichaById(fichaId);
-    if (!ficha) return;
+    if (!ficha) {
+      if (opts.skipHistory) syncDestinoUrl(null, 'replace');
+      return;
+    }
+    if (!opts.skipHistory) syncDestinoUrl(fichaId, 'push');
     await Store.trackFichaView(fichaId);
 
     const start = appState.filters.fechaInicio || appState.filters.fechaDia || isoOffset(3);
@@ -3253,13 +3271,14 @@
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
-  async function closeFichaDetail() {
+  async function closeFichaDetail(opts = {}) {
     stopCheckoutTimer();
     const fcBtn = document.getElementById('floating-cart-btn');
     if (fcBtn) fcBtn.hidden = true;
     document.querySelectorAll('.role-view').forEach((v) => v.classList.remove('active'));
     document.getElementById('view-cliente').classList.add('active');
     appState.activeRole = 'cliente';
+    if (!opts.skipHistory) syncDestinoUrl(null, 'push');
     await renderClientCatalog();
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
@@ -3511,6 +3530,7 @@
         <div class="container ficha-detail-topbar-inner">
           <button type="button" class="btn btn-outline btn-sm" id="btn-back-to-catalog">${escapeHtml(t('backToCatalog'))}</button>
           <span class="ficha-breadcrumb">Provincia de Biobío · ${escapeHtml(ficha.comuna)} · ${escapeHtml(ficha.titulo)}</span>
+          <button type="button" class="btn btn-outline btn-sm" id="btn-copy-ficha-link" style="margin-left:auto;">🔗 Copiar enlace</button>
         </div>
       </div>
 
@@ -3865,7 +3885,31 @@
 
     await hydrateIdbMedia(container);
 
-    document.getElementById('btn-back-to-catalog').addEventListener('click', closeFichaDetail);
+    document.getElementById('btn-back-to-catalog').addEventListener('click', () => closeFichaDetail());
+    const copyLinkBtn = document.getElementById('btn-copy-ficha-link');
+    if (copyLinkBtn) {
+      copyLinkBtn.addEventListener('click', async () => {
+        const shareUrl = window.location.href;
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(shareUrl);
+          } else {
+            const ta = document.createElement('textarea');
+            ta.value = shareUrl;
+            ta.setAttribute('readonly', '');
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            ta.remove();
+          }
+          showToast('Enlace del emprendimiento copiado.');
+        } catch (_) {
+          showToast('Copia el enlace directamente desde la barra del navegador.');
+        }
+      });
+    }
 
     container.querySelectorAll('[data-open-gallery-idx]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -9337,6 +9381,7 @@
     }
     stopActivePreviewVideo();
     stopCheckoutTimer();
+    if (role !== 'cliente') syncDestinoUrl(null, 'replace');
     appState.activeRole = role;
     document.body.setAttribute('data-active-view', role);
     document.querySelectorAll('.role-view').forEach((v) => {
@@ -10162,6 +10207,21 @@
       await switchRole('admin');
     } else {
       await renderClientCatalog();
+      const initialDestino = new URLSearchParams(window.location.search).get('destino');
+      if (initialDestino) {
+        await openFichaDetail(initialDestino, { skipHistory: true });
+      }
     }
+
+    window.addEventListener('popstate', async () => {
+      if (appState.activeRole === 'admin' || appState.activeRole === 'emprendedor') return;
+      const destino = new URLSearchParams(window.location.search).get('destino');
+      const fichaView = document.getElementById('view-ficha-detalle');
+      if (destino) {
+        await openFichaDetail(destino, { skipHistory: true });
+      } else if (fichaView && fichaView.classList.contains('active')) {
+        await closeFichaDetail({ skipHistory: true });
+      }
+    });
   });
 })(window);
