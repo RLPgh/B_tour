@@ -1502,14 +1502,18 @@
       appState.booking = {
         ...redir.bookingDraft,
         step: 2,
+        // El checkout vive dentro de la ficha (paso 'carrito'): retomamos ahí, no en una página aparte.
+        fichaStep: 'carrito',
         clienteNombre: redir.bookingDraft.clienteNombre || user.nombre || '',
         clienteEmail: redir.bookingDraft.clienteEmail || user.email || '',
         clienteTelefono: redir.bookingDraft.clienteTelefono || user.telefono || '',
         expiraTransferenciaEn: Date.now() + Store.TRANSFER_HOLD_MINUTES * 60 * 1000
       };
+      // No usamos openFichaDetail: resetea el paso del checkout. Activamos la ficha y renderizamos en paso 2.
+      if (!appState.booking.fichaId) appState.booking.fichaId = redir.fichaId;
       document.querySelectorAll('.role-view').forEach((v) => v.classList.remove('active'));
-      document.getElementById('view-carrito').classList.add('active');
-      await renderCarritoPage();
+      document.getElementById('view-ficha-detalle').classList.add('active');
+      await renderFichaDetailView();
       window.scrollTo({ top: 0, behavior: 'smooth' });
       showToast('Sesión iniciada: retomamos tu reserva con tu carrito intacto.');
       return;
@@ -3553,17 +3557,19 @@
     body.querySelector('[data-close-dc]').addEventListener('click', () => closeModal('modal-direct-contact'));
   }
 
+  // Ícono de WhatsApp (SVG inline) para botones de contacto.
+  function whatsappIconSvg() {
+    return '<svg class="wa-ico" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="vertical-align:-3px;margin-right:6px;"><path d="M.057 24l1.687-6.163a11.867 11.867 0 01-1.587-5.945C.16 5.335 5.495 0 12.05 0a11.82 11.82 0 018.413 3.488 11.82 11.82 0 013.48 8.414c-.003 6.557-5.338 11.892-11.893 11.892a11.9 11.9 0 01-5.688-1.448L.057 24zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884a9.82 9.82 0 001.517 5.248l-.999 3.648 3.971-1.043zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.074-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51l-.57-.01c-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414z"/></svg>';
+  }
+
   function renderDirectContactBlockHtml(fichaId) {
     return `
       <div class="direct-contact-box">
         <strong style="color:var(--verde-musgo); display:block;">¿Tienes dudas antes de reservar?</strong>
         <span class="field-hint">Te atendemos desde el canal oficial de BioTour para orientarte.</span>
         <div class="direct-contact-actions">
-          <button type="button" class="btn btn-whatsapp" data-direct-canal="WhatsApp" data-direct-ficha="${escapeHtml(fichaId)}">
-            WhatsApp BioTour
-          </button>
-          <button type="button" class="btn btn-outline" data-direct-canal="Teléfono" data-direct-ficha="${escapeHtml(fichaId)}">
-            Llamar a BioTour
+          <button type="button" class="btn btn-whatsapp btn-block" data-direct-canal="WhatsApp" data-direct-ficha="${escapeHtml(fichaId)}">
+            ${whatsappIconSvg()} BioTour
           </button>
         </div>
       </div>
@@ -3581,11 +3587,29 @@
   /* ========================================================================
      FICHA COMPLETA: MULTI-UNIDAD + CARRITO + AUTH-GATE + 50/50 + 15 MIN
      ======================================================================== */
-  async function openFichaDetail(fichaId) {
+  function syncDestinoUrl(fichaId, mode = 'push') {
+    try {
+      const url = new URL(window.location.href);
+      const current = url.searchParams.get('destino') || '';
+      const next = fichaId ? String(fichaId).trim() : '';
+      if (current === next) return;
+      if (next) url.searchParams.set('destino', next);
+      else url.searchParams.delete('destino');
+      const target = url.pathname + url.search + url.hash;
+      if (mode === 'replace') window.history.replaceState({ destino: next || null }, '', target);
+      else window.history.pushState({ destino: next || null }, '', target);
+    } catch (_) { /* ignore history restrictions */ }
+  }
+
+  async function openFichaDetail(fichaId, opts = {}) {
     stopActivePreviewVideo();
     stopCheckoutTimer();
     const ficha = await Store.getFichaById(fichaId);
-    if (!ficha) return;
+    if (!ficha) {
+      if (opts.skipHistory) syncDestinoUrl(null, 'replace');
+      return;
+    }
+    if (!opts.skipHistory) syncDestinoUrl(fichaId, 'push');
     await Store.trackFichaView(fichaId);
 
     const start = appState.filters.fechaInicio || appState.filters.fechaDia || isoOffset(3);
@@ -3593,6 +3617,8 @@
       appState.filters.fechaFin && appState.filters.fechaFin > start
         ? appState.filters.fechaFin
         : isoOffset(3 + Math.max(1, ficha.minNoches || 1));
+    // Tamaño del grupo: hereda el "Huéspedes" del buscador; si no eligió, parte en 2.
+    const grupoInicial = Math.max(1, Number(appState.filters.personas) || 2);
 
     const unitSlotDraft = {};
     const unitPaxDraft = {};
@@ -3611,12 +3637,14 @@
     if (keepCart) {
       prev.step = 1;
       prev.createdReserva = null;
+      if (!prev.grupoPersonas) prev.grupoPersonas = grupoInicial;
     } else {
       appState.booking = {
         fichaId,
         step: 1,
         fechaInicio: start,
         fechaFin: end,
+        grupoPersonas: grupoInicial,
         cartItems: [],
         selectedAddons: [],
         unitSlotDraft,
@@ -3639,13 +3667,14 @@
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
-  async function closeFichaDetail() {
+  async function closeFichaDetail(opts = {}) {
     stopCheckoutTimer();
     const fcBtn = document.getElementById('floating-cart-btn');
     if (fcBtn) fcBtn.hidden = true;
     document.querySelectorAll('.role-view').forEach((v) => v.classList.remove('active'));
     document.getElementById('view-cliente').classList.add('active');
     appState.activeRole = 'cliente';
+    if (!opts.skipHistory) syncDestinoUrl(null, 'push');
     await renderClientCatalog();
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
@@ -3882,10 +3911,26 @@
     };
 
     const units = Array.isArray(ficha.unidades) ? ficha.unidades.filter((u) => u.activo !== false) : [];
+    const alojamientos = units.filter((u) => u.tipo === 'alojamiento');
+    const experiencias = units.filter((u) => u.tipo === 'experiencia');
+    const hasFechas = Boolean(b.fechaInicio && b.fechaFin && b.fechaFin > b.fechaInicio);
+    const nochesSel = hasFechas ? Store.daysBetween(b.fechaInicio, b.fechaFin) : 0;
     const addonsAll = Array.isArray(ficha.serviciosAdicionales)
       ? ficha.serviciosAdicionales.filter((a) => a.activo !== false)
       : [];
     const selectedUnitIds = new Set((b.cartItems || []).map((c) => c.unidadId));
+    // Patrón anexo: los servicios/experiencias y adicionales solo se ofrecen cuando el
+    // huésped ya eligió una cabaña (como "¿quieres agregar postre?" tras pedir el plato).
+    const tieneCabanaEnCarrito = (b.cartItems || []).some((c) => c.tipo === 'alojamiento');
+    // Sub-paso de la ficha: 'select' (calendario + cabañas) → 'anexo' (¿sumar algo?).
+    const hayAnexos = experiencias.length > 0 || compatAddons.length > 0;
+    // Si pierdo la cabaña o no hay anexos, el paso 'anexo' no tiene sentido: vuelve a 'select'.
+    if (b.fichaStep === 'anexo' && (!tieneCabanaEnCarrito || !hayAnexos)) b.fichaStep = 'select';
+    // El paso 'carrito' (checkout embebido) requiere algo en el carrito,
+    // salvo en la confirmación final (step 3), donde el carrito ya se vació tras crear la reserva.
+    const reservaConfirmada = b.step === 3 && b.createdReserva;
+    if (b.fichaStep === 'carrito' && !reservaConfirmada && (!Array.isArray(b.cartItems) || b.cartItems.length === 0)) b.fichaStep = 'select';
+    const fichaStep = b.fichaStep === 'anexo' ? 'anexo' : (b.fichaStep === 'carrito' ? 'carrito' : 'select');
     // Solo los adicionales compatibles con las modalidades del carrito (los no disponibles no se muestran).
     const compatAddons = addonsAll.filter((ad) => {
       const compat = Array.isArray(ad.modalidadesCompatibles) ? ad.modalidadesCompatibles : [];
@@ -3917,12 +3962,250 @@
 
     const stickyHtml = await buildFichaCartSummaryHtml(ficha, emp);
 
+    // Checkout embebido en la ficha (paso 'carrito'): mismo componente que la antigua página de carrito.
+    let checkoutHtml = '';
+    if (fichaStep === 'carrito') {
+      if (!b.step || b.step < 1 || b.step > 3) b.step = 1;
+      checkoutHtml = await buildPropertyCartAndCheckoutHtml(ficha, emp, disp, coupons, policy);
+    }
+
+    // ¿Un alojamiento está libre en TODO el rango de fechas elegido?
+    function alojLibreEnRango(u) {
+      if (!hasFechas) return null; // sin fechas: desconocido
+      return Store.datesBetweenPublic
+        ? Store.datesBetweenPublic(b.fechaInicio, b.fechaFin).every((d) => cupos(u, d) > 0)
+        : cupos(u, b.fechaInicio) > 0;
+    }
+
+    // ¿Hace falta ofrecer combinaciones? Sí cuando hay fechas y grupo, pero NINGUNA
+    // cabaña que acomode al grupo por sí sola está libre en el rango.
+    const grupoFicha = Math.max(1, Number(b.grupoPersonas) || 2);
+    const hayCabanaDirecta =
+      hasFechas &&
+      alojamientos.some((u) => (Number(u.capacidad) || 1) >= grupoFicha && alojLibreEnRango(u) === true);
+    const mostrarCombos = hasFechas && alojamientos.length > 0 && !hayCabanaDirecta;
+
+    // Precio REAL por alojamiento (con temporada), para que el "total aprox." coincida
+    // con el carrito y con los combos. Se calcula una vez por render.
+    const preciosAloj = {};
+    if (hasFechas) {
+      await Promise.all(
+        alojamientos.map(async (u) => {
+          preciosAloj[u.id] = await Store.cotizarAlojamiento(ficha.id, [u.id], b.fechaInicio, b.fechaFin);
+        })
+      );
+    }
+
+    // Pinta una fila de unidad (alojamiento o experiencia) con botón inteligente.
+    function renderUnitRow(u) {
+      const cartEntry = b.cartItems.find((c) => c.unidadId === u.id);
+      const qty = cartEntry ? cartEntry.cantidad : 0;
+      const isExp = u.tipo === 'experiencia';
+      let slotVal = (cartEntry && cartEntry.bloqueHorario) || b.unitSlotDraft[u.id] || (u.bloquesHorarios && u.bloquesHorarios[0]) || '';
+      if (!cartEntry && isExp && b.fechaInicio && slotVal && cupos(u, b.fechaInicio, slotVal) === 0) {
+        slotVal = (u.bloquesHorarios || []).find((sl) => cupos(u, b.fechaInicio, sl) > 0) || slotVal;
+        b.unitSlotDraft[u.id] = slotVal;
+      }
+      const paxVal = (cartEntry && cartEntry.personas) || b.unitPaxDraft[u.id] || 2;
+
+      // --- Estado de disponibilidad para ALOJAMIENTOS (botón inteligente) ---
+      const libreRango = !isExp ? alojLibreEnRango(u) : null;
+      const precioTotalAprox = !isExp && hasFechas ? (preciosAloj[u.id] != null ? preciosAloj[u.id] : u.precioBase * nochesSel) : 0;
+      // ¿Cabe el grupo en esta cabaña?
+      const grupo = Math.max(1, Number(b.grupoPersonas) || 2);
+      const cabe = !isExp ? (Number(u.capacidad) || 1) >= grupo : true;
+
+      // Bloque de precio / estado bajo el título (solo alojamientos)
+      let estadoHtml = '';
+      if (!isExp) {
+        if (!cabe) {
+          // No acomoda al grupo: no es una opción válida, aunque esté libre.
+          estadoHtml = `<div class="unit-status unit-status-neutral" data-unit-small="${escapeHtml(u.id)}">
+              👥 No alcanza para ${grupo} personas (hasta ${u.capacidad}).
+              <span class="unit-busy-actions" data-combo-actions="${escapeHtml(u.id)}"></span>
+            </div>`;
+        } else if (!hasFechas) {
+          estadoHtml = `<div class="unit-status unit-status-neutral">Elige fechas para ver el precio total y la disponibilidad.</div>`;
+        } else if (libreRango) {
+          estadoHtml = `<div class="unit-status unit-status-ok">✅ Libre · ${nochesSel} noche(s) · <strong>${formatCLP(precioTotalAprox)}</strong> total aprox.</div>`;
+        } else {
+          estadoHtml = `<div class="unit-status unit-status-busy" data-unit-busy="${escapeHtml(u.id)}">
+              ⚠️ Ocupado en esas fechas.
+              <span class="unit-busy-actions" data-busy-actions="${escapeHtml(u.id)}">Buscando alternativas…</span>
+            </div>`;
+        }
+      }
+
+      // --- Botón / control derecho ---
+      let controlsHtml;
+      if (!opMode.canUseBookings) {
+        controlsHtml = `<div class="unit-controls"><span class="badge badge-cielo">${escapeHtml(t('onlyInquiry'))}</span></div>`;
+      } else if (qty > 0) {
+        controlsHtml = `<div class="unit-controls">
+            <div class="unit-qty-stepper">
+              <button type="button" data-unit-dec="${escapeHtml(u.id)}" aria-label="Disminuir">&minus;</button>
+              <span>${qty}</span>
+              <button type="button" data-unit-inc="${escapeHtml(u.id)}" aria-label="Aumentar">+</button>
+            </div>
+          </div>`;
+      } else if (!isExp && !cabe) {
+        // No acomoda al grupo → no se puede agregar.
+        controlsHtml = `<div class="unit-controls">
+            <button type="button" class="btn btn-sm" disabled style="opacity:.55; cursor:not-allowed;">No alcanza</button>
+          </div>`;
+      } else if (!isExp && !hasFechas) {
+        // Alojamiento sin fechas → invitar a elegirlas
+        controlsHtml = `<div class="unit-controls">
+            <button type="button" class="btn btn-outline btn-sm" data-unit-check-dates="${escapeHtml(u.id)}">Ver disponibilidad</button>
+          </div>`;
+      } else if (!isExp && hasFechas && !libreRango) {
+        // Alojamiento ocupado → el botón no agrega; las alternativas van en estadoHtml
+        controlsHtml = `<div class="unit-controls">
+            <button type="button" class="btn btn-sm" disabled style="opacity:.55; cursor:not-allowed;">No disponible</button>
+          </div>`;
+      } else {
+        // Libre (o experiencia) → agregar
+        controlsHtml = `<div class="unit-controls">
+            <button type="button" class="btn btn-primary btn-sm" data-unit-add="${escapeHtml(u.id)}">+ Agregar</button>
+          </div>`;
+      }
+
+      return `
+        <div class="unit-row ${qty > 0 ? 'in-cart' : ''}">
+          <div class="unit-info">
+            <div class="unit-title-line">
+              <strong>${escapeHtml(u.nombre)}</strong>
+              <span class="badge ${isExp ? 'badge-cielo' : 'badge-bosque'}">${isExp ? 'Experiencia' : 'Hospedaje'}</span>
+              <span class="badge badge-comuna">Hasta ${u.capacidad} pers.</span>
+            </div>
+            ${u.descripcion ? `<div class="field-hint">${escapeHtml(u.descripcion)}</div>` : ''}
+            <div style="margin-top:4px; font-weight:700; color:var(--verde-musgo);">
+              ${formatCLP(u.precioBase)} ${u.porPersona ? '/ persona' : isExp ? '/ servicio' : '/ noche'}
+            </div>
+            ${estadoHtml}
+            ${
+              opMode.canUseBookings && isExp && ((Array.isArray(u.bloquesHorarios) && u.bloquesHorarios.length > 0) || u.porPersona)
+                ? `<div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;">
+                    ${
+                      u.porPersona
+                        ? `<label style="font-size:0.84rem; display:inline-flex; align-items:center; gap:4px;">
+                            Personas:
+                            <input type="number" min="1" max="${u.capacidad}" value="${paxVal}" data-unit-pax="${escapeHtml(u.id)}" style="width:68px; min-height:38px; padding:4px 6px; border-radius:8px; border:1px solid #b8c29c;">
+                          </label>`
+                        : ''
+                    }
+                  </div>`
+                : ''
+            }
+            ${
+              opMode.canUseBookings && isExp && Array.isArray(u.bloquesHorarios) && u.bloquesHorarios.length > 0
+                ? `<div class="rsv-horas" role="group" aria-label="Horario ${escapeHtml(u.nombre)}">
+                    ${u.bloquesHorarios
+                      .map((sl) => {
+                        const h = parseSlotToInputs(sl);
+                        const n = b.fechaInicio ? cupos(u, b.fechaInicio, sl) : Store.cuposDe(u, sl);
+                        const que = u.porPersona ? (n === 1 ? 'cupo' : 'cupos') : (n === 1 ? 'disponible' : 'disponibles');
+                        const texto = !b.fechaInicio ? `${n} ${que}` : n === 0 ? 'Agotado' : `${n === 1 ? 'Queda' : 'Quedan'} ${n} ${que}`;
+                        return `<button type="button" class="rsv-hora ${slotVal === sl ? 'activa' : ''}" data-unit-slot="${escapeHtml(u.id)}" data-slot="${escapeHtml(sl)}" aria-pressed="${slotVal === sl}" ${n === 0 ? 'disabled' : ''}>
+                          <b>${escapeHtml(h.inicio ? `${h.inicio}–${h.fin}` : sl)}</b>
+                          <small>${escapeHtml(h.inicio ? h.nombre : '')}</small>
+                          <small>${texto}</small>
+                        </button>`;
+                      })
+                      .join('')}
+                  </div>`
+                : ''
+            }
+          </div>
+          ${controlsHtml}
+        </div>
+      `;
+    }
+
+    // En vitrina (sin reservas online) el cliente consulta directo por WhatsApp al emprendedor.
+    const esVitrina = !opMode.canUseBookings;
+    const waEmpDigits = String((emp && (emp.whatsapp || emp.telefono)) || '56982004410').replace(/\D/g, '');
+    const waEmpMsg = encodeURIComponent(`Hola, vi ${ficha.titulo} en BioTour y me gustaría consultar disponibilidad y tarifas.`);
+
+    // HTML de la lista de cabañas (combos + unidades + botón Continuar). Va en la
+    // columna DERECHA durante el paso 'select', reemplazando al antiguo carrito.
+    const cabanasListHtml = alojamientos.length > 0
+      ? `
+        <div class="cabanas-pick-head">
+          <h3>🏠 Elige tu cabaña</h3>
+          <span class="field-hint">${hasFechas ? `${nochesSel} noche(s) · para ${grupoFicha} pers.` : 'Elige fechas para ver precios.'}</span>
+        </div>
+        ${mostrarCombos && !esVitrina ? `<div id="ficha-combos" class="combos-box"><div class="combos-loading">Buscando opciones para ${grupoFicha} personas…</div></div>` : ''}
+        <div class="units-list">
+          ${alojamientos.map((u) => renderUnitRow(u)).join('')}
+        </div>
+        ${
+          esVitrina
+            ? `<a href="https://wa.me/${escapeHtml(waEmpDigits)}?text=${waEmpMsg}" target="_blank" rel="noopener noreferrer" class="btn btn-whatsapp btn-block" style="margin-top:12px;">
+                ${whatsappIconSvg()} Consultar por WhatsApp
+              </a>
+              <p class="field-hint" style="margin-top:8px;">Este emprendimiento gestiona sus reservas directamente. Escríbele para consultar disponibilidad y tarifas.</p>`
+            : tieneCabanaEnCarrito
+              ? `<div class="step-nav step-nav-end" style="margin-top:12px;">
+                  <button type="button" class="btn btn-primary btn-block" id="ficha-goto-anexo">${hayAnexos ? 'Continuar &rarr;' : 'Ir al carrito &rarr;'}</button>
+                </div>`
+              : `<p class="field-hint" style="margin-top:10px;">Elige una cabaña para continuar con tu reserva.</p>`
+        }`
+      : '';
+
+    // Paso "anexo": se muestra en la columna derecha, manteniendo el calendario a la izquierda.
+    const anexoHtml = (opMode.canUseBookings && tieneCabanaEnCarrito && hayAnexos)
+      ? `
+        <div class="annex-box">
+          <div class="step-nav step-nav-top">
+            <button type="button" class="btn btn-outline btn-sm" id="ficha-anexo-back">&larr; Volver a las cabañas</button>
+          </div>
+          <div class="annex-head">
+            <h3>✨ ¿Quieres sumar algo a tu estadía?</h3>
+            <span class="field-hint">Complementos opcionales para tu reserva. Agrégalos ahora o resérvalos después.</span>
+          </div>
+          ${
+            experiencias.length > 0
+              ? `<div class="units-list" style="margin-bottom:${compatAddons.length > 0 ? '12px' : '0'};">
+                  ${experiencias.map((u) => renderUnitRow(u)).join('')}
+                </div>`
+              : ''
+          }
+          ${
+            compatAddons.length > 0
+              ? `<div class="addons-list">
+                  ${compatAddons
+                    .map((ad) => {
+                      const checked = (b.selectedAddons || []).includes(ad.id);
+                      return `
+                        <label class="addon-check-row ${checked ? 'selected' : ''}">
+                          <input type="checkbox" data-addon-toggle="${escapeHtml(ad.id)}" ${checked ? 'checked' : ''}>
+                          <div class="addon-check-info">
+                            <strong>${escapeHtml(ad.nombre)}</strong>
+                            ${ad.descripcion ? `<div class="field-hint">${escapeHtml(ad.descripcion)}</div>` : ''}
+                          </div>
+                          <strong class="addon-check-price">+ ${formatCLP(ad.precio)}${ad.porPersona ? ' / pers.' : ''}</strong>
+                        </label>
+                      `;
+                    })
+                    .join('')}
+                </div>`
+              : ''
+          }
+          <div class="step-nav step-nav-end" style="margin-top:14px;">
+            <button type="button" class="btn btn-outline" id="ficha-anexo-back2">&larr; Volver</button>
+            <button type="button" class="btn btn-primary" id="ficha-anexo-cart">Continuar al carrito &rarr;</button>
+          </div>
+        </div>`
+      : '';
+
     const container = document.getElementById('view-ficha-detalle');
     container.innerHTML = `
       <div class="ficha-detail-topbar">
         <div class="container ficha-detail-topbar-inner">
           <button type="button" class="btn btn-outline btn-sm" id="btn-back-to-catalog">${escapeHtml(t('backToCatalog'))}</button>
           <span class="ficha-breadcrumb">Provincia de Biobío · ${escapeHtml(ficha.comuna)} · ${escapeHtml(ficha.titulo)}</span>
+          <button type="button" class="btn btn-outline btn-sm" id="btn-copy-ficha-link" style="margin-left:auto;">🔗 Copiar enlace</button>
         </div>
       </div>
 
@@ -3968,118 +4251,64 @@
 
         <div class="ficha-detail-layout">
           <div class="ficha-detail-main">
-            <!-- S3: Opciones y Unidades disponibles (Booking-style, sin carditis) -->
-            <section style="margin-bottom:6px;">
-              <h3 style="margin-bottom:12px;">${escapeHtml(t('optionsTitle'))}</h3>
-              <div class="units-list">
-                ${units
-                  .map((u) => {
-                    const cartEntry = b.cartItems.find((c) => c.unidadId === u.id);
-                    const qty = cartEntry ? cartEntry.cantidad : 0;
-                    const isExp = u.tipo === 'experiencia';
-                    let slotVal = (cartEntry && cartEntry.bloqueHorario) || b.unitSlotDraft[u.id] || (u.bloquesHorarios && u.bloquesHorarios[0]) || '';
-                    // Si el horario quedó agotado para la fecha elegida, pasa al primero con cupo.
-                    if (!cartEntry && isExp && b.fechaInicio && slotVal && cupos(u, b.fechaInicio, slotVal) === 0) {
-                      slotVal = (u.bloquesHorarios || []).find((sl) => cupos(u, b.fechaInicio, sl) > 0) || slotVal;
-                      b.unitSlotDraft[u.id] = slotVal;
-                    }
-                    const paxVal = (cartEntry && cartEntry.personas) || b.unitPaxDraft[u.id] || 2;
-                    return `
-                      <div class="unit-row ${qty > 0 ? 'in-cart' : ''}">
-                        <div class="unit-info">
-                          <div class="unit-title-line">
-                            <strong>${escapeHtml(u.nombre)}</strong>
-                            <span class="badge ${isExp ? 'badge-cielo' : 'badge-bosque'}">${isExp ? 'Experiencia' : 'Hospedaje'}</span>
-                            <span class="badge badge-comuna">Hasta ${u.capacidad} pers.</span>
-                          </div>
-                          ${u.descripcion ? `<div class="field-hint">${escapeHtml(u.descripcion)}</div>` : ''}
-                          <div style="margin-top:4px; font-weight:700; color:var(--verde-musgo);">
-                            ${formatCLP(u.precioBase)} ${u.porPersona ? '/ persona' : isExp ? '/ servicio' : '/ noche'}
-                          </div>
-                          ${
-                            opMode.canUseBookings && isExp && ((Array.isArray(u.bloquesHorarios) && u.bloquesHorarios.length > 0) || u.porPersona)
-                              ? `<div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;">
-                                  ${
-                                    u.porPersona
-                                      ? `<label style="font-size:0.84rem; display:inline-flex; align-items:center; gap:4px;">
-                                          Personas:
-                                          <input type="number" min="1" max="${u.capacidad}" value="${paxVal}" data-unit-pax="${escapeHtml(u.id)}" style="width:68px; min-height:38px; padding:4px 6px; border-radius:8px; border:1px solid #b8c29c;">
-                                        </label>`
-                                      : ''
-                                  }
-                                </div>`
-                              : ''
-                          }
-                          ${
-                            opMode.canUseBookings && isExp && Array.isArray(u.bloquesHorarios) && u.bloquesHorarios.length > 0
-                              ? `<div class="rsv-horas" role="group" aria-label="Horario ${escapeHtml(u.nombre)}">
-                                  ${u.bloquesHorarios
-                                    .map((sl) => {
-                                      const h = parseSlotToInputs(sl);
-                                      const n = b.fechaInicio ? cupos(u, b.fechaInicio, sl) : Store.cuposDe(u, sl);
-                                      const que = u.porPersona ? (n === 1 ? 'cupo' : 'cupos') : (n === 1 ? 'disponible' : 'disponibles');
-                                      const texto = !b.fechaInicio ? `${n} ${que}` : n === 0 ? 'Agotado' : `${n === 1 ? 'Queda' : 'Quedan'} ${n} ${que}`;
-                                      return `<button type="button" class="rsv-hora ${slotVal === sl ? 'activa' : ''}" data-unit-slot="${escapeHtml(u.id)}" data-slot="${escapeHtml(sl)}" aria-pressed="${slotVal === sl}" ${n === 0 ? 'disabled' : ''}>
-                                        <b>${escapeHtml(h.inicio ? `${h.inicio}–${h.fin}` : sl)}</b>
-                                        <small>${escapeHtml(h.inicio ? h.nombre : '')}</small>
-                                        <small>${texto}</small>
-                                      </button>`;
-                                    })
-                                    .join('')}
-                                </div>`
-                              : ''
-                          }
-                        </div>
-                        ${
-                          opMode.canUseBookings
-                            ? `<div class="unit-controls">
-                                ${
-                                  qty === 0
-                                    ? `<button type="button" class="btn btn-primary btn-sm" data-unit-add="${escapeHtml(u.id)}">+ Agregar</button>`
-                                    : `<div class="unit-qty-stepper">
-                                        <button type="button" data-unit-dec="${escapeHtml(u.id)}" aria-label="Disminuir">&minus;</button>
-                                        <span>${qty}</span>
-                                        <button type="button" data-unit-inc="${escapeHtml(u.id)}" aria-label="Aumentar">+</button>
-                                      </div>`
-                                }
-                              </div>`
-                            : `<div class="unit-controls"><span class="badge badge-cielo">${escapeHtml(t('onlyInquiry'))}</span></div>`
-                        }
+            <!-- S3: Secciones separadas — Alojamientos (por noche) vs Servicios/Experiencias (por bloque) -->
+            ${
+              alojamientos.length > 0
+                ? `<section class="units-section" style="margin-bottom:10px;">
+                    <div class="units-section-head">
+                      <h3>🏠 Alojamientos</h3>
+                      <span class="field-hint">${hasFechas ? `${nochesSel} noche(s) seleccionada(s)` : 'Elige tus fechas para ver disponibilidad.'}</span>
+                    </div>
+                    <div class="dates-bar" id="ficha-dates-bar">
+                      <div class="dates-bar-cal-head">
+                        <strong>📅 Elige tus fechas</strong>
+                        ${hasFechas ? `<button type="button" class="btn btn-outline btn-xs" id="ficha-dates-clear">Limpiar</button>` : ''}
                       </div>
-                    `;
-                  })
-                  .join('')}
+                      <div class="dates-bar-body">
+                        <div class="dates-bar-cal">
+                          <div id="ficha-calendario"></div>
+                          <p class="dates-bar-legend">
+                            <span class="legend-dot legend-free"></span> Disponible
+                            <span class="legend-dot legend-busy"></span> No disponible
+                            <span class="legend-dot legend-checkout"></span> Solo salida
+                          </p>
+                        </div>
+                        <div class="dates-bar-aside">
+                          <div class="dates-picker-panel">
+                            <div class="dates-picker-field">
+                              <label for="ficha-in-inicio">Ingreso</label>
+                              <input type="date" id="ficha-in-inicio" value="${escapeHtml(b.fechaInicio || '')}" min="${escapeHtml(isoOffset(0))}">
+                            </div>
+                            <div class="dates-picker-field">
+                              <label for="ficha-in-fin">Salida</label>
+                              <input type="date" id="ficha-in-fin" value="${escapeHtml(b.fechaFin || '')}" min="${escapeHtml(b.fechaInicio || isoOffset(0))}">
+                            </div>
+                            <div class="dates-picker-field">
+                              <label for="ficha-in-pax">¿Cuántas personas?</label>
+                              <div class="pax-stepper">
+                                <button type="button" id="ficha-pax-dec" aria-label="Menos personas">&minus;</button>
+                                <input type="number" id="ficha-in-pax" min="1" max="30" value="${Math.max(1, Number(b.grupoPersonas) || 2)}">
+                                <button type="button" id="ficha-pax-inc" aria-label="Más personas">+</button>
+                              </div>
+                            </div>
+                          </div>
+                          <div id="ficha-dates-aviso"></div>
+                        </div>
+                      </div>
+                    </div>
+                  </section>`
+                : ''
+            }
+
+            <!-- Secciones informativas en pestañas (evita el scroll largo) -->
+            <div class="info-tabs" id="ficha-info-tabs">
+              <div class="info-tabs-bar" role="tablist" aria-label="Información del emprendimiento">
+                <button type="button" class="info-tab is-active" role="tab" aria-selected="true" data-info-tab="sobre">Sobre el lugar</button>
+                <button type="button" class="info-tab" role="tab" aria-selected="false" data-info-tab="eval">Evaluaciones${reviewsAll.length > 0 ? ` (${reviewsAll.length})` : ''}</button>
+                ${ficha.googleReviews && Number(ficha.googleReviews.totalResenas || 0) > 0 ? `<button type="button" class="info-tab" role="tab" aria-selected="false" data-info-tab="google">Google</button>` : ''}
               </div>
 
-              ${
-                opMode.canUseBookings && compatAddons.length > 0
-                  ? `<div class="addons-section-box" style="margin-top:16px;">
-                      <h4 style="margin:0 0 4px;">Servicios adicionales opcionales</h4>
-                      <p class="field-hint" style="margin:0 0 10px;">
-                        Marca los servicios adicionales compatibles con tu modalidad seleccionada. Se suman automáticamente al total.
-                      </p>
-                      <div class="addons-list">
-                        ${compatAddons
-                          .map((ad) => {
-                            const checked = (b.selectedAddons || []).includes(ad.id);
-                            return `
-                              <label class="addon-check-row ${checked ? 'selected' : ''}">
-                                <input type="checkbox" data-addon-toggle="${escapeHtml(ad.id)}" ${checked ? 'checked' : ''}>
-                                <div class="addon-check-info">
-                                  <strong>${escapeHtml(ad.nombre)}</strong>
-                                  ${ad.descripcion ? `<div class="field-hint">${escapeHtml(ad.descripcion)}</div>` : ''}
-                                </div>
-                                <strong class="addon-check-price">+ ${formatCLP(ad.precio)}${ad.porPersona ? ' / pers.' : ''}</strong>
-                              </label>
-                            `;
-                          })
-                          .join('')}
-                      </div>
-                    </div>`
-                  : ''
-              }
-            </section>
-
+            <div class="info-tabpane is-active" data-info-pane="sobre">
             <div class="panel-card" style="margin-bottom:0;">
               <h3>Sobre este emprendimiento</h3>
               <p style="margin:0 0 12px;">${escapeHtml(ficha.descripcion)}</p>
@@ -4112,13 +4341,16 @@
                   </div>
                 </details>
               </div>
-              <h4 style="margin:14px 0 8px;">Servicios y accesibilidad</h4>
+              <h4 style="margin:14px 0 4px;">Lo que ofrece este lugar</h4>
+              <p class="field-hint" style="margin:0 0 8px; font-size:0.82rem;">Servicios y accesibilidad incluidos (informativo). Para reservar, usa las secciones de arriba.</p>
               <div class="service-tags">
                 ${(ficha.servicios || []).map((s) => `<span class="service-tag">${escapeHtml(s)}</span>`).join('')}
                 ${(ficha.accesibilidad || []).map((a) => `<span class="service-tag">${escapeHtml(a)}</span>`).join('')}
               </div>
             </div>
+            </div><!-- /pane sobre -->
 
+            <div class="info-tabpane" data-info-pane="eval">
             <!-- S4 + S7: Evaluaciones verificadas BioTour -->
             <div class="panel-card" style="margin-bottom:0;">
               <div class="item-card-head" style="margin-bottom:12px;">
@@ -4226,7 +4458,9 @@
                     })()
               }
             </div>
+            </div><!-- /pane eval -->
 
+            <div class="info-tabpane" data-info-pane="google">
             ${
               ficha.googleReviews && ficha.googleReviews.conectado && ficha.googleReviews.promedio != null && !ficha.googleReviews.pendienteVerificacion
                 ? `<div class="panel-card google-reviews-card" style="margin-bottom:0;">
@@ -4263,14 +4497,22 @@
                     }
                     <p class="field-hint" style="margin:6px 0 0; font-size:0.82rem;">La ubicación exacta y cómo llegar se comparten al confirmar tu reserva.</p>
                   </div>`
-                : ''
+                : '<p class="field-hint">Este emprendimiento aún no tiene reseñas de Google vinculadas.</p>'
             }
+            </div><!-- /pane google -->
+            </div><!-- /info-tabs -->
           </div>
 
-          <aside class="booking-sticky-col" aria-label="Carrito del Emprendimiento y Reserva">
-            <div class="booking-sticky-card" id="sticky-booking-card">
-              ${stickyHtml}
-            </div>
+          <aside class="booking-sticky-col" aria-label="Selección y reserva">
+            ${
+              fichaStep === 'carrito'
+                ? `<div class="booking-sticky-card ficha-checkout-card" id="sticky-booking-card">${checkoutHtml}</div>`
+                : fichaStep === 'anexo' && anexoHtml
+                  ? `<div class="booking-sticky-card annex-sticky-card">${anexoHtml}</div>`
+                  : cabanasListHtml
+                    ? `<div class="booking-sticky-card cabanas-pick-card">${cabanasListHtml}</div>`
+                    : `<div class="booking-sticky-card" id="sticky-booking-card">${stickyHtml}</div>`
+            }
             ${renderDirectContactBlockHtml(ficha.id)}
           </aside>
         </div>
@@ -4279,7 +4521,31 @@
 
     await hydrateIdbMedia(container);
 
-    document.getElementById('btn-back-to-catalog').addEventListener('click', closeFichaDetail);
+    document.getElementById('btn-back-to-catalog').addEventListener('click', () => closeFichaDetail());
+    const copyLinkBtn = document.getElementById('btn-copy-ficha-link');
+    if (copyLinkBtn) {
+      copyLinkBtn.addEventListener('click', async () => {
+        const shareUrl = window.location.href;
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(shareUrl);
+          } else {
+            const ta = document.createElement('textarea');
+            ta.value = shareUrl;
+            ta.setAttribute('readonly', '');
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            ta.remove();
+          }
+          showToast('Enlace del emprendimiento copiado.');
+        } catch (_) {
+          showToast('Copia el enlace directamente desde la barra del navegador.');
+        }
+      });
+    }
 
     container.querySelectorAll('[data-open-gallery-idx]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -4291,6 +4557,47 @@
     document.getElementById('btn-open-full-gallery').addEventListener('click', () => {
       openGalleryFullscreen(ficha.id, 0, 'todas');
     });
+
+    // --- Navegación por pasos de la ficha: select → anexo → carrito (checkout embebido) ---
+    const goAnexo = () => { b.fichaStep = 'anexo'; renderFichaDetailView().then(() => window.scrollTo({ top: 0, behavior: 'smooth' })); };
+    const backToSelect = () => { b.fichaStep = 'select'; renderFichaDetailView().then(() => window.scrollTo({ top: 0, behavior: 'smooth' })); };
+    const goCarrito = () => { b.fichaStep = 'carrito'; b.step = 1; renderFichaDetailView().then(() => window.scrollTo({ top: 0, behavior: 'smooth' })); };
+    const btnGotoAnexo = document.getElementById('ficha-goto-anexo');
+    if (btnGotoAnexo) btnGotoAnexo.addEventListener('click', () => {
+      // Con anexos → paso anexo; sin anexos → directo al checkout embebido.
+      const hayAnexosAhora = (ficha.unidades || []).some((u) => u.tipo === 'experiencia') ||
+        (Array.isArray(ficha.serviciosAdicionales) && ficha.serviciosAdicionales.some((a) => a.activo !== false));
+      if (hayAnexosAhora) goAnexo(); else goCarrito();
+    });
+    const btnAnexoBack = document.getElementById('ficha-anexo-back');
+    if (btnAnexoBack) btnAnexoBack.addEventListener('click', backToSelect);
+    const btnAnexoBack2 = document.getElementById('ficha-anexo-back2');
+    if (btnAnexoBack2) btnAnexoBack2.addEventListener('click', backToSelect);
+    const btnAnexoCart = document.getElementById('ficha-anexo-cart');
+    if (btnAnexoCart) btnAnexoCart.addEventListener('click', goCarrito);
+
+    // --- Checkout embebido en la ficha (paso 'carrito') ---
+    if (fichaStep === 'carrito') {
+      bindStickyBookingEvents(container, ficha, emp, disp, renderFichaDetailView, cupos);
+    }
+
+    // --- Pestañas de secciones informativas (Sobre / Evaluaciones / Google) ---
+    const infoTabs = document.getElementById('ficha-info-tabs');
+    if (infoTabs) {
+      const tabBtns = infoTabs.querySelectorAll('[data-info-tab]');
+      const panes = infoTabs.querySelectorAll('[data-info-pane]');
+      tabBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const key = btn.getAttribute('data-info-tab');
+          tabBtns.forEach((b2) => {
+            const on = b2 === btn;
+            b2.classList.toggle('is-active', on);
+            b2.setAttribute('aria-selected', on ? 'true' : 'false');
+          });
+          panes.forEach((p) => p.classList.toggle('is-active', p.getAttribute('data-info-pane') === key));
+        });
+      });
+    }
 
     // Multi-unit handlers
     container.querySelectorAll('[data-unit-slot]').forEach((sel) => {
@@ -4336,6 +4643,227 @@
     });
     container.querySelectorAll('[data-unit-dec]').forEach((btn) => {
       btn.addEventListener('click', () => handleQtyChange(btn.getAttribute('data-unit-dec'), -1));
+    });
+
+    // --- Calendario visual de la sección Alojamientos (marca y bloquea días ocupados) ---
+    const calHost = document.getElementById('ficha-calendario');
+    if (calHost && window.BioTourCalendario) {
+      // Un día está "ocupado" si NINGÚN alojamiento del recinto tiene cupo ese día.
+      const ocupadaFicha = (fecha) => {
+        if (alojamientos.length === 0) return false;
+        return !alojamientos.some((u) => cupos(u, fecha) > 0);
+      };
+      if (!b.calVistaFicha || b.calVistaFicha.fichaId !== ficha.id) {
+        b.calVistaFicha = { fichaId: ficha.id, mes: (b.fechaInicio || isoOffset(0)).slice(0, 7), completo: true };
+      }
+      const avisoHost = document.getElementById('ficha-dates-aviso');
+      window.BioTourCalendario.montar(calHost, {
+        rango: true,
+        inicio: b.fechaInicio || '',
+        fin: b.fechaFin || '',
+        ocupada: ocupadaFicha,
+        vista: b.calVistaFicha,
+        onElegir: (ini, fin) => {
+          b.fechaInicio = ini;
+          b.fechaFin = fin;
+          renderFichaDetailView();
+        },
+        onEstado: (est) => {
+          if (!avisoHost) return;
+          // Aviso solo cuando estás eligiendo salida y un día ocupado corta la estadía.
+          if (est.eligiendoSalida && est.tope) {
+            const toTope = Store.datesBetweenPublic(est.inicio, est.tope);
+            const nochesPosibles = Math.max(1, toTope.length); // noches entre llegada y el tope
+            const salidaMax = est.tope; // puedes salir como máximo el día ocupado (checkout)
+            avisoHost.innerHTML = `
+              <div class="dates-aviso-card">
+                <div class="dates-aviso-title">⚠️ Tope el ${formatDateLabel(est.tope)}</div>
+                <p class="dates-aviso-text">
+                  Salida máx. <strong>${formatDateLabel(salidaMax)}</strong> (${nochesPosibles} noche${nochesPosibles === 1 ? '' : 's'}). Esa noche no hay cupo.
+                </p>
+                ${
+                  est.proximaLibre
+                    ? `<button type="button" class="link-inline" data-aviso-desde="${escapeHtml(est.proximaLibre)}">¿Más noches? Empieza el ${formatDateLabel(est.proximaLibre)} →</button>`
+                    : ''
+                }
+              </div>`;
+            const btnDesde = avisoHost.querySelector('[data-aviso-desde]');
+            if (btnDesde) {
+              btnDesde.addEventListener('click', () => {
+                b.fechaInicio = btnDesde.getAttribute('data-aviso-desde');
+                b.fechaFin = '';
+                renderFichaDetailView();
+              });
+            }
+          } else {
+            avisoHost.innerHTML = '';
+          }
+        }
+      });
+    }
+    const btnClearDates = document.getElementById('ficha-dates-clear');
+    if (btnClearDates) {
+      btnClearDates.addEventListener('click', () => {
+        b.fechaInicio = '';
+        b.fechaFin = '';
+        renderFichaDetailView();
+      });
+    }
+
+    // --- Panel lateral: inputs de fecha + personas, sincronizados con el calendario ---
+    const inpInicio = document.getElementById('ficha-in-inicio');
+    const inpFin = document.getElementById('ficha-in-fin');
+    const inpPax = document.getElementById('ficha-in-pax');
+    if (inpInicio) {
+      inpInicio.addEventListener('change', () => {
+        const v = inpInicio.value;
+        if (!v) { b.fechaInicio = ''; b.fechaFin = ''; return renderFichaDetailView(); }
+        b.fechaInicio = v;
+        if (b.fechaFin && b.fechaFin <= v) b.fechaFin = ''; // salida inválida → se limpia
+        b.calVistaFicha = { ...(b.calVistaFicha || {}), mes: v.slice(0, 7) };
+        renderFichaDetailView();
+      });
+    }
+    if (inpFin) {
+      inpFin.addEventListener('change', () => {
+        const v = inpFin.value;
+        if (!v) { b.fechaFin = ''; return renderFichaDetailView(); }
+        if (!b.fechaInicio) { b.fechaInicio = v; b.fechaFin = ''; return renderFichaDetailView(); }
+        if (v <= b.fechaInicio) { showToast('La salida debe ser posterior a la llegada.'); inpFin.value = b.fechaFin || ''; return; }
+        b.fechaFin = v;
+        renderFichaDetailView();
+      });
+    }
+    const setPax = (val) => {
+      const n = Math.min(30, Math.max(1, Number(val) || 2));
+      b.grupoPersonas = n;
+      renderFichaDetailView();
+    };
+    if (inpPax) inpPax.addEventListener('change', () => setPax(inpPax.value));
+    const paxDec = document.getElementById('ficha-pax-dec');
+    const paxInc = document.getElementById('ficha-pax-inc');
+    if (paxDec) paxDec.addEventListener('click', () => setPax((Number(b.grupoPersonas) || 2) - 1));
+    if (paxInc) paxInc.addEventListener('click', () => setPax((Number(b.grupoPersonas) || 2) + 1));
+
+    // --- Bloque de combinaciones por capacidad (cuando no hay una cabaña directa libre) ---
+    const combosHost = document.getElementById('ficha-combos');
+    if (combosHost) {
+      (async () => {
+        const grupo = Math.max(1, Number(b.grupoPersonas) || 2);
+        const opciones = await Store.combinacionesPara(ficha.id, b.fechaInicio, b.fechaFin, grupo, { maxOpciones: 3 });
+        if (!opciones.length) {
+          // Nada acomoda al grupo en estas fechas: ofrecer cambiar fecha o reducir grupo.
+          combosHost.innerHTML = `
+            <div class="combos-head">
+              <strong>Sin opción para ${grupo} personas en estas fechas</strong>
+              <span class="field-hint">No hay cabañas (solas ni combinadas) que acomoden a ${grupo} personas en el rango elegido. Prueba otras fechas o ajusta el grupo.</span>
+            </div>`;
+          return;
+        }
+        const nochesTxt = opciones[0].noches;
+        const cards = opciones
+          .map((op, idx) => {
+            const nombres = op.unidades.map((x) => escapeHtml(x.nombre)).join(' + ');
+            const etiqueta =
+              op.tipo === 'sola'
+                ? `Una sola cabaña · hasta ${op.capacidadTotal} pers.`
+                : `${op.unidades.length} cabañas juntas · hasta ${op.capacidadTotal} pers.`;
+            const best = idx === 0 ? `<span class="combo-badge-best">🥇 Mejor precio</span>` : '';
+            return `
+              <div class="combo-card ${idx === 0 ? 'is-best' : ''}">
+                <div class="combo-card-info">
+                  <div class="combo-card-title">${nombres} ${best}</div>
+                  <div class="combo-card-tag">${etiqueta}</div>
+                  <div class="combo-card-price"><strong>${formatCLP(op.precioTotal)}</strong> total · ${nochesTxt} noche(s)</div>
+                </div>
+                <button type="button" class="btn btn-primary btn-sm" data-combo-add="${idx}">+ Agregar</button>
+              </div>`;
+          })
+          .join('');
+        combosHost.innerHTML = `
+          <div class="combos-head">
+            <strong>Opciones para ${grupo} personas</strong>
+            <span class="field-hint">No hay una sola cabaña del tamaño justo libre en estas fechas. Estas combinaciones sí los acomodan, ordenadas por precio total:</span>
+          </div>
+          <div class="combos-grid">${cards}</div>`;
+        combosHost.querySelectorAll('[data-combo-add]').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            const op = opciones[Number(btn.getAttribute('data-combo-add'))];
+            if (!op) return;
+            await Store.trackUnitClick(ficha.id);
+            op.unidades.forEach((parte) => {
+              const unitDef = (ficha.unidades || []).find((x) => x.id === parte.id);
+              if (unitDef) updateCartQuantity(ficha, unitDef, 1);
+            });
+            b.step = 1;
+            showToast('Agregamos la opción a tu carrito.');
+            renderFichaDetailView();
+          });
+        });
+      })();
+    }
+
+    // --- "Ver disponibilidad": lleva al usuario al calendario ---
+    container.querySelectorAll('[data-unit-check-dates]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const bar = document.getElementById('ficha-dates-bar');
+        if (bar) {
+          bar.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          bar.classList.add('dates-bar-pulse');
+          setTimeout(() => bar.classList.remove('dates-bar-pulse'), 1600);
+        }
+      });
+    });
+
+    // --- Alojamiento ocupado: busca y pinta alternativas (sin callejón sin salida) ---
+    container.querySelectorAll('[data-busy-actions]').forEach(async (span) => {
+      const uid = span.getAttribute('data-busy-actions');
+      const unit = (ficha.unidades || []).find((u) => u.id === uid);
+      if (!unit) return;
+      const noches = b.fechaInicio && b.fechaFin ? Store.daysBetween(b.fechaInicio, b.fechaFin) : 1;
+      const [proxima, alterna] = await Promise.all([
+        Store.proximaFechaLibre(ficha.id, uid, b.fechaInicio, noches),
+        Store.unidadAlternativaLibre(ficha.id, uid, b.fechaInicio, b.fechaFin, unit.capacidad || 1, 'alojamiento')
+      ]);
+      const partes = [];
+      if (proxima) {
+        partes.push(
+          `<button type="button" class="link-inline" data-use-dates="${escapeHtml(proxima.fechaInicio)}|${escapeHtml(proxima.fechaFin)}">📅 Libre ${formatDateLabel(proxima.fechaInicio)} → ${formatDateLabel(proxima.fechaFin)} · usar estas fechas</button>`
+        );
+      }
+      if (alterna) {
+        partes.push(
+          `<button type="button" class="link-inline" data-goto-unit="${escapeHtml(alterna.id)}">🏠 ${escapeHtml(alterna.nombre)} sí está libre</button>`
+        );
+      }
+      partes.push(
+        `<button type="button" class="link-inline" data-notify-unit="${escapeHtml(uid)}">🔔 Avísame cuando se libere</button>`
+      );
+      span.innerHTML = `<span class="unit-alt-list">${partes.join('')}</span>`;
+
+      // Handlers de las alternativas recién pintadas
+      span.querySelectorAll('[data-use-dates]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const [ini, fin] = btn.getAttribute('data-use-dates').split('|');
+          b.fechaInicio = ini;
+          b.fechaFin = fin;
+          renderFichaDetailView();
+        });
+      });
+      span.querySelectorAll('[data-goto-unit]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const bar = document.getElementById('ficha-dates-bar');
+          if (bar) bar.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          showToast(`${alterna.nombre} está libre en esas fechas. Agrégala desde la lista.`);
+        });
+      });
+      span.querySelectorAll('[data-notify-unit]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          btn.disabled = true;
+          btn.textContent = '✅ Te avisaremos si se libera';
+          showToast('Listo: te avisaremos por correo si se libera esta cabaña en tus fechas.');
+        });
+      });
     });
 
     container.querySelectorAll('[data-addon-toggle]').forEach((chk) => {
@@ -4414,10 +4942,31 @@
 
     if (dd) {
       if (hasItems) {
-        const lineasHtml = (pricing.desgloseLineas || [])
+        // Items del carrito con botón de quitar (unidades y servicios adicionales).
+        const unidadesHtml = (pricing.items || [])
           .map(
-            (l) =>
-              `<div class="hc-line"><span>${escapeHtml(l.etiqueta)}</span><span>${formatCLP(l.monto || 0)}</span></div>`
+            (it) => `
+              <div class="hc-item">
+                <div class="hc-item-info">
+                  <span class="hc-item-name">${it.cantidad}× ${escapeHtml(it.nombre)}</span>
+                  <span class="hc-item-sub">${it.tipo === 'alojamiento' ? `${it.noches} noche(s)` : escapeHtml(it.bloqueHorario || 'Experiencia')}</span>
+                </div>
+                <span class="hc-item-price">${formatCLP(it.subtotal)}</span>
+                <button type="button" class="hc-item-x" data-hc-remove-unit="${escapeHtml(it.unidadId)}" aria-label="Quitar ${escapeHtml(it.nombre)}">&times;</button>
+              </div>`
+          )
+          .join('');
+        const addonsHtml = (pricing.serviciosAdicionales || [])
+          .map(
+            (ad) => `
+              <div class="hc-item hc-item-addon">
+                <div class="hc-item-info">
+                  <span class="hc-item-name">+ ${escapeHtml(ad.nombre)}</span>
+                  <span class="hc-item-sub">${ad.porPersona ? `${ad.cantidad} pers.` : 'Servicio adicional'}</span>
+                </div>
+                <span class="hc-item-price">${formatCLP(ad.subtotal)}</span>
+                <button type="button" class="hc-item-x" data-hc-remove-addon="${escapeHtml(ad.id)}" aria-label="Quitar ${escapeHtml(ad.nombre)}">&times;</button>
+              </div>`
           )
           .join('');
         dd.innerHTML = `
@@ -4425,16 +4974,43 @@
             <strong>Tu carrito</strong>
             <span class="hc-sub">${escapeHtml(ficha.titulo)} · ${escapeHtml(ficha.comuna)}</span>
           </div>
-          <div class="hc-lines">${lineasHtml}</div>
+          <div class="hc-items">${unidadesHtml}${addonsHtml}</div>
           <div class="hc-total"><span>Total</span><strong>${formatCLP(pricing.precioBruto || 0)}</strong></div>
           <button type="button" class="btn btn-primary hc-pay" id="header-cart-pay">Ir al carrito &rarr;</button>
         `;
+        // Quitar una unidad o un adicional directamente desde el carrito desplegable.
+        const refrescarTrasQuitar = () => {
+          const fichaActiva = document.getElementById('view-ficha-detalle').classList.contains('active');
+          const carritoActivo = document.getElementById('view-carrito').classList.contains('active');
+          if (fichaActiva) renderFichaDetailView();
+          else if (carritoActivo) renderCarritoPage();
+          else updateFloatingCartButton();
+        };
+        dd.querySelectorAll('[data-hc-remove-unit]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const uid = btn.getAttribute('data-hc-remove-unit');
+            b.cartItems = (b.cartItems || []).filter((c) => c.unidadId !== uid);
+            pruneIncompatibleAddons(ficha);
+            refrescarTrasQuitar();
+          });
+        });
+        dd.querySelectorAll('[data-hc-remove-addon]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const aid = btn.getAttribute('data-hc-remove-addon');
+            b.selectedAddons = (b.selectedAddons || []).filter((x) => x !== aid);
+            refrescarTrasQuitar();
+          });
+        });
         const payBtn = document.getElementById('header-cart-pay');
         if (payBtn) {
-          payBtn.addEventListener('click', () => {
+          payBtn.addEventListener('click', async () => {
             wrap.classList.remove('open');
             setExpanded(false);
-            openCarritoPage();
+            // Lleva a la ficha del emprendimiento con el checkout embebido (calendario + reserva),
+            // en vez de a una página de carrito aparte.
+            b.fichaStep = 'carrito';
+            b.step = 1;
+            await openFichaDetail(b.fichaId);
           });
         }
       } else {
@@ -4608,7 +5184,7 @@
     view.innerHTML = `
       <div class="container carrito-page">
         <button type="button" class="btn btn-outline btn-sm" id="btn-carrito-back">&larr; Volver al emprendimiento</button>
-        <h1 class="carrito-page-title">Tu carrito · ${escapeHtml(ficha.titulo)}</h1>
+        <h1 class="carrito-page-title">${escapeHtml(ficha.titulo)}</h1>
         <p class="field-hint carrito-page-sub">${escapeHtml(ficha.comuna)} · ${escapeHtml(emp ? emp.nombreComercial : '')}</p>
         <div class="carrito-page-card">
           <div class="booking-sticky-card" id="sticky-booking-card">${checkoutHtml}</div>
@@ -4676,10 +5252,12 @@
     if (b.step === 1) {
       return `
         <div>
-          <h3 style="margin:0 0 8px;">Carrito del Emprendimiento</h3>
+          <div class="step-nav step-nav-top">
+            <button type="button" class="btn btn-outline btn-sm" id="btn-checkout-back">&larr; Volver</button>
+          </div>
+          <h3 style="margin:0 0 8px;">Carrito</h3>
           <input type="hidden" id="bk-inicio" value="${escapeHtml(b.fechaInicio)}">
           ${hasAloj || (b.cartItems.length === 0 && fichaHasAloj) ? `<input type="hidden" id="bk-fin" value="${escapeHtml(b.fechaFin)}">` : ''}
-          <div id="bk-calendario" style="margin-bottom:12px;"></div>
 
           ${
             cartPricing.items.length === 0
@@ -4709,7 +5287,10 @@
                           <strong>+ ${escapeHtml(ad.nombre)}</strong>
                           <div class="field-hint">${ad.porPersona ? `${ad.cantidad} pers.` : 'Servicio adicional'}</div>
                         </div>
-                        <strong>${formatCLP(ad.subtotal)}</strong>
+                        <div style="display:flex; align-items:center; gap:6px;">
+                          <strong>${formatCLP(ad.subtotal)}</strong>
+                          <button type="button" class="btn btn-outline btn-xs" data-addon-remove="${escapeHtml(ad.id)}" aria-label="Quitar">&times;</button>
+                        </div>
                       </div>
                     `
                     )
@@ -4835,9 +5416,13 @@
             <div style="margin-top:12px;">
               <strong style="display:block; margin-bottom:6px; font-size:0.9rem;">Elige tu medio de pago</strong>
               <p class="field-hint" id="pay-terms-hint" style="margin:0 0 8px; ${b.aceptoTerminos ? 'display:none;' : ''}">Acepta los Términos y Condiciones para habilitar los medios de pago.</p>
-              <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                <button type="button" class="btn btn-primary" style="flex:1; min-width:150px;" data-pay-gateway="mercadopago" ${b.aceptoTerminos ? '' : 'disabled'}>Pagar con Mercado Pago</button>
-                <button type="button" class="btn btn-dark" style="flex:1; min-width:150px;" data-pay-gateway="kushki" ${b.aceptoTerminos ? '' : 'disabled'}>Pagar con Kushki / Webpay</button>
+              <div class="pay-logos-row">
+                <button type="button" class="btn-pay-logo" data-pay-gateway="mercadopago" aria-label="Pagar con Mercado Pago" ${b.aceptoTerminos ? '' : 'disabled'}>
+                  <img src="assets/pay/mercadopago.webp" alt="Mercado Pago" loading="lazy">
+                </button>
+                <button type="button" class="btn-pay-logo" data-pay-gateway="kushki" aria-label="Pagar con Kushki" ${b.aceptoTerminos ? '' : 'disabled'}>
+                  <img src="assets/pay/kushki.png" alt="Kushki" loading="lazy">
+                </button>
               </div>
             </div>
 
@@ -4883,8 +5468,23 @@
   function bindStickyBookingEvents(container, ficha, _emp, disp, rerender, cupos) {
     const b = appState.booking;
     const reRender = rerender || renderCarritoPage;
+    const embebidoEnFicha = reRender === renderFichaDetailView;
     const card = container.querySelector('#sticky-booking-card');
     if (!card) return;
+
+    // "Volver" del checkout: en la ficha vuelve al paso anexo/select; si no, a la ficha.
+    const btnCheckoutBack = document.getElementById('btn-checkout-back');
+    if (btnCheckoutBack) btnCheckoutBack.addEventListener('click', () => {
+      const tieneCab = (b.cartItems || []).some((c) => c.tipo === 'alojamiento');
+      const hayAnexos = (ficha.unidades || []).some((u) => u.tipo === 'experiencia') ||
+        (Array.isArray(ficha.serviciosAdicionales) && ficha.serviciosAdicionales.some((a) => a.activo !== false));
+      b.fichaStep = (tieneCab && hayAnexos) ? 'anexo' : 'select';
+      if (embebidoEnFicha) {
+        reRender().then(() => window.scrollTo({ top: 0, behavior: 'smooth' }));
+      } else {
+        openFichaDetail(ficha.id);
+      }
+    });
 
     if (b.step === 1) {
       const syncDates = () => {
@@ -4910,6 +5510,15 @@
         });
       });
 
+      // Quitar un servicio adicional del carrito.
+      card.querySelectorAll('[data-addon-remove]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const aid = btn.getAttribute('data-addon-remove');
+          b.selectedAddons = (b.selectedAddons || []).filter((x) => x !== aid);
+          reRender();
+        });
+      });
+
       // Calendario: un día está ocupado si no queda cupo para lo que hay en el carrito.
       const unidades = (ficha.unidades || []).filter((u) => u.activa !== false && u.activo !== false);
       const rango = b.cartItems.length
@@ -4929,7 +5538,9 @@
         return candidatas.length > 0 && !candidatas.some((u) => hayPara(u, fecha, 1));
       };
       if (!b.calVista || b.calVista.fichaId !== ficha.id) b.calVista = { fichaId: ficha.id };
-      if (cupos) window.BioTourCalendario.montar(container.querySelector('#bk-calendario'), {
+      // El calendario solo se monta si existe el contenedor (la página de carrito ya no lo muestra).
+      const bkCalHost = container.querySelector('#bk-calendario');
+      if (cupos && bkCalHost && window.BioTourCalendario) window.BioTourCalendario.montar(bkCalHost, {
         rango,
         inicio: b.fechaInicio,
         fin: rango ? b.fechaFin : '',
@@ -4988,13 +5599,9 @@
             }
           }
           if (hasAloj) {
+            // Se permite reservar desde 1 noche: basta con que la salida sea posterior al ingreso.
             if (!b.fechaFin || b.fechaFin <= b.fechaInicio) {
               showToast('La fecha de salida debe ser posterior al ingreso.', true);
-              return;
-            }
-            const chk = Store.calculateCartPricing(ficha, b.cartItems, b.fechaInicio, b.fechaFin, b.selectedAddons || []);
-            if (chk.noches < (ficha.minNoches || 1)) {
-              showToast(`Este recinto requiere un mínimo de ${ficha.minNoches} noche(s).`, true);
               return;
             }
           }
@@ -8905,12 +9512,25 @@
         const empIdTarget = btn.getAttribute('data-adm-pyme-360');
         const row = impactRows.find((r) => r.emp.id === empIdTarget);
         if (!row) return;
-        const [allFichas, allReviews] = await Promise.all([Store.getFichas({ includePaused: true }), Store.getReviews()]);
+        const [stateSnap, allFichas, allReviews, allMedia] = await Promise.all([
+          Store.getState(),
+          Store.getFichas({ includePaused: true }),
+          Store.getReviews(),
+          Store.getAllMedia()
+        ]);
         const f = allFichas.find((x) => x.emprendedorId === row.emp.id);
         const units = f && Array.isArray(f.unidades) ? f.unidades : [];
         const revs = f ? allReviews.filter((rv) => rv.fichaId === f.id) : [];
         const avgRev = revs.length > 0 ? (revs.reduce((a, b) => a + Number(b.calificacion || 0), 0) / revs.length).toFixed(1) : 'Sin reseñas';
         const waDigits = String(row.emp.whatsapp || row.emp.telefono || '56982004410').replace(/\D/g, '');
+        const caps = Store.getEntrepreneurCapabilities(stateSnap, row.emp.id);
+        const empMedia = f ? allMedia.filter((m) => m.fichaId === f.id) : [];
+        const empPhotos = empMedia.filter((m) => m.tipo !== 'video').length;
+        const empVideos = empMedia.filter((m) => m.tipo === 'video').length;
+        const hitPhotos = empPhotos >= caps.maxFotos;
+        const hitVideos = caps.maxVideos > 0 && empVideos >= caps.maxVideos;
+        const hitUnits = units.length >= caps.maxUnidades;
+        const anyLimitHit = hitPhotos || hitVideos || hitUnits;
 
         document.getElementById('email-title').textContent = `Ficha 360° — ${row.emp.nombreComercial}`;
         document.getElementById('email-body').innerHTML = `
@@ -8925,9 +9545,16 @@
             <div class="pyme-360-box">
               <strong>Plan y Estado</strong>
               <div>Plan: <strong>${escapeHtml(row.plan.nombre)}</strong> (${formatCLP(row.planPrecio)}/mes)</div>
-              <div>Ficha: ${f && f.publicada !== false ? 'Publicada' : 'Pausada'}</div>
+              <div>Suscripción: <strong>${escapeHtml(caps.estadoSub || 'Activa')}</strong> · Ficha: ${f && f.publicada !== false ? 'Publicada' : 'Pausada'}</div>
               <div>Calificación: <strong>${escapeHtml(String(avgRev))}</strong> (${revs.length})</div>
               <div>Reservas confirmadas: <strong>${row.empConfirmed.length}</strong> (montos privados protegidos)</div>
+            </div>
+            <div class="pyme-360-box">
+              <strong>Consumo y Topes del Plan ${anyLimitHit ? '<span class="badge badge-danger" style="margin-left:4px;">Límite alcanzado</span>' : '<span class="badge badge-ok" style="margin-left:4px;">Dentro de cuota</span>'}</strong>
+              <div>Fotos: <strong>${empPhotos} / ${caps.maxFotos}</strong> ${hitPhotos ? '<span class="badge badge-warn">Tope</span>' : ''}</div>
+              <div>Videos: <strong>${empVideos} / ${caps.maxVideos}</strong> ${caps.maxVideos === 0 ? '<span class="badge">No incluido</span>' : hitVideos ? '<span class="badge badge-warn">Tope</span>' : ''}</div>
+              <div>Modalidades: <strong>${units.length} / ${caps.maxUnidades}</strong> ${hitUnits ? '<span class="badge badge-warn">Tope</span>' : ''}</div>
+              <div class="field-hint" style="margin-top:4px;">Si alcanza el tope, puedes cambiar su plan en <em>Comercial → Suscripciones</em> o ajustar topes en <em>Configuración</em>.</div>
             </div>
             <div class="pyme-360-box">
               <strong>Cuenta Bancaria</strong>
@@ -10380,6 +11007,7 @@
     }
     stopActivePreviewVideo();
     stopCheckoutTimer();
+    if (role !== 'cliente') syncDestinoUrl(null, 'replace');
     appState.activeRole = role;
     document.body.setAttribute('data-active-view', role);
     document.querySelectorAll('.role-view').forEach((v) => {
@@ -11244,6 +11872,21 @@
     } else {
       await renderClientCatalog();
       updateFloatingCartButton();
+      const initialDestino = new URLSearchParams(window.location.search).get('destino');
+      if (initialDestino) {
+        await openFichaDetail(initialDestino, { skipHistory: true });
+      }
     }
+
+    window.addEventListener('popstate', async () => {
+      if (appState.activeRole === 'admin' || appState.activeRole === 'emprendedor') return;
+      const destino = new URLSearchParams(window.location.search).get('destino');
+      const fichaView = document.getElementById('view-ficha-detalle');
+      if (destino) {
+        await openFichaDetail(destino, { skipHistory: true });
+      } else if (fichaView && fichaView.classList.contains('active')) {
+        await closeFichaDetail({ skipHistory: true });
+      }
+    });
   });
 })(window);

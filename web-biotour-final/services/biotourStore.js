@@ -4409,6 +4409,9 @@
       }
       exigirCorreo(correo);
       exigirClave(password);
+      if (isEmailBlacklisted(state, correo)) {
+        throw new Error('Este correo está restringido en Lista Negra por BioTour.');
+      }
       if ((state.usuarios || []).some((u) => u.email.toLowerCase() === correo)) {
         throw new Error('Ya existe una cuenta con ese correo. Usa otro para tu emprendimiento.');
       }
@@ -5678,12 +5681,178 @@
 
     /* ---------- Disponibilidad 1-Toque (por Unidad o Ficha) ---------- */
     cuposDe,
+    daysBetween,
+    datesBetweenPublic: datesBetween,
 
     // Función de consulta de cupos para una ficha (para pintar calendario y horarios).
     async getCupos(fichaId) {
       const state = loadState();
       const ficha = state.fichas.find((f) => f.id === fichaId);
       return (unit, fecha, slot = null) => (ficha ? cuposDisponibles(state, ficha, unit, fecha, slot) : 0);
+    },
+
+    /**
+     * Próximo rango libre de un ALOJAMIENTO (por noche) a partir de `desde`.
+     * Recorre hasta `ventanaDias` buscando `noches` consecutivas con cupo (>0).
+     * Devuelve { fechaInicio, fechaFin } o null si no encuentra nada en la ventana.
+     */
+    async proximaFechaLibre(fichaId, unitId, desde, noches = 1, ventanaDias = 60) {
+      const state = loadState();
+      const ficha = state.fichas.find((f) => f.id === fichaId);
+      if (!ficha) return null;
+      const unit = (ficha.unidades || []).find((u) => u.id === unitId);
+      if (!unit) return null;
+      const nNoches = Math.max(1, Number(noches) || 1);
+      const base = desde && /^\d{4}-\d{2}-\d{2}$/.test(desde) ? desde : new Date().toISOString().slice(0, 10);
+      const cursor = new Date(base + 'T12:00:00');
+      for (let offset = 0; offset < ventanaDias; offset++) {
+        const inicioDate = new Date(cursor);
+        inicioDate.setDate(inicioDate.getDate() + offset);
+        const inicio = inicioDate.toISOString().slice(0, 10);
+        const finDate = new Date(inicioDate);
+        finDate.setDate(finDate.getDate() + nNoches);
+        const fin = finDate.toISOString().slice(0, 10);
+        // Todas las noches del rango deben tener cupo.
+        const libre = datesBetween(inicio, fin).every((d) => cuposDisponibles(state, ficha, unit, d) > 0);
+        if (libre) return { fechaInicio: inicio, fechaFin: fin };
+      }
+      return null;
+    },
+
+    /**
+     * Otra unidad del MISMO emprendimiento, libre en el rango dado y con capacidad
+     * suficiente para `personas`. Para rescatar al viajero con fechas fijas.
+     * Devuelve la unidad (objeto) o null.
+     */
+    async unidadAlternativaLibre(fichaId, excluirUnitId, fechaInicio, fechaFin, personas = 1, tipo = 'alojamiento') {
+      const state = loadState();
+      const ficha = state.fichas.find((f) => f.id === fichaId);
+      if (!ficha || !fechaInicio) return null;
+      const fin = fechaFin && fechaFin > fechaInicio ? fechaFin : fechaInicio;
+      const pax = Math.max(1, Number(personas) || 1);
+      const candidatas = (ficha.unidades || []).filter(
+        (u) => u.id !== excluirUnitId && u.activo !== false && u.tipo === tipo && (Number(u.capacidad) || 1) >= pax
+      );
+      for (const u of candidatas) {
+        const dias = tipo === 'alojamiento' ? datesBetween(fechaInicio, fin) : [fechaInicio];
+        const libre = dias.every((d) => cuposDisponibles(state, ficha, u, d) > 0);
+        if (libre) return { ...u };
+      }
+      return null;
+    },
+
+    /**
+     * Motor de alternativas por CAPACIDAD cuando la unidad del tamaño justo está
+     * ocupada (o no alcanza) en el rango. Devuelve opciones libres que SÍ acomodan
+     * al grupo, ordenadas por precio total (suma pura, sin descuentos ni recargos):
+     *   - "sola": una cabaña con capacidad >= personas, libre en el rango.
+     *   - "combo": dos cabañas libres cuyas capacidades sumen >= personas.
+     * Cada opción: { tipo, unidades:[{id,nombre,capacidad,precioBase}], capacidadTotal,
+     *   noches, precioNoche, precioTotal }.
+     * `excluirUnitId` deja fuera la unidad "ideal" ocupada de las opciones "sola"
+     * (igual puede entrar en un combo si tuviera stock, pero si está ocupada no lo tendrá).
+     */
+    async combinacionesPara(fichaId, fechaInicio, fechaFin, personas = 1, opts = {}) {
+      const state = loadState();
+      const ficha = state.fichas.find((f) => f.id === fichaId);
+      if (!ficha || !fechaInicio) return [];
+      const pax = Math.max(1, Number(personas) || 1);
+      const fin = fechaFin && fechaFin > fechaInicio ? fechaFin : fechaInicio;
+      const dias = datesBetween(fechaInicio, fin);
+      const noches = Math.max(1, dias.length);
+      const maxOpts = Math.max(1, Number(opts.maxOpciones) || 4);
+
+      // Alojamientos del recinto con al menos 1 cupo en TODO el rango.
+      const libres = (ficha.unidades || [])
+        .filter((u) => u.activo !== false && u.tipo === 'alojamiento')
+        .map((u) => ({
+          id: u.id,
+          nombre: u.nombre,
+          capacidad: Math.max(1, Number(u.capacidad) || 1),
+          precioBase: Number(u.precioBase) || 0,
+          // cupos mínimos disponibles a lo largo del rango (para saber si se puede 2x la misma)
+          cupoMin: dias.reduce(
+            (m, d) => Math.min(m, cuposDisponibles(state, ficha, u, d)),
+            Infinity
+          )
+        }))
+        .filter((u) => u.cupoMin > 0);
+
+      // Cotiza un conjunto de unidades con la MISMA lógica del carrito (incluye
+      // temporada/estadía larga), para que el precio mostrado coincida con el cobrado.
+      const cotizar = (partes) => {
+        const cuenta = {};
+        partes.forEach((p) => { cuenta[p.id] = (cuenta[p.id] || 0) + 1; });
+        const cartSim = Object.keys(cuenta).map((id) => {
+          const u = (ficha.unidades || []).find((x) => x.id === id);
+          return { unidadId: id, tipo: 'alojamiento', cantidad: cuenta[id], personas: u ? u.capacidad : 1, precioUnitario: u ? u.precioBase : 0 };
+        });
+        const pricing = calculateCartPricing(ficha, cartSim, fechaInicio, fin, []);
+        return Number(pricing.precioBruto) || 0;
+      };
+
+      const opciones = [];
+      // 1) Una sola cabaña con capacidad suficiente.
+      libres.forEach((u) => {
+        if (u.capacidad >= pax) {
+          const partes = [{ id: u.id, nombre: u.nombre, capacidad: u.capacidad, precioBase: u.precioBase }];
+          opciones.push({
+            tipo: 'sola',
+            unidades: partes,
+            capacidadTotal: u.capacidad,
+            noches,
+            precioTotal: cotizar(partes)
+          });
+        }
+      });
+
+      // 2) Combinación de dos cabañas (pares distintos, o la misma 2x si hay cupoMin>=2).
+      for (let i = 0; i < libres.length; i++) {
+        for (let j = i; j < libres.length; j++) {
+          const a = libres[i];
+          const bU = libres[j];
+          if (i === j && a.cupoMin < 2) continue; // misma unidad 2 veces solo si hay 2 cupos
+          const capTotal = a.capacidad + bU.capacidad;
+          if (capTotal < pax) continue;
+          const partes = [
+            { id: a.id, nombre: a.nombre, capacidad: a.capacidad, precioBase: a.precioBase },
+            { id: bU.id, nombre: bU.nombre, capacidad: bU.capacidad, precioBase: bU.precioBase }
+          ];
+          opciones.push({
+            tipo: 'combo',
+            unidades: partes,
+            capacidadTotal: capTotal,
+            noches,
+            precioTotal: cotizar(partes)
+          });
+        }
+      }
+
+      // Orden: por precio total asc; a igual precio, menos unidades primero (una sola gana).
+      opciones.sort((x, y) =>
+        x.precioTotal !== y.precioTotal
+          ? x.precioTotal - y.precioTotal
+          : x.unidades.length - y.unidades.length
+      );
+      return opciones.slice(0, maxOpts);
+    },
+
+    /**
+     * Cotiza el total REAL (con temporada/estadía larga) de una o más unidades de
+     * alojamiento en un rango, con la misma lógica que el carrito. `unitIds` admite
+     * repetidos (p.ej. la misma cabaña 2 veces). Devuelve el precio bruto (número).
+     */
+    async cotizarAlojamiento(fichaId, unitIds, fechaInicio, fechaFin) {
+      const state = loadState();
+      const ficha = state.fichas.find((f) => f.id === fichaId);
+      if (!ficha || !fechaInicio || !fechaFin || fechaFin <= fechaInicio) return 0;
+      const cuenta = {};
+      (Array.isArray(unitIds) ? unitIds : [unitIds]).forEach((id) => { cuenta[id] = (cuenta[id] || 0) + 1; });
+      const cart = Object.keys(cuenta).map((id) => {
+        const u = (ficha.unidades || []).find((x) => x.id === id);
+        return { unidadId: id, tipo: 'alojamiento', cantidad: cuenta[id], personas: u ? u.capacidad : 1, precioUnitario: u ? u.precioBase : 0 };
+      });
+      return Number(calculateCartPricing(ficha, cart, fechaInicio, fechaFin, []).precioBruto) || 0;
     },
 
     async getDisponibilidad(fichaId) {
@@ -6093,8 +6262,9 @@
       const modalidad = hasAloj ? 'alojamiento' : 'evento_dia';
       const fechaFinFinal = hasAloj ? payload.fechaFin : payload.fechaInicio;
 
-      if (hasAloj && cartPricing.noches < (ficha.minNoches || 1)) {
-        throw new Error(`Este emprendimiento requiere un mínimo de ${ficha.minNoches} noche(s).`);
+      // Se permite reservar desde 1 noche; solo se exige una estadía válida (al menos 1 noche).
+      if (hasAloj && cartPricing.noches < 1) {
+        throw new Error('La estadía debe ser de al menos 1 noche.');
       }
 
       const dias = hasAloj ? datesBetween(payload.fechaInicio, fechaFinFinal) : [payload.fechaInicio];

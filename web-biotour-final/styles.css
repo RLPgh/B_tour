@@ -4139,6 +4139,44 @@ button.today-rail-row:hover {
   font-size: 0.9rem;
 }
 
+/* Botones de medio de pago con logo de marca (fondo blanco, logo centrado) */
+.pay-logos-row {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.btn-pay-logo {
+  flex: 1 1 calc(50% - 5px);
+  min-width: 120px;
+  min-height: 76px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 16px;
+  background: #fff;
+  border: 1.5px solid var(--borde, #d9e0cb);
+  border-radius: 12px;
+  cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.05s ease;
+}
+.btn-pay-logo img {
+  max-width: 100%;
+  max-height: 48px;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  display: block;
+}
+.btn-pay-logo:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.btn-pay-logo:hover:not(:disabled) {
+  border-color: var(--verde-musgo, #44583a);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+.btn-pay-logo:active:not(:disabled) { transform: translateY(1px); }
+
 .terms-check-row {
   display: flex;
   align-items: flex-start;
@@ -5715,6 +5753,62 @@ button.today-rail-row:hover {
   white-space: nowrap;
   flex-shrink: 0;
 }
+/* Items quitables del carrito desplegable */
+.header-cart-dropdown .hc-items {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 240px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  margin-bottom: 10px;
+}
+.header-cart-dropdown .hc-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.86rem;
+}
+.header-cart-dropdown .hc-item-addon .hc-item-name { color: var(--verde-musgo, #44583a); }
+.header-cart-dropdown .hc-item-info {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+.header-cart-dropdown .hc-item-name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.header-cart-dropdown .hc-item-sub {
+  font-size: 0.76rem;
+  color: var(--texto-suave, #6b6b6b);
+}
+.header-cart-dropdown .hc-item-price {
+  font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.header-cart-dropdown .hc-item-x {
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1px solid var(--borde, #d9e0cb);
+  background: #fff;
+  color: var(--peligro, #a23);
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+.header-cart-dropdown .hc-item-x:hover {
+  background: #fdecec;
+  border-color: #e0a3a3;
+}
 .header-cart-dropdown .hc-total {
   display: flex;
   justify-content: space-between;
@@ -6732,7 +6826,19 @@ button.today-rail-row:hover {
 }
 
 /* ---------- Reserva del viajero: calendario, fechas y horarios ---------- */
-.rsv-guia { margin: 0 0 8px; font-weight: 600; }
+.rsv-guia {
+  margin: 0 0 8px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.4;
+}
+/* El panel (Ingreso/Salida/Personas) se alinea con la rejilla del calendario SOLO
+   cuando van lado a lado (columna ancha). Si no caben, se apilan sin offset. */
+@media (min-width: 1100px) {
+  .ficha-detail-main .dates-bar-aside .dates-picker-panel { margin-top: calc(1.4em + 8px); }
+}
 .rsv-cal { border: 1px solid #e1e5d6; border-radius: 12px; overflow: hidden; background: #fff; }
 .rsv-cal-cab { display: flex; align-items: center; justify-content: space-between; background: #212c02; color: #fcfdde; padding: 8px 10px; font-family: 'Oswald', sans-serif; font-size: 1.15rem; }
 .rsv-cal-cab button { width: 44px; height: 44px; border: 0; border-radius: 50%; background: rgba(255,255,255,.12); color: inherit; font-size: 1.5rem; line-height: 1; cursor: pointer; }
@@ -6744,7 +6850,15 @@ button.today-rail-row:hover {
 .rsv-dia:hover:not(:disabled) span { background: #e8efdd; }
 .rsv-dia.hoy span { box-shadow: inset 0 0 0 2px #7bacca; }
 .rsv-dia:disabled { color: #a9ad9a; cursor: default; }
-.rsv-dia.ocupado span { text-decoration: line-through; }
+.rsv-dia.ocupado span { text-decoration: line-through; color: #a62626; background: #fdecec; }
+.rsv-dia.ocupado:hover span { background: #fdecec; }
+/* "Solo salida": día ocupado como noche pero válido como checkout. Mitad disponible / mitad ocupado. */
+.rsv-dia.solo-salida span {
+  background: linear-gradient(135deg, #e8efdd 50%, #fdecec 50%);
+  color: #6b372c;
+  font-weight: 700;
+}
+.rsv-dia.solo-salida:hover:not(:disabled) span { box-shadow: inset 0 0 0 2px #ed832b; }
 .rsv-dia.entre { background: #e8efdd; }
 .rsv-dia.primero { background: linear-gradient(90deg, transparent 50%, #e8efdd 50%); }
 .rsv-dia.ultimo { background: linear-gradient(90deg, #e8efdd 50%, transparent 50%); }
@@ -6799,3 +6913,305 @@ button.today-rail-row:hover {
   .gcal-toolbar-left .btn { padding-inline: 12px; }
   .gcal-month-title { flex: 1; min-width: 0; font-size: 0.95rem; }
 }
+
+/* ==========================================================================
+   Ficha de detalle — Secciones Alojamientos / Servicios + fechas + estados
+   ========================================================================== */
+.units-section {
+  background: var(--blanco);
+  border: 1px solid var(--borde);
+  border-radius: 14px;
+  padding: 16px 18px;
+}
+.units-section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.units-section-head h3 {
+  margin: 0;
+  font-size: 1.12rem;
+}
+
+/* Calendario de fechas de la sección Alojamientos (siempre visible) */
+.dates-bar {
+  padding: 12px;
+  margin-bottom: 12px;
+  background: var(--crema-suave);
+  border: 1px solid var(--borde);
+  border-radius: 12px;
+}
+.dates-bar-cal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.dates-bar-cal-head strong { font-size: 0.98rem; }
+.dates-bar-body {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  flex-wrap: wrap;
+}
+/* El calendario mantiene SIEMPRE su ancho natural; nunca se encoge por el aviso. */
+.dates-bar-cal { flex: 0 0 320px; }
+.dates-bar .rsv-cal { width: 320px; max-width: 100%; }
+.dates-bar-aside {
+  flex: 1 1 180px;
+  min-width: 170px;
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+}
+.dates-bar-aside:empty { display: none; }
+.dates-aviso-card {
+  width: 100%;
+  background: var(--alerta-bg);
+  border: 1px solid #e3b26a;
+  border-radius: 10px;
+  padding: 9px 11px;
+}
+.dates-aviso-title {
+  font-weight: 800;
+  color: var(--alerta);
+  margin-bottom: 4px;
+  font-size: 0.82rem;
+}
+.dates-aviso-text {
+  margin: 0 0 6px;
+  font-size: 0.78rem;
+  color: var(--texto);
+  line-height: 1.35;
+}
+.dates-aviso-text:last-child { margin-bottom: 0; }
+.dates-aviso-card .link-inline { font-size: 0.78rem; }
+
+/* Panel lateral: selectores de fecha + personas (apilados sobre el aviso) */
+.dates-bar-aside { flex-direction: column; align-items: stretch; gap: 10px; justify-content: flex-start; }
+/* Cuando el panel se apila bajo el calendario (columna angosta), ocupa todo el ancho. */
+.dates-picker-panel { width: 100%; }
+.dates-picker-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  background: #fff;
+  border: 1px solid var(--borde-fuerte, #cdd6bb);
+  border-radius: 10px;
+  padding: 11px 12px;
+}
+.dates-picker-field { display: flex; flex-direction: column; gap: 3px; }
+.dates-picker-field label { font-size: 0.74rem; font-weight: 700; color: var(--verde-musgo, #44583a); }
+.dates-picker-field input[type="date"],
+.dates-picker-field input[type="number"] {
+  min-height: 38px;
+  padding: 5px 8px;
+  border: 1px solid #b8c29c;
+  border-radius: 8px;
+  font-size: 0.86rem;
+  font-family: inherit;
+}
+.pax-stepper { display: flex; align-items: center; gap: 0; }
+.pax-stepper button {
+  width: 38px; min-height: 38px;
+  border: 1px solid #b8c29c;
+  background: #f4f6ee;
+  font-size: 1.1rem; font-weight: 700;
+  cursor: pointer; color: var(--verde-musgo, #44583a);
+}
+.pax-stepper button:first-child { border-radius: 8px 0 0 8px; }
+.pax-stepper button:last-child { border-radius: 0 8px 8px 0; }
+.pax-stepper button:hover { background: #e8efdd; }
+.pax-stepper input {
+  width: 54px; text-align: center; border-radius: 0 !important;
+  border-left: none !important; border-right: none !important;
+}
+
+/* Bloque de combinaciones por capacidad */
+.combos-box {
+  margin: 10px 0 12px;
+  background: #f0f5ff;
+  border: 1px solid #bcd0f0;
+  border-radius: 12px;
+  padding: 12px 14px;
+}
+.combos-head strong { display: block; color: #2a4d86; font-size: 0.96rem; margin-bottom: 2px; }
+.combos-head .field-hint { font-size: 0.82rem; line-height: 1.4; }
+.combos-loading { font-size: 0.86rem; color: #2a4d86; }
+.combos-grid { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+.combo-card {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  background: #fff; border: 1px solid #cfdcf0; border-radius: 10px; padding: 10px 12px;
+}
+.combo-card.is-best { border-color: #e3b26a; box-shadow: 0 0 0 1px #e3b26a inset; }
+.combo-card-title { font-weight: 700; color: var(--texto, #27321f); font-size: 0.9rem; }
+.combo-badge-best { font-size: 0.74rem; color: #a06a12; font-weight: 700; margin-left: 4px; }
+.combo-card-tag { font-size: 0.78rem; color: #5c6b48; margin: 2px 0; }
+.combo-card-price { font-size: 0.86rem; color: var(--verde-musgo, #44583a); }
+.combo-card .btn { flex: 0 0 auto; white-space: nowrap; }
+
+/* Pestañas de secciones informativas (reduce el scroll de la ficha) */
+.info-tabs { margin-top: 4px; }
+.info-tabs-bar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  background: var(--fondo, #fbfaf5);
+  padding: 6px 0;
+  border-bottom: 2px solid var(--borde, #e2e6d6);
+  margin-bottom: 12px;
+}
+.info-tab {
+  border: none;
+  background: transparent;
+  padding: 8px 14px;
+  min-height: 40px;
+  font-family: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--texto-suave, #6a7359);
+  cursor: pointer;
+  border-radius: 8px 8px 0 0;
+  border-bottom: 3px solid transparent;
+  margin-bottom: -2px;
+}
+.info-tab:hover { color: var(--verde-musgo, #44583a); background: rgba(0,0,0,0.03); }
+.info-tab.is-active {
+  color: var(--verde-musgo, #44583a);
+  border-bottom-color: var(--verde-musgo, #44583a);
+  background: rgba(68,88,58,0.06);
+}
+.info-tabpane { display: none; }
+.info-tabpane.is-active { display: block; animation: infoTabFade 0.18s ease; }
+@keyframes infoTabFade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+/* Bloque "anexo" / upsell: aparece solo con cabaña en el carrito ("¿quieres postre?") */
+.annex-box {
+  background: linear-gradient(180deg, #fff8ef 0%, #fffdf9 100%);
+  border: 1px solid #ecd8b4;
+  border-radius: 14px;
+  padding: 14px 16px;
+  animation: infoTabFade 0.2s ease;
+}
+.annex-head { margin-bottom: 12px; }
+.annex-head h3 {
+  margin: 0 0 2px;
+  font-size: 1.05rem;
+  color: #8a5a1a;
+}
+.annex-head .field-hint { font-size: 0.84rem; }
+
+/* Anexo dentro de la columna derecha (estrecha): el box no duplica fondo ni borde
+   y las filas de experiencia se apilan (info arriba, controles abajo). */
+.annex-sticky-card { padding: 14px 16px; }
+.annex-sticky-card .annex-box {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  animation: none;
+}
+.annex-sticky-card .unit-row { display: block; }
+.annex-sticky-card .unit-controls { margin-top: 10px; }
+.annex-sticky-card .unit-controls .btn { width: 100%; }
+.annex-sticky-card .rsv-horas { grid-template-columns: 1fr; }
+.annex-sticky-card .step-nav-end { flex-direction: column-reverse; align-items: stretch; }
+.annex-sticky-card .step-nav-end .btn { width: 100%; }
+
+/* Tarjeta de selección de cabañas en la columna derecha (reemplaza el carrito) */
+.cabanas-pick-card { padding: 14px 16px; }
+.cabanas-pick-head { margin-bottom: 10px; }
+.cabanas-pick-head h3 { margin: 0 0 2px; font-size: 1.05rem; color: var(--verde-musgo, #44583a); }
+.cabanas-pick-head .field-hint { font-size: 0.82rem; }
+/* En la columna angosta, las filas de cabaña se apilan (info arriba, botón abajo) */
+.cabanas-pick-card .unit-row { display: block; }
+.cabanas-pick-card .unit-controls { margin-top: 8px; }
+.cabanas-pick-card .unit-controls .btn { width: 100%; }
+.cabanas-pick-card .unit-qty-stepper { justify-content: center; }
+.cabanas-pick-card .combos-box { margin: 8px 0 10px; }
+
+/* Navegación de pasos (Continuar / Volver) dentro de la ficha */
+.step-nav { display: flex; gap: 10px; align-items: center; }
+.step-nav-end { justify-content: flex-end; margin-top: 14px; flex-wrap: wrap; }
+.step-nav-top { justify-content: flex-start; margin-bottom: 10px; }
+.step-nav .btn { min-height: 44px; }
+@media (max-width: 560px) {
+  .step-nav-end { flex-direction: column-reverse; align-items: stretch; }
+  .step-nav-end .btn { width: 100%; }
+}
+.dates-bar-legend {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin: 10px 0 0;
+  font-size: 0.8rem;
+  color: var(--texto-suave);
+  font-weight: 600;
+}
+.legend-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  display: inline-block;
+}
+.legend-dot.legend-free { background: #e8efdd; border: 1px solid var(--borde-fuerte); }
+.legend-dot.legend-busy { background: #fdecec; border: 1px solid #a62626; margin-left: 8px; }
+.legend-dot.legend-checkout { background: linear-gradient(135deg, #e8efdd 50%, #fdecec 50%); border: 1px solid var(--borde-fuerte); margin-left: 8px; }
+.dates-bar-pulse {
+  animation: datesPulse 0.8s ease-in-out 2;
+  border-radius: 12px;
+}
+@keyframes datesPulse {
+  0%, 100% { box-shadow: 0 0 0 2px rgba(237, 131, 43, 0.2); }
+  50% { box-shadow: 0 0 0 5px rgba(237, 131, 43, 0.5); }
+}
+
+/* Estados de disponibilidad bajo cada alojamiento */
+.unit-status {
+  margin-top: 6px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.unit-status-neutral { color: var(--texto-suave); font-weight: 500; }
+.unit-status-ok {
+  color: var(--exito);
+  background: var(--exito-bg);
+  padding: 4px 10px;
+  border-radius: 8px;
+  display: inline-block;
+}
+.unit-status-busy {
+  color: var(--alerta);
+  background: var(--alerta-bg);
+  padding: 6px 10px;
+  border-radius: 8px;
+}
+.unit-alt-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 6px;
+}
+.link-inline {
+  background: none;
+  border: none;
+  padding: 2px 0;
+  text-align: left;
+  color: var(--cielo-oscuro);
+  font-weight: 700;
+  font-size: 0.86rem;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.link-inline:hover { color: var(--naranjo); }
+.link-inline:disabled { color: var(--exito); text-decoration: none; cursor: default; }

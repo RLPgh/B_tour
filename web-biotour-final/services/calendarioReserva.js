@@ -18,7 +18,7 @@
    */
   function montar(host, opts) {
     if (!host) return;
-    const { rango, inicio, fin, ocupada, onElegir, vista } = opts;
+    const { rango, inicio, fin, ocupada, onElegir, onEstado, vista } = opts;
     const hoy = iso(new Date());
     const eligiendoSalida = rango && inicio && !fin;
 
@@ -30,11 +30,32 @@
         if (ocupada(f)) { tope = f; break; }
       }
     }
+    // Primer día libre DESPUÉS del tope (para sugerir dónde empezar una estadía más larga).
+    let proximaLibre = null;
+    if (tope) {
+      for (let i = 1; i <= 365; i++) {
+        const f = sumar(tope, i);
+        if (!estaOcupadoAux(f)) { proximaLibre = f; break; }
+      }
+    }
+    // Aux para calcular proximaLibre antes de definir estaOcupado (misma regla).
+    function estaOcupadoAux(f) { return f >= hoy && ocupada(f); }
+    // Un día está REALMENTE ocupado (sin cupo) → se pinta rojo y no se puede elegir como llegada/noche.
+    const estaOcupado = (f) => f >= hoy && ocupada(f);
+    // Día "solo salida": el primer día ocupado tras la llegada SÍ sirve como checkout
+    // (no duermes esa noche), aunque esté ocupado como noche. Solo mientras eliges salida.
+    const esSoloSalida = (f) => eligiendoSalida && !!tope && f === tope && f > inicio;
+    // ¿Se puede clicar como llegada/salida válida? Pasado: no. Ocupado real: no, SALVO que sea "solo salida".
     const habilitada = (f) => {
       if (f < hoy) return false;
-      if (eligiendoSalida && f > inicio) return !tope || f <= tope;
-      return !ocupada(f);
+      if (esSoloSalida(f)) return true;        // checkout en día ocupado: permitido
+      if (estaOcupado(f)) return false;
+      if (eligiendoSalida && f > inicio) return !tope || f < tope; // intermedios: hasta antes del tope
+      return true;
     };
+    // Día posterior al tope mientras elijo salida: NO está ocupado, solo no sirve de salida para esta llegada.
+    // Queda clicable para reiniciar como nueva llegada, pero sin pintarse rojo.
+    const reinicia = (f) => eligiendoSalida && f > inicio && tope && f > tope && !estaOcupado(f);
 
     function calendario() {
       const mes = vista.mes || (inicio || hoy).slice(0, 7);
@@ -44,15 +65,21 @@
       let celdas = DIAS.map((d) => `<span class="rsv-cal-sem">${d}</span>`).join('') + '<span></span>'.repeat(vacias);
       for (let n = 1; n <= total; n++) {
         const f = `${mes}-${String(n).padStart(2, '0')}`;
-        const libre = habilitada(f);
+        const ocupadoReal = estaOcupado(f);
+        const soloSalida = esSoloSalida(f);
+        const puedeReiniciar = reinicia(f);
+        const clicable = habilitada(f) || puedeReiniciar;
         const clases = ['rsv-dia'];
         if (f === inicio) clases.push('extremo', rango && fin ? 'primero' : '');
         else if (rango && f === fin) clases.push('extremo', 'ultimo');
         else if (rango && inicio && fin && f > inicio && f < fin) clases.push('entre');
-        if (!libre && f >= hoy) clases.push('ocupado');
+        // Ocupado como noche → rojo. Pero si es "solo salida", se marca aparte (clicable como checkout).
+        if (ocupadoReal && !soloSalida) clases.push('ocupado');
+        if (soloSalida) clases.push('solo-salida');
         if (f === hoy) clases.push('hoy');
-        celdas += `<button type="button" class="${clases.join(' ')}" data-fecha="${f}" ${libre ? '' : 'disabled'}
-          aria-pressed="${f === inicio || f === fin}" aria-label="${larga(f)}${!libre && f >= hoy ? ', no disponible' : ''}"><span>${n}</span></button>`;
+        const etiqueta = soloSalida ? ', solo como día de salida' : (ocupadoReal ? ', no disponible' : '');
+        celdas += `<button type="button" class="${clases.join(' ')}" data-fecha="${f}" ${clicable ? '' : 'disabled'}${puedeReiniciar ? ' data-reinicia="1"' : ''}${soloSalida ? ' data-solo-salida="1"' : ''}
+          aria-pressed="${f === inicio || f === fin}" aria-label="${larga(f)}${etiqueta}"><span>${n}</span></button>`;
       }
       return `<div class="rsv-cal">
         <div class="rsv-cal-cab">
@@ -83,9 +110,22 @@
       ${rango || vista.completo ? calendario() : tira()}
       ${rango ? '' : `<button type="button" class="rsv-enlace" data-ver>${vista.completo ? 'Ver próximas fechas' : 'Ver calendario completo'}</button>`}`;
 
+    // Reporta el estado del tope para que app.js muestre el aviso explicativo al lado.
+    if (typeof onEstado === 'function') {
+      onEstado({
+        eligiendoSalida: !!eligiendoSalida,
+        inicio: inicio || null,
+        // Hay "muro" solo si estoy eligiendo salida y el primer día ocupado es inmediato o cercano.
+        tope: tope || null,
+        proximaLibre: proximaLibre || null
+      });
+    }
+
     host.querySelectorAll('[data-fecha]').forEach((btn) => btn.addEventListener('click', () => {
       const f = btn.getAttribute('data-fecha');
       if (!rango) return onElegir(f, '');
+      // Día más allá del tope: no sirve de salida para esta llegada → empieza una nueva llegada.
+      if (btn.getAttribute('data-reinicia') === '1') return onElegir(f, '');
       if (eligiendoSalida && f > inicio) return onElegir(inicio, f);
       onElegir(f, '');
     }));
