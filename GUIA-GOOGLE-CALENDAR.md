@@ -87,7 +87,7 @@ Levanta BioTour en `http://localhost:8787` y un **Google simulado** en
 `http://localhost:8799`, con una cuenta ficticia. No usa claves ni dinero real.
 Los eventos simulados se borran al cerrar.
 
-1. Entra como emprendedor → **Calendario → Conectar** → **Permitir**.
+1. Entra como emprendedor → **Configuración → Conectar Google Calendar** → **Permitir**.
 2. En el **mismo navegador**, entra como viajero, reserva y elige
    **Aprobar pago de prueba** (solo existe en localhost).
 3. Mira el evento en `http://localhost:8799` y la fecha ocupada en el panel.
@@ -109,7 +109,7 @@ rutas `/api/gcal/*`. (El KV funciona en modo local sin `id` real.)
 Recuerda que el URI de redirección en Google debe incluir
 `http://localhost:8787/api/gcal/callback`.
 
-En el panel del emprendedor → pestaña **Calendario** verás el bloque de Google
+En el panel del emprendedor → pestaña **Configuración** verás el bloque de Google
 Calendar. Pulsa **Conectar**, autoriza con una cuenta de prueba y vuelve.
 
 > Nota: con `python -m http.server` (el preview estático) NO hay backend, así que
@@ -130,7 +130,7 @@ Después, en Google Cloud agrega el URI de redirección de producción
 
 ## 6. Cómo se usa (emprendedor)
 
-1. **Calendario → Conectar Google Calendar** → autoriza con tu cuenta Google.
+1. **Configuración → Conectar Google Calendar** → autoriza con tu cuenta Google.
 2. Al **confirmarse** una reserva, el evento aparece automáticamente en tu
    Google Calendar. Se mueve si cambia la fecha y se borra si se cancela.
 3. **Sincronizar ahora** reenvía las reservas confirmadas futuras y actualiza el

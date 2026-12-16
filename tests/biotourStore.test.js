@@ -177,9 +177,21 @@ describe('Cancelación y devolución', () => {
     await assert.rejects(S.markRefundProcessed(r.id), /pendiente/);
     await assert.rejects(S.cancelReservaByTraveler(r.id), /no se puede cancelar/);
   });
-  test('si cancela la PYME se devuelve el 100%', async () => {
+  test('si cancela la PYME se devuelve todo lo pagado, incluida la comisión', async () => {
     const r = await S.createReserva(pedido(), null); await S.cancelReservaByProvider(r.id, 'Corte de camino');
-    const x = (await S.getReservas()).find((y) => y.id === r.id); assert.equal(x.refund.monto, r.totalTransferir);
+    const x = (await S.getReservas()).find((y) => y.id === r.id); assert.ok(r.recargoPasarela > 0);
+    assert.equal(x.refund.monto, r.totalTransferir);
+    const movs = (await S.getCartola('emp-huicaleifu')).filter((m) => m.reservaId === r.id);
+    assert.equal(movs.reduce((s, m) => s + m.ingreso - m.egreso, 0), -r.recargoPasarela);
+  });
+  test('si cancela el viajero, la devolución va sin la comisión', async () => {
+    const r = await S.createReserva(pedido(), null);
+    const { refund } = await S.cancelReservaByTraveler(r.id);
+    assert.equal(refund.montoDevolucion, r.totalTransferir - r.recargoPasarela);
+  });
+  test('la devolución parcial también se calcula sin la comisión', () => {
+    const r = { politicaCancelacion: 'moderada', fechaInicio: iso(3), totalTransferir: 102000, montoRealRecibido: 102000, recargoPasarela: 2000 };
+    assert.equal(S.computeRefund(r, new Date()).montoDevolucion, 50000);
   });
   test('una reserva cancelada no se puede volver a confirmar', async () => {
     const r = await S.createReserva(pedido(), null); await S.cancelReservaByTraveler(r.id);
@@ -231,14 +243,40 @@ describe('Afiliación de emprendedores', () => {
   });
 });
 
+describe('Calendario del emprendedor', () => {
+  test('no se puede bloquear, cerrar ni anotar en fechas pasadas', async () => {
+    const F1 = 'ficha-huicaleifu';
+    const u = (await S.getFichaById(F1)).unidades[0].id;
+    await assert.rejects(S.blockFullDay(F1, iso(-1)), /ya pasó/);
+    await assert.rejects(S.toggleDate(F1, iso(-1)), /ya pasó/);
+    await assert.rejects(S.registerManualBooking(F1, iso(-1), 'Ana', null, u), /ya pasó/);
+    await S.registerManualBooking(F1, iso(40), 'Ana', null, u);
+    await S.blockFullDay(F1, iso(41));
+  });
+});
+
+describe('Bloquear algunas unidades iguales', () => {
+  test('cierra solo la cantidad pedida y al liberar la devuelve', async () => {
+    const u = await cabana(); const libres = async () => (await S.getCupos('ficha-huicaleifu'))(u, iso(45));
+    const total = await libres(); assert.ok(total > 1);
+    const b = await S.registerManualBooking('ficha-huicaleifu', iso(45), '', null, u.id, 1, 'bloqueo');
+    assert.equal(b.tipo, 'bloqueo');
+    assert.equal(await libres(), total - 1);
+    await assert.rejects(S.registerManualBooking('ficha-huicaleifu', iso(45), '', null, u.id, total, 'bloqueo'), /No hay cupo/);
+    await S.removeAnotacion(b.id);
+    assert.equal(await libres(), total);
+  });
+});
+
 describe('Cartola', () => {
   const E = 'emp-huicaleifu';
   const de = async (id) => (await S.getCartola(E)).filter((m) => m.reservaId === id);
-  test('una reserva pagada suma el ingreso y descuenta la comisión', async () => {
+  test('la comisión de la pasarela la paga el viajero: no es ingreso ni egreso', async () => {
     const r = await S.createReserva(pedido(), null);
-    const [pago, comision] = await de(r.id);
-    assert.equal(pago.ingreso, r.totalTransferir);
-    assert.equal(comision.egreso, r.recargoPasarela);
+    const movs = await de(r.id);
+    assert.ok(r.recargoPasarela > 0);
+    assert.equal(movs.length, 1);
+    assert.equal(movs[0].ingreso, r.totalTransferir - r.recargoPasarela);
   });
   test('la devolución pendiente se ve pero descuenta solo al pagarla', async () => {
     const r = await S.createReserva(pedido(), null);
@@ -248,7 +286,8 @@ describe('Cartola', () => {
     assert.equal((await de(r.id)).at(-1).estado, 'pendiente');
     assert.equal(await saldo(), antes);
     await S.markRefundProcessed(r.id, 'TRX');
-    assert.equal(await saldo(), antes - r.totalTransferir);
+    assert.equal(await saldo(), antes - (r.totalTransferir - r.recargoPasarela));
+    assert.equal((await de(r.id)).reduce((s, m) => s + m.ingreso - m.egreso, 0), 0);
   });
   test('no registra reservas pendientes ni rechazadas, ni las de otro emprendimiento', async () => {
     const st = await S.getState();

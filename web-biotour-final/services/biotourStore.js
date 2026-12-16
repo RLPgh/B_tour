@@ -310,10 +310,19 @@
     return POLITICAS_CANCELACION.find((p) => p.key === key) || POLITICAS_CANCELACION[0];
   }
 
+  function montoPagado(reserva) {
+    return Number(reserva && (reserva.montoRealRecibido != null ? reserva.montoRealRecibido : reserva.totalTransferir)) || 0;
+  }
+
+  // Lo pagado sin la comisión de la pasarela (2%). Si cancela el viajero, la comisión no se devuelve;
+  // si cancela el prestador, se devuelve todo lo pagado (montoPagado).
+  function montoSinComision(reserva) {
+    return Math.max(0, montoPagado(reserva) - (Number(reserva && reserva.recargoPasarela) || 0));
+  }
+
   // Calcula el reembolso aplicable a una reserva según su política y la anticipación
   // con que se solicita la cancelación (T&C Viajeros §9 / Prestadores §11).
-  // El porcentaje se aplica sobre el monto efectivamente pagado (anticipo Voucher 1);
-  // el saldo 50% se paga al llegar, por lo que no se ha pagado si se cancela antes.
+  // El porcentaje se aplica sobre lo pagado, sin la comisión de la pasarela (ver montoSinComision).
   function computeRefundDetail(reserva, nowDate) {
     const now = nowDate ? new Date(nowDate) : new Date();
     const policyKey = (reserva && reserva.politicaCancelacion) || 'flexible';
@@ -326,11 +335,7 @@
     if (!isNaN(start.getTime())) start.setHours(startHour, 0, 0, 0);
     const horas = isNaN(start.getTime()) ? 0 : (start - now) / 3600000;
 
-    const base = Number(
-      reserva && reserva.montoRealRecibido != null
-        ? reserva.montoRealRecibido
-        : (reserva && reserva.totalTransferir) || 0
-    );
+    const base = montoSinComision(reserva);
 
     let pct = 0;
     let tramoLabel = 'Menos del plazo mínimo';
@@ -495,6 +500,12 @@
     if (res.reprogramacion && res.reprogramacion.estado === 'solicitada') res.reprogramacion.estado = 'anulada';
   }
 
+  // El calendario del emprendedor solo se modifica de hoy en adelante.
+  function exigirFechaVigente(fechaIso) {
+    if (!fechaIso) throw new Error('Selecciona una fecha.');
+    if (fechaIso < isoDateOffset(0)) throw new Error('Esa fecha ya pasó. Elige hoy o una fecha futura.');
+  }
+
   /* --- Cartola del emprendedor: ingresos y egresos por reserva --- */
   function construirCartola(state, empId) {
     const movs = [];
@@ -510,13 +521,10 @@
       };
       const cancelada = r.estado === 'Cancelada';
       // Cancelada antes de validar el pago: la devolución supone que el abono sí se recibió.
-      const recibido = Number(r.montoRealRecibido) || (cancelada && r.refund ? Number(r.refund.monto) : 0) || 0;
-      if (!['Reservado', 'Completada', 'Cancelada'].includes(r.estado) || recibido <= 0) return;
-      const fechaPago = r.confirmadaEn || r.createdAt;
-      movs.push({ ...base, id: `${r.id}-pago`, fecha: fechaPago, tipo: 'reserva', concepto: 'Pago de reserva', ingreso: recibido, egreso: 0, estado: 'realizado' });
-      if (Number(r.recargoPasarela) > 0) {
-        movs.push({ ...base, id: `${r.id}-comision`, fecha: fechaPago, tipo: 'comision', concepto: 'Comisión de la pasarela', ingreso: 0, egreso: Number(r.recargoPasarela), estado: 'realizado' });
-      }
+      // La comisión de la pasarela la paga el viajero sobre el precio: no es ingreso ni egreso de la PYME.
+      const ingreso = Number(r.montoRealRecibido) ? montoSinComision(r) : (cancelada && r.refund && Number(r.refund.monto)) || 0;
+      if (!['Reservado', 'Completada', 'Cancelada'].includes(r.estado) || ingreso <= 0) return;
+      movs.push({ ...base, id: `${r.id}-pago`, fecha: r.confirmadaEn || r.createdAt, tipo: 'reserva', concepto: 'Pago de reserva', ingreso, egreso: 0, estado: 'realizado' });
       if (cancelada && r.refund && Number(r.refund.monto) > 0) {
         const pagado = r.refund.estado === 'procesado';
         movs.push({
@@ -524,14 +532,14 @@
           id: `${r.id}-devolucion`,
           fecha: pagado ? r.refund.procesadoEn : r.refund.solicitadaEn,
           tipo: 'devolucion',
-          concepto: `Devolución ${r.refund.pct}%`,
+          concepto: `Devolución ${r.refund.pct}%${r.refund.canceladaPor === 'prestador' && Number(r.refund.monto) > ingreso ? ' (incluye comisión)' : ''}`,
           ingreso: 0,
           egreso: Number(r.refund.monto),
           estado: pagado ? 'realizado' : 'pendiente'
         });
       }
     });
-    const orden = { reserva: 0, comision: 1, devolucion: 2 };
+    const orden = { reserva: 0, devolucion: 1 };
     movs.sort((a, b) => String(a.fecha).localeCompare(String(b.fecha)) || orden[a.tipo] - orden[b.tipo]);
     // Las devoluciones pendientes se muestran, pero aún no descuentan del saldo.
     let saldo = 0;
@@ -5683,6 +5691,7 @@
     },
 
     async toggleDate(fichaId, dateStr, notaManual = 'Bloqueado por emprendedor', bloqueHorario = null, unitId = null) {
+      exigirFechaVigente(dateStr);
       const state = loadState();
       if (!state.disponibilidad[fichaId]) state.disponibilidad[fichaId] = {};
       const key = makeAvailabilityKey(dateStr, bloqueHorario, unitId);
@@ -5712,7 +5721,7 @@
       const a = (state.anotaciones || []).find((x) => x.id === id);
       if (!a) throw new Error('Anotación no encontrada.');
       state.anotaciones = state.anotaciones.filter((x) => x.id !== id);
-      pushAudit(state, 'Emprendedor (Calendario)', 'Reserva tel/WhatsApp quitada', `${a.fecha} · ${a.cantidad} · "${a.nota}".`);
+      pushAudit(state, 'Emprendedor (Calendario)', a.tipo === 'bloqueo' ? 'Unidades liberadas' : 'Reserva tel/WhatsApp quitada', `${a.fecha} · ${a.cantidad} · "${a.nota}".`);
       saveState(state);
       return a;
     },
@@ -5732,7 +5741,8 @@
       return out;
     },
 
-    async registerManualBooking(fichaId, dateStr, nota, bloqueHorario = null, unitId = null, cantidad = 1) {
+    async registerManualBooking(fichaId, dateStr, nota, bloqueHorario = null, unitId = null, cantidad = 1, tipo = 'reserva') {
+      exigirFechaVigente(dateStr);
       const state = loadState();
       const ficha = state.fichas.find((f) => f.id === fichaId);
       const unit = ficha && (ficha.unidades || []).find((u) => u.id === unitId);
@@ -5743,17 +5753,19 @@
         const quedan = cuposDisponibles(state, ficha, unit, dateStr, bloqueHorario);
         if (pide > quedan) throw new Error(`No hay cupo suficiente: quedan ${quedan}.`);
         if (!Array.isArray(state.anotaciones)) state.anotaciones = [];
+        const esBloqueo = tipo === 'bloqueo';
         const anotacion = {
           id: generateId('anot'),
+          tipo: esBloqueo ? 'bloqueo' : 'reserva',
           fichaId,
           unidadId: unit.id,
           fecha: dateStr,
           bloqueHorario: horarioDe(bloqueHorario),
           cantidad: pide,
-          nota: (nota || 'Reserva por teléfono / WhatsApp').trim()
+          nota: (nota || (esBloqueo ? '' : 'Reserva por teléfono / WhatsApp')).trim()
         };
         state.anotaciones.push(anotacion);
-        pushAudit(state, 'Emprendedor (Calendario)', 'Reserva tel/WhatsApp anotada', `${dateStr} · ${pide} · "${anotacion.nota}".`);
+        pushAudit(state, 'Emprendedor (Calendario)', esBloqueo ? 'Unidades bloqueadas' : 'Reserva tel/WhatsApp anotada', `${dateStr} · ${pide} · "${anotacion.nota}".`);
         saveState(state);
         return anotacion;
       }
@@ -5771,7 +5783,7 @@
     },
 
     async blockFullDay(fichaId, fechaIso, nota = 'Día cerrado completo', unitId = null) {
-      if (!fechaIso) throw new Error('Selecciona una fecha.');
+      exigirFechaVigente(fechaIso);
       const state = loadState();
       const ficha = state.fichas.find((f) => f.id === fichaId);
       if (!ficha) throw new Error('Ficha no encontrada.');
@@ -6345,6 +6357,8 @@
       return res;
     },
 
+    montoPagado,
+
     // Previsualiza el reembolso sin modificar nada (para mostrar al viajero antes de cancelar).
     computeRefund(reserva, nowDate) {
       return computeRefundDetail(reserva, nowDate);
@@ -6416,7 +6430,7 @@
       if (res.estado !== 'Reservado') {
         throw new Error('Solo se puede cancelar con devolución total una reserva confirmada.');
       }
-      const base = Number(res.montoRealRecibido != null ? res.montoRealRecibido : res.montoAnticipo50 || 0);
+      const base = montoPagado(res);
       res.estado = 'Cancelada';
       anularReprogramacion(res);
       res.canceladaPor = 'prestador';
@@ -6448,7 +6462,7 @@
         'cancelacion_prestador',
         'cliente',
         `El prestador canceló tu reserva (${res.codigo})`,
-        `Tienes derecho a la devolución del 100% ($${base.toLocaleString('es-CL')}). El prestador debe transferir en máx. 3 días hábiles con comprobante.`
+        `Tienes derecho a la devolución del 100% ($${base.toLocaleString('es-CL')})${Number(res.recargoPasarela) > 0 ? ', incluida la comisión de la pasarela de pago' : ''}. El prestador debe transferir en máx. 3 días hábiles con comprobante.`
       );
       pushAudit(
         state,
