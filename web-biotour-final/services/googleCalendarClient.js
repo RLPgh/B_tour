@@ -17,6 +17,7 @@
     connect: '/api/gcal/connect',
     disconnect: '/api/gcal/disconnect',
     push: '/api/gcal/push',
+    remove: '/api/gcal/delete',
     ical: '/api/gcal/ical'
   };
 
@@ -92,6 +93,15 @@
     });
   }
 
+  // Quita de Google el evento de una reserva cancelada.
+  async function deleteEvent(empId, dedupeId) {
+    return fetchJson(API.remove, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ empId, dedupeId })
+    });
+  }
+
   // Publica el snapshot de disponibilidad para el feed iCal (solo fechas).
   async function publishIcal(empId, events) {
     return fetchJson(API.ical, {
@@ -148,13 +158,8 @@
     const events = [];
     (reservas || []).forEach((r) => {
       if (r.estado !== 'Reservado' && r.estado !== 'Completada') return;
-      events.push({
-        uid: `res-${r.id}`,
-        allDay: r.modalidad === 'alojamiento',
-        start: r.fechaInicio,
-        end: r.fechaFin || r.fechaInicio,
-        summary: 'No disponible'
-      });
+      const { allDay, start, end } = reservaToEvent(r);
+      events.push({ uid: `res-${r.id}`, allDay, start, end, summary: 'No disponible' });
     });
     // Bloqueos manuales (día completo) → también se exportan como ocupado.
     Object.keys(disponibilidad || {}).forEach((key) => {
@@ -177,6 +182,7 @@
     return String(t || '').replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\n/g, '\\n');
   }
   function icsDate(iso) { return String(iso || '').replace(/-/g, ''); }
+  function icsDateTime(iso) { return String(iso || '').replace(/[-:]/g, ''); }
   function addDays(iso, n) {
     const d = new Date(iso + 'T00:00:00Z');
     d.setUTCDate(d.getUTCDate() + n);
@@ -199,8 +205,8 @@
         lines.push(`DTSTART;VALUE=DATE:${icsDate(e.start)}`);
         lines.push(`DTEND;VALUE=DATE:${icsDate(e.end && e.end !== e.start ? e.end : addDays(e.start, 1))}`);
       } else {
-        lines.push(`DTSTART:${icsEscape(e.start)}`);
-        lines.push(`DTEND:${icsEscape(e.end || e.start)}`);
+        lines.push(`DTSTART:${icsDateTime(e.start)}`);
+        lines.push(`DTEND:${icsDateTime(e.end || e.start)}`);
       }
       lines.push(`SUMMARY:${icsEscape(e.summary || 'No disponible')}`);
       lines.push('TRANSP:OPAQUE');
@@ -230,6 +236,7 @@
     getConnectUrl,
     disconnect,
     pushEvent,
+    deleteEvent,
     publishIcal,
     reservaToEvent,
     buildIcalEvents,

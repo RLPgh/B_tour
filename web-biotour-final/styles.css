@@ -6842,3 +6842,25 @@ button.today-rail-row:hover {
   .gcal-slot-edit-row > input:first-child { grid-column: 1 / -1; }
 }
 .day-slot-content > .day-slot-simple + .day-slot-simple { margin-top: 6px; }
+
+/* ---------- Cartola de movimientos y avisos de reservas (emprendedor) ---------- */
+.cartola-filtros { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.cartola-filtros .sheet-select { max-width: 100%; }
+.cartola-tabla { max-height: 460px; overflow: auto; }
+.cartola-tabla .num { text-align: right; white-space: nowrap; }
+.cartola-ingreso { color: var(--exito); }
+.cartola-egreso { color: var(--peligro); }
+.emp-aviso {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  margin-bottom: 10px;
+  border: 1px solid var(--naranja, #e0a050);
+  border-radius: 10px;
+  background: #fff6e9;
+  font-size: 0.9rem;
+}
+.emp-aviso.vencido { border-color: var(--peligro); background: #fff1f0; }

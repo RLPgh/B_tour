@@ -7,9 +7,10 @@ Mientras no la actives, la plataforma sigue funcionando igual: el panel usa el
 La integración es **opcional** y vive en un **Cloudflare Worker** que ahora también
 sirve la web estática. Alcance de esta versión:
 
-- **BioTour → Google (push):** al aprobar el Voucher 1 de una reserva, se crea el
-  evento en el Google Calendar del emprendedor. El botón **Sincronizar ahora**
-  empuja todas las reservas confirmadas futuras.
+- **BioTour → Google:** al confirmarse una reserva (pago en línea aprobado o
+  Voucher 1 validado) se crea el evento en el Google Calendar del emprendedor.
+  Si la reserva se reprograma, el evento se mueve; si se cancela, se borra.
+  El botón **Sincronizar ahora** repasa todas las reservas futuras.
 - **Feed iCal (.ics):** una URL pública y suscribible con la **disponibilidad**
   (solo fechas ocupadas, sin datos personales) para pegar en Booking / Airbnb.
 - *(Pendiente para una 2ª etapa: Google → BioTour, traer eventos externos.)*
@@ -32,7 +33,9 @@ sirve la web estática. Alcance de esta versión:
    - Tipo de usuario: **Externo**.
    - Completa nombre de la app, correo de soporte y dominio.
    - **Scopes:** agrega `https://www.googleapis.com/auth/calendar.events` (es un
-     scope *sensible*, no *restringido*: la verificación es gratis).
+     scope *sensible*, no *restringido*: la verificación es gratis) y
+     `https://www.googleapis.com/auth/userinfo.email` (para mostrar qué cuenta
+     quedó vinculada).
    - En **Usuarios de prueba** agrega los correos con los que vas a probar
      (hasta 100). Así no necesitas que Google verifique la app para desarrollar.
 4. **APIs y servicios → Credenciales → Crear credenciales → ID de cliente OAuth**:
@@ -74,6 +77,28 @@ bien detrás de un proxy.
 
 ## 4. Probar en local
 
+### Sin cuenta de Google (cuenta ficticia)
+
+```powershell
+node scripts/dev-prueba.js
+```
+
+Levanta BioTour en `http://localhost:8787` y un **Google simulado** en
+`http://localhost:8799`, con una cuenta ficticia. No usa claves ni dinero real.
+Los eventos simulados se borran al cerrar.
+
+1. Entra como emprendedor → **Calendario → Conectar** → **Permitir**.
+2. En el **mismo navegador**, entra como viajero, reserva y elige
+   **Aprobar pago de prueba** (solo existe en localhost).
+3. Mira el evento en `http://localhost:8799` y la fecha ocupada en el panel.
+4. Reprograma o cancela: el evento se mueve o desaparece.
+
+El simulador imita las reglas de Google que usa la integración, pero no
+reemplaza una prueba final con una cuenta real. Pruebas automáticas:
+`node --test tests/googleCalendar.test.js`.
+
+### Con una cuenta de Google real
+
 ```powershell
 npx wrangler dev
 ```
@@ -106,8 +131,8 @@ Después, en Google Cloud agrega el URI de redirección de producción
 ## 6. Cómo se usa (emprendedor)
 
 1. **Calendario → Conectar Google Calendar** → autoriza con tu cuenta Google.
-2. Al **aprobar el Voucher 1** de una reserva, el evento aparece automáticamente
-   en tu Google Calendar.
+2. Al **confirmarse** una reserva, el evento aparece automáticamente en tu
+   Google Calendar. Se mueve si cambia la fecha y se borra si se cancela.
 3. **Sincronizar ahora** reenvía las reservas confirmadas futuras y actualiza el
    feed iCal.
 4. **Copiar enlace .ics** → pega esa URL en Booking / Airbnb para que lean tus
@@ -122,8 +147,9 @@ Después, en Google Cloud agrega el URI de redirección de producción
 - Los **tokens** de Google se guardan en KV del lado servidor, nunca en el
   navegador. El `client_secret` vive solo como secret del Worker.
 - El consentimiento OAuth lo realiza **el usuario**; la app no autentica sola.
-- El scope es `calendar.events` (crear/editar eventos), no acceso total a la
-  agenda.
+- Los scopes son `calendar.events` (crear/editar eventos) y `userinfo.email`.
+- **Pendiente antes de producción:** las rutas `/api/gcal/*` aún no comprueban que
+  quien llama sea el dueño del emprendimiento. Hay que exigir la sesión del usuario.
 
 ---
 
@@ -134,7 +160,8 @@ Después, en Google Cloud agrega el URI de redirección de producción
 | Worker + rutas API | `src/worker.js` | OAuth, push a Google, feed iCal, sirve assets |
 | Config de despliegue | `wrangler.jsonc` | `main`, binding `ASSETS`, KV `GCAL_KV` |
 | Cliente frontend | `web-biotour-final/services/googleCalendarClient.js` | Detecta backend y llama a `/api/gcal/*`; fallback .ics local |
-| Wiring UI/datos | `web-biotour-final/app.js` | Botones conectar/sync/desconectar, push al aprobar |
+| Wiring UI/datos | `web-biotour-final/app.js` | Botones conectar/sync/desconectar, sincroniza al confirmar, mover o cancelar |
+| Google simulado | `scripts/google-simulado.js`, `scripts/dev-prueba.js`, `wrangler.prueba.jsonc` | Solo pruebas locales |
 
 Flujo de datos: el navegador tiene las reservas (localStorage/Supabase) → al
 aprobar/sincronizar las envía al Worker → el Worker usa el token de KV para

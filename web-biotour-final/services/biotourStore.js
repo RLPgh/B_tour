@@ -466,6 +466,82 @@
     return Math.max(0, total - usados);
   }
 
+  /* --- Validaciones compartidas --- */
+  function exigirCorreo(correo) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(correo || '').trim())) {
+      throw new Error('Ingresa un correo electrónico válido.');
+    }
+  }
+
+  function exigirClave(clave) {
+    if (clave.length < 8) throw new Error('La contraseña debe tener al menos 8 caracteres.');
+    if (!/[A-Z]/.test(clave)) throw new Error('La contraseña debe incluir al menos una letra mayúscula.');
+    if (!/[0-9]/.test(clave)) throw new Error('La contraseña debe incluir al menos un número.');
+  }
+
+  // Clave temporal para cuentas que crea BioTour; se muestra una sola vez al administrador.
+  function generarClaveTemporal() {
+    const n = global.crypto.getRandomValues(new Uint32Array(2));
+    return `Bio-${n[0].toString(36).slice(-5).padStart(5, '0')}-${1000 + (n[1] % 9000)}`;
+  }
+
+  function aceptaReservas(emp) {
+    const F = global.BioTourFormalizacion;
+    return F ? F.getOperatingMode(emp).canUseBookings : Boolean(emp && emp.esEmpresa);
+  }
+
+  // Al cancelar una reserva, su solicitud de reprogramación deja de tener efecto.
+  function anularReprogramacion(res) {
+    if (res.reprogramacion && res.reprogramacion.estado === 'solicitada') res.reprogramacion.estado = 'anulada';
+  }
+
+  /* --- Cartola del emprendedor: ingresos y egresos por reserva --- */
+  function construirCartola(state, empId) {
+    const movs = [];
+    (state.reservas || []).forEach((r) => {
+      if (r.emprendedorId !== empId) return;
+      const servicios = [...(r.items || []), ...(r.serviciosAdicionales || [])].map((x) => x.nombre).filter(Boolean);
+      const base = {
+        reservaId: r.id,
+        codigo: r.codigo,
+        cliente: r.clienteNombre || '',
+        servicio: servicios.join(' + ') || r.tarifaTipo || '',
+        modalidad: r.modalidad
+      };
+      const cancelada = r.estado === 'Cancelada';
+      // Cancelada antes de validar el pago: la devolución supone que el abono sí se recibió.
+      const recibido = Number(r.montoRealRecibido) || (cancelada && r.refund ? Number(r.refund.monto) : 0) || 0;
+      if (!['Reservado', 'Completada', 'Cancelada'].includes(r.estado) || recibido <= 0) return;
+      const fechaPago = r.confirmadaEn || r.createdAt;
+      movs.push({ ...base, id: `${r.id}-pago`, fecha: fechaPago, tipo: 'reserva', concepto: 'Pago de reserva', ingreso: recibido, egreso: 0, estado: 'realizado' });
+      if (Number(r.recargoPasarela) > 0) {
+        movs.push({ ...base, id: `${r.id}-comision`, fecha: fechaPago, tipo: 'comision', concepto: 'Comisión de la pasarela', ingreso: 0, egreso: Number(r.recargoPasarela), estado: 'realizado' });
+      }
+      if (cancelada && r.refund && Number(r.refund.monto) > 0) {
+        const pagado = r.refund.estado === 'procesado';
+        movs.push({
+          ...base,
+          id: `${r.id}-devolucion`,
+          fecha: pagado ? r.refund.procesadoEn : r.refund.solicitadaEn,
+          tipo: 'devolucion',
+          concepto: `Devolución ${r.refund.pct}%`,
+          ingreso: 0,
+          egreso: Number(r.refund.monto),
+          estado: pagado ? 'realizado' : 'pendiente'
+        });
+      }
+    });
+    const orden = { reserva: 0, comision: 1, devolucion: 2 };
+    movs.sort((a, b) => String(a.fecha).localeCompare(String(b.fecha)) || orden[a.tipo] - orden[b.tipo]);
+    // Las devoluciones pendientes se muestran, pero aún no descuentan del saldo.
+    let saldo = 0;
+    movs.forEach((m) => {
+      if (m.estado === 'realizado') saldo += m.ingreso - m.egreso;
+      m.saldo = saldo;
+    });
+    return movs;
+  }
+
   // Lanza un error si algún ítem del carrito pide más de lo que queda.
   function exigirCupos(state, ficha, items, fechaInicio, fechaFin, excluirId = null) {
     items.forEach((it) => {
@@ -2630,7 +2706,7 @@
           valor: 10,
           topeDescuento: 20000,
           minNoches: 1,
-          fechaVencimiento: '2026-12-31',
+          fechaVencimiento: isoDateOffset(90),
           maxUsos: 100,
           usosActuales: 2,
           asumidoPor: 'biotour',
@@ -2649,7 +2725,7 @@
           valor: 15,
           topeDescuento: 25000,
           minNoches: 2,
-          fechaVencimiento: '2026-12-31',
+          fechaVencimiento: isoDateOffset(90),
           maxUsos: 40,
           usosActuales: 1,
           asumidoPor: 'pyme',
@@ -2668,7 +2744,7 @@
           valor: 12000,
           topeDescuento: 12000,
           minNoches: 2,
-          fechaVencimiento: '2026-12-31',
+          fechaVencimiento: isoDateOffset(90),
           maxUsos: 60,
           usosActuales: 0,
           asumidoPor: 'biotour',
@@ -3951,7 +4027,7 @@
       const total = Number(r.totalTransferir) || 0;
       r.montoAnticipo50 = total;
       r.saldoPendiente50 = 0;
-      if (r.montoRealRecibido != null && Number(r.montoRealRecibido) > 0 && Number(r.montoRealRecibido) < total) {
+      if (!r.confirmadaEn && r.montoRealRecibido != null && Number(r.montoRealRecibido) > 0 && Number(r.montoRealRecibido) < total) {
         r.montoRealRecibido = total;
       }
       if (r.voucher2Nota && /50%|al llegar|recepción|parcela/i.test(r.voucher2Nota)) {
@@ -4273,15 +4349,8 @@
       if (!nombre || !email || !telefono) {
         throw new Error('Completa nombre, correo y teléfono.');
       }
-      if (password.length < 8) {
-        throw new Error('La contraseña debe tener al menos 8 caracteres.');
-      }
-      if (!/[A-Z]/.test(password)) {
-        throw new Error('La contraseña debe incluir al menos una letra mayúscula.');
-      }
-      if (!/[0-9]/.test(password)) {
-        throw new Error('La contraseña debe incluir al menos un número.');
-      }
+      exigirCorreo(email);
+      exigirClave(password);
       if (!data.mayorEdad) {
         throw new Error('Debes confirmar que eres mayor de 18 años para registrarte (T&C §3).');
       }
@@ -4322,13 +4391,18 @@
       const comuna = String(data.comuna || '').trim();
       const telefono = String(data.telefono || '').trim();
       const correo = String(data.correo || '').trim().toLowerCase();
-      const password = String(data.password || '123').trim();
+      const password = String(data.password || '').trim();
       const servicios = Array.isArray(data.servicios) && data.servicios.length > 0 ? data.servicios : ['alojamiento'];
       const descripcion = String(data.descripcion || '').trim();
       const planInicialId = data.planInicialId || 'plan-presencia';
 
       if (!nombreComercial || !titular || !rut || !comuna || !telefono || !correo) {
         throw new Error('Completa todos los campos obligatorios (se acepta RUT personal).');
+      }
+      exigirCorreo(correo);
+      exigirClave(password);
+      if ((state.usuarios || []).some((u) => u.email.toLowerCase() === correo)) {
+        throw new Error('Ya existe una cuenta con ese correo. Usa otro para tu emprendimiento.');
       }
       if (!data.aceptoEstandaresCalidad) {
         throw new Error('Debes declarar que leíste y comprendiste los estándares de calidad y condiciones de permanencia en BioTour.');
@@ -4387,6 +4461,11 @@
       if (!nombreComercial || !titular || !rut || !comuna || !telefono) {
         throw new Error('Completa nombre comercial, titular, RUT (personal o empresa), comuna y teléfono.');
       }
+      exigirCorreo(correo);
+      if ((state.usuarios || []).some((u) => u.email.toLowerCase() === correo)) {
+        throw new Error('Ya existe una cuenta con ese correo.');
+      }
+      const claveTemporal = generarClaveTemporal();
 
       const empId = generateId('emp');
       const fichaId = generateId('ficha');
@@ -4403,6 +4482,7 @@
         telefono,
         correo,
         rutTipo,
+        esEmpresa: rutTipo === 'empresa',
         rut,
         onboarding: {
           completed: true,
@@ -4505,7 +4585,7 @@
         state.usuarios.push({
           id: generateId('usr'),
           email: correo,
-          password: '123',
+          password: claveTemporal,
           rol: 'emprendedor',
           nombre: titular,
           telefono,
@@ -4540,7 +4620,7 @@
         `Ficha "${nombreComercial}" creada en ${comuna} (RUT ${rutTipo}: ${rut}) con plan inicial ${plan.nombre}.`
       );
       saveState(state);
-      return { emp, ficha, sub };
+      return { emp, ficha, sub, claveTemporal };
     },
 
     async getAffiliations() {
@@ -4568,6 +4648,7 @@
         telefono: sol.telefono,
         correo: sol.correo,
         rutTipo: sol.rutTipo || 'personal',
+        esEmpresa: sol.rutTipo === 'empresa',
         rut: sol.rut,
         onboarding: {
           completed: true,
@@ -4652,11 +4733,13 @@
       state.fichas.push(ficha);
       state.suscripciones.push(sub);
       state.disponibilidad[fichaId] = {};
+      // Solicitudes sin clave propia (p. ej. anteriores a este campo) reciben una temporal.
+      const claveTemporal = sol.password ? null : generarClaveTemporal();
       if (!(state.usuarios || []).some((u) => u.email.toLowerCase() === sol.correo.toLowerCase())) {
         state.usuarios.push({
           id: generateId('usr'),
           email: sol.correo.toLowerCase(),
-          password: sol.password || '123',
+          password: sol.password || claveTemporal,
           rol: 'emprendedor',
           nombre: sol.titular,
           telefono: sol.telefono,
@@ -4676,7 +4759,7 @@
         `${sol.nombreComercial} (${sol.comuna}) quedó activa con plan ${plan.nombre}.`
       );
       saveState(state);
-      return sol;
+      return { ...sol, claveTemporal };
     },
 
     async undoApproveAffiliation(solId) {
@@ -5865,6 +5948,14 @@
       if (state.cupones.some((c) => c.codigo.toUpperCase() === codigo)) {
         throw new Error(`Ya existe un cupón con el código "${codigo}".`);
       }
+      const valorCupon = Number(couponData.valor);
+      if (!(valorCupon > 0)) throw new Error('El valor del descuento debe ser mayor que 0.');
+      if (couponData.tipo !== 'monto' && valorCupon > 100) {
+        throw new Error('El descuento en porcentaje no puede superar el 100%.');
+      }
+      if (couponData.fechaVencimiento && couponData.fechaVencimiento < isoDateOffset(0)) {
+        throw new Error('La fecha de vencimiento del cupón ya pasó.');
+      }
 
       const alcance = couponData.alcance || 'pyme';
       let fichaId = couponData.fichaId || null;
@@ -5890,10 +5981,10 @@
         fichaId: alcance === 'global' ? null : fichaId,
         emprendedorId: alcance === 'global' ? null : emprendedorId,
         tipo: couponData.tipo === 'monto' ? 'monto' : 'porcentaje',
-        valor: Math.max(1, Number(couponData.valor) || 10),
+        valor: valorCupon,
         topeDescuento: Math.max(0, Number(couponData.topeDescuento) || 0),
         minNoches: Math.max(1, Number(couponData.minNoches) || 1),
-        fechaVencimiento: couponData.fechaVencimiento || '2026-12-31',
+        fechaVencimiento: couponData.fechaVencimiento || isoDateOffset(90),
         maxUsos: Math.max(1, Number(couponData.maxUsos) || 50),
         usosActuales: 0,
         asumidoPor: couponData.asumidoPor || (alcance === 'global' ? 'biotour' : 'pyme'),
@@ -5923,6 +6014,11 @@
     },
 
     /* ---------- Reservas 50/50 Multi-Unidad + Voucher 1 & Voucher 2 (S3 + S4) ---------- */
+    // Cartola del emprendedor (más antiguo primero, con saldo acumulado).
+    async getCartola(empId) {
+      return construirCartola(loadState(), empId);
+    },
+
     async getReservas(filters = {}) {
       let list = [...loadState().reservas];
       if (filters.emprendedorId) list = list.filter((r) => r.emprendedorId === filters.emprendedorId);
@@ -5961,6 +6057,13 @@
 
       const ficha = state.fichas.find((f) => f.id === payload.fichaId);
       if (!ficha) throw new Error('Emprendimiento no encontrado.');
+      exigirCorreo(payload.clienteEmail);
+      if (!aceptaReservas(state.emprendedores.find((e) => e.id === ficha.emprendedorId))) {
+        throw new Error('Este emprendimiento funciona solo como vitrina: contáctalo por WhatsApp.');
+      }
+      if (!payload.fechaInicio || payload.fechaInicio < isoDateOffset(0)) {
+        throw new Error('La fecha de la reserva no puede ser anterior a hoy.');
+      }
 
       const cartItems = Array.isArray(payload.items) && payload.items.length > 0 ? payload.items : [];
       if (cartItems.length === 0) {
@@ -6022,8 +6125,12 @@
         ? payload.metodoPago
         : 'transferencia';
       const baseConIva = Math.max(0, cartPricing.precioBruto - descuento);
-      const recargoPasarela = metodoPago === 'kushki' || metodoPago === 'mercadopago' ? Math.round(baseConIva * 0.02) : 0;
-      const totalFinal = baseConIva + recargoPasarela;
+      // En línea se registra exactamente el total que el viajero vio y pagó en el carrito (mismo cálculo).
+      const pago = isOnlineGateway && global.BioTourPayments
+        ? global.BioTourPayments.calculatePaymentBreakdown(baseConIva, metodoPago)
+        : null;
+      const recargoPasarela = pago ? pago.comisionPasarela : isOnlineGateway ? Math.round(baseConIva * 0.02) : 0;
+      const totalFinal = pago ? pago.montoTotal : baseConIva + recargoPasarela;
       const pctAnticipo = 100;
       const montoAnticipo50 = totalFinal;
       const saldoPendiente50 = 0;
@@ -6053,6 +6160,8 @@
         cuponAsumidoPor,
         metodoPago,
         recargoPasarela,
+        ivaMonto: pago ? pago.iva : null,
+        confirmadaEn: isOnlineGateway ? new Date().toISOString() : null,
         totalTransferir: totalFinal,
         montoAnticipo50,
         saldoPendiente50,
@@ -6088,10 +6197,29 @@
         const itDias = it.tipo === 'alojamiento' ? datesBetween(payload.fechaInicio, fechaFinFinal) : [payload.fechaInicio];
         itDias.forEach((d) => {
           const key = makeAvailabilityKey(d, itSlot, it.unidadId || null);
-          state.disponibilidad[ficha.id][key] = { estado: 'pendiente', reservaId: reserva.id, unitId: it.unidadId || null };
+          state.disponibilidad[ficha.id][key] = { estado: isOnlineGateway ? 'ocupado' : 'pendiente', reservaId: reserva.id, unitId: it.unidadId || null };
         });
       });
       state.metricas.reservasCreadas += 1;
+
+      if (isOnlineGateway) {
+        state.metricas.reservasConfirmadas += 1;
+        pushNotification(
+          state,
+          'reserva_confirmada',
+          'emprendedor',
+          `Nueva reserva pagada en línea (${reserva.codigo})`,
+          `${reserva.clienteNombre} pagó $${totalFinal.toLocaleString('es-CL')}. La fecha ya quedó bloqueada en tu calendario.`
+        );
+        pushAudit(
+          state,
+          `Viajero (${reserva.clienteNombre})`,
+          'Reserva pagada en línea',
+          `${reserva.codigo} en ${ficha.titulo} · $${totalFinal.toLocaleString('es-CL')}.`
+        );
+        saveState(state);
+        return reserva;
+      }
 
       const modalidadPagoLbl = pctAnticipo === 100 ? '100% anticipado' : '50/50';
       pushNotification(
@@ -6115,11 +6243,13 @@
       const state = loadState();
       const res = state.reservas.find((r) => r.id === reservaId);
       if (!res) throw new Error('Reserva no encontrada.');
+      if (res.estado !== 'Pendiente') throw new Error('Solo se puede aprobar el pago de una reserva pendiente.');
       const monto = Number(montoReal);
       if (isNaN(monto) || monto <= 0) {
         throw new Error('Ingresa el monto real recibido del pago.');
       }
       res.montoRealRecibido = monto;
+      res.confirmadaEn = new Date().toISOString();
       res.estado = 'Reservado';
       res.porVencer24h = false;
       if (!state.disponibilidad[res.fichaId]) state.disponibilidad[res.fichaId] = {};
@@ -6162,6 +6292,10 @@
       const state = loadState();
       const res = state.reservas.find((r) => r.id === reservaId);
       if (!res) throw new Error('Reserva no encontrada.');
+      if (res.estado !== 'Reservado') throw new Error('Solo se puede completar una reserva confirmada.');
+      if ((res.fechaFin || res.fechaInicio) > isoDateOffset(0)) {
+        throw new Error('Podrás marcarla como completada cuando termine la estadía o experiencia.');
+      }
       res.voucher2Recibido = true;
       res.voucher2Nota = String(nota || 'Estadía / experiencia completada').trim();
       res.voucher2ConfirmedAt = new Date().toISOString();
@@ -6180,7 +6314,9 @@
       const state = loadState();
       const res = state.reservas.find((r) => r.id === reservaId);
       if (!res) throw new Error('Reserva no encontrada.');
+      if (res.estado !== 'Pendiente') throw new Error('Solo se puede rechazar una reserva pendiente.');
       res.estado = 'Rechazada';
+      anularReprogramacion(res);
       res.porVencer24h = false;
       res.montoRealRecibido = 0;
       res.notas = (res.notas ? res.notas + ' | ' : '') + `Fecha liberada: ${motivo || 'Comprobante no validado'}`;
@@ -6225,6 +6361,7 @@
       const refundDetail = computeRefundDetail(res, new Date());
       res.estado = 'Cancelada';
       res.porVencer24h = false;
+      anularReprogramacion(res);
       res.canceladaPor = 'viajero';
       res.fechaCancelacion = new Date().toISOString();
       res.motivoCancelacion = String(motivo || '').trim();
@@ -6281,6 +6418,7 @@
       }
       const base = Number(res.montoRealRecibido != null ? res.montoRealRecibido : res.montoAnticipo50 || 0);
       res.estado = 'Cancelada';
+      anularReprogramacion(res);
       res.canceladaPor = 'prestador';
       res.fechaCancelacion = new Date().toISOString();
       res.motivoCancelacion = String(motivo || '').trim();
@@ -6400,6 +6538,9 @@
       if (!res.reprogramacion || res.reprogramacion.estado !== 'solicitada') {
         throw new Error('Esta reserva no tiene una reprogramación pendiente.');
       }
+      if (res.estado !== 'Pendiente' && res.estado !== 'Reservado') {
+        throw new Error('La reserva ya no está vigente: no se puede mover.');
+      }
 
       if (!accept) {
         res.reprogramacion.estado = 'rechazada';
@@ -6419,6 +6560,7 @@
 
       // Aceptar: recalcular fechas y disponibilidad respetando la estructura de la reserva.
       const nuevaInicio = res.reprogramacion.fechaPropuesta;
+      if (nuevaInicio < isoDateOffset(0)) throw new Error('La fecha propuesta ya pasó. Pide al viajero una nueva.');
       const hasAloj = (res.items || []).some((i) => i.tipo === 'alojamiento') || res.modalidad === 'alojamiento';
       const noches = Math.max(1, Number(res.noches) || 1);
       const nuevaFin = hasAloj ? isoDateOffset(noches, nuevaInicio) : nuevaInicio;

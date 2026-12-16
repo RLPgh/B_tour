@@ -23,11 +23,29 @@
                              si falta, se deduce del request.
    ========================================================================== */
 
-const GOOGLE_AUTH_URL = 'https://accounts.google.com/o/oauth2/v2/auth';
-const GOOGLE_TOKEN_URL = 'https://oauth2.googleapis.com/token';
-const GOOGLE_CALENDAR_API = 'https://www.googleapis.com/calendar/v3';
-// Scope mínimo para "push": crear/editar eventos. No lee toda la agenda del usuario.
-const GCAL_SCOPE = 'https://www.googleapis.com/auth/calendar.events';
+const GOOGLE = {
+  auth: 'https://accounts.google.com/o/oauth2/v2/auth',
+  token: 'https://oauth2.googleapis.com/token',
+  revoke: 'https://oauth2.googleapis.com/revoke',
+  userinfo: 'https://www.googleapis.com/oauth2/v2/userinfo',
+  calendar: 'https://www.googleapis.com/calendar/v3'
+};
+
+// Pruebas locales (scripts/dev-prueba.js): usa el Google simulado en vez del real.
+// Solo acepta direcciones de este equipo, así que no tiene efecto en producción.
+function google(env) {
+  const base = String(env.GOOGLE_SIMULADO_URL || '').replace(/\/+$/, '');
+  if (!/^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(base)) return GOOGLE;
+  return {
+    auth: `${base}/o/oauth2/v2/auth`,
+    token: `${base}/token`,
+    revoke: `${base}/revoke`,
+    userinfo: `${base}/oauth2/v2/userinfo`,
+    calendar: `${base}/calendar/v3`
+  };
+}
+// Crear/editar eventos, más el correo de la cuenta para mostrar cuál quedó vinculada.
+const GCAL_SCOPE = 'https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/userinfo.email';
 
 const TOKEN_KEY = (empId) => `gcal:token:${empId}`;
 const ICAL_KEY = (empId) => `gcal:ical:${empId}`;
@@ -116,7 +134,7 @@ async function getValidAccessToken(env, empId) {
     refresh_token: tok.refresh_token,
     grant_type: 'refresh_token'
   });
-  const resp = await fetch(GOOGLE_TOKEN_URL, { method: 'POST', body });
+  const resp = await fetch(google(env).token, { method: 'POST', body });
   if (!resp.ok) return null;
   const data = await resp.json();
   const updated = {
@@ -155,7 +173,7 @@ async function handleConnect(request, env) {
   if (!empId) return json({ error: 'Falta el parámetro emp.' }, 400);
   const calendarId = url.searchParams.get('calendarId') || 'primary';
   const state = await makeState(`${empId}::${calendarId}`, env.OAUTH_STATE_SECRET);
-  const authUrl = new URL(GOOGLE_AUTH_URL);
+  const authUrl = new URL(google(env).auth);
   authUrl.searchParams.set('client_id', env.GOOGLE_CLIENT_ID);
   authUrl.searchParams.set('redirect_uri', redirectUri(request, env));
   authUrl.searchParams.set('response_type', 'code');
@@ -189,14 +207,14 @@ async function handleCallback(request, env) {
     redirect_uri: redirectUri(request, env),
     grant_type: 'authorization_code'
   });
-  const resp = await fetch(GOOGLE_TOKEN_URL, { method: 'POST', body });
+  const resp = await fetch(google(env).token, { method: 'POST', body });
   if (!resp.ok) return Response.redirect(back('token_error'), 302);
   const data = await resp.json();
 
   // Obtener email de la cuenta (userinfo) — opcional, best-effort
   let email = '';
   try {
-    const ui = await fetch('https://www.googleapis.com/oauth2/v2/userinfo', {
+    const ui = await fetch(google(env).userinfo, {
       headers: { Authorization: `Bearer ${data.access_token}` }
     });
     if (ui.ok) email = (await ui.json()).email || '';
@@ -223,7 +241,7 @@ async function handleDisconnect(request, env) {
   const tok = await readToken(env, empId);
   if (tok && tok.refresh_token) {
     try {
-      await fetch(`https://oauth2.googleapis.com/revoke?token=${encodeURIComponent(tok.refresh_token)}`, { method: 'POST' });
+      await fetch(`${google(env).revoke}?token=${encodeURIComponent(tok.refresh_token)}`, { method: 'POST' });
     } catch (_) { /* no bloquea */ }
   }
   await deleteToken(env, empId);
@@ -242,14 +260,17 @@ async function handlePush(request, env) {
   const calendarId = (tok && tok.calendarId) || 'primary';
 
   const gEvent = buildGoogleEvent(event, dedupeId);
-  const resp = await fetch(
-    `${GOOGLE_CALENDAR_API}/calendars/${encodeURIComponent(calendarId)}/events`,
-    {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${accessToken}`, 'content-type': 'application/json' },
-      body: JSON.stringify(gEvent)
-    }
-  );
+  const eventsUrl = `${google(env).calendar}/calendars/${encodeURIComponent(calendarId)}/events`;
+  const send = (method, url, body) => fetch(url, {
+    method,
+    headers: { Authorization: `Bearer ${accessToken}`, 'content-type': 'application/json' },
+    body: JSON.stringify(body)
+  });
+  let resp = await send('POST', eventsUrl, gEvent);
+  // 409: el evento ya existe (reprogramación o nueva sincronización) → se actualiza.
+  if (resp.status === 409 && gEvent.id) {
+    resp = await send('PUT', `${eventsUrl}/${gEvent.id}`, { ...gEvent, status: 'confirmed' });
+  }
   if (!resp.ok) {
     const detail = await resp.text().catch(() => '');
     return json({ error: 'Google rechazó el evento.', detail }, 502);
@@ -258,6 +279,24 @@ async function handlePush(request, env) {
   // marca lastSync
   if (tok) { tok.lastSync = new Date().toISOString(); await writeToken(env, empId, tok); }
   return json({ ok: true, eventId: created.id, htmlLink: created.htmlLink || null });
+}
+
+// POST /api/gcal/delete  { empId, dedupeId }  → quita el evento de una reserva cancelada
+async function handleDelete(request, env) {
+  if (!isGcalConfigured(env)) return json({ error: 'Integración no configurada.' }, 400);
+  const { empId, dedupeId } = await request.json().catch(() => ({}));
+  if (!empId || !dedupeId) return json({ error: 'Faltan empId o dedupeId.' }, 400);
+  const accessToken = await getValidAccessToken(env, empId);
+  if (!accessToken) return json({ error: 'No conectado a Google Calendar.' }, 409);
+  const tok = await readToken(env, empId);
+  const calendarId = (tok && tok.calendarId) || 'primary';
+  const resp = await fetch(
+    `${google(env).calendar}/calendars/${encodeURIComponent(calendarId)}/events/${googleEventId(dedupeId)}`,
+    { method: 'DELETE', headers: { Authorization: `Bearer ${accessToken}` } }
+  );
+  // 404/410: nunca se creó o ya estaba borrado.
+  if (!resp.ok && resp.status !== 404 && resp.status !== 410) return json({ error: 'Google no pudo borrar el evento.' }, 502);
+  return json({ ok: true });
 }
 
 // POST /api/gcal/ical  { empId, events:[{uid,start,end,summary,allDay}] }
@@ -299,6 +338,13 @@ async function handleIcalFeed(request, env, empId) {
 
 /* --------------------------- helpers de calendario ---------------------- */
 
+// Google solo admite [a-v0-9] en los ids: se codifica en hexadecimal para que
+// dos reservas distintas nunca compartan evento.
+function googleEventId(dedupeId) {
+  const hex = Array.from(new TextEncoder().encode(String(dedupeId)), (b) => b.toString(16).padStart(2, '0')).join('');
+  return `biotour${hex}`.slice(0, 1024);
+}
+
 // Convierte un evento interno al formato de la Google Calendar API.
 function buildGoogleEvent(event, dedupeId) {
   const base = {
@@ -307,8 +353,8 @@ function buildGoogleEvent(event, dedupeId) {
     source: { title: 'BioTour Biobío', url: 'https://biotour.cl' }
   };
   if (dedupeId) {
-    // id determinista para evitar duplicados al re-sincronizar (solo [a-v0-9], 5-1024)
-    base.id = 'biotour' + String(dedupeId).toLowerCase().replace(/[^a-v0-9]/g, '0').slice(0, 60);
+    // id determinista para evitar duplicados al re-sincronizar
+    base.id = googleEventId(dedupeId);
   }
   if (event.allDay) {
     // date (YYYY-MM-DD); end es exclusivo en Google → sumar 1 día si viene igual
@@ -329,6 +375,11 @@ function addDays(isoDate, n) {
 
 function icsDate(isoDate) {
   return String(isoDate || '').replace(/-/g, '');
+}
+
+// 2027-02-14T10:00:00 → 20270214T100000 (hora local, formato exigido por iCalendar)
+function icsDateTime(iso) {
+  return String(iso || '').replace(/[-:]/g, '');
 }
 
 function icsEscape(text) {
@@ -353,8 +404,8 @@ function buildIcs(events, empId) {
       lines.push(`DTSTART;VALUE=DATE:${icsDate(e.start)}`);
       lines.push(`DTEND;VALUE=DATE:${icsDate(e.end && e.end !== e.start ? e.end : addDays(e.start, 1))}`);
     } else {
-      lines.push(`DTSTART:${icsEscape(e.start)}`);
-      lines.push(`DTEND:${icsEscape(e.end || e.start)}`);
+      lines.push(`DTSTART:${icsDateTime(e.start)}`);
+      lines.push(`DTEND:${icsDateTime(e.end || e.start)}`);
     }
     lines.push(`SUMMARY:${icsEscape(e.summary || 'No disponible')}`);
     lines.push('TRANSP:OPAQUE');
@@ -377,6 +428,7 @@ export default {
       if (pathname === '/api/gcal/callback' && request.method === 'GET') return handleCallback(request, env);
       if (pathname === '/api/gcal/disconnect' && request.method === 'POST') return handleDisconnect(request, env);
       if (pathname === '/api/gcal/push' && request.method === 'POST') return handlePush(request, env);
+      if (pathname === '/api/gcal/delete' && request.method === 'POST') return handleDelete(request, env);
       if (pathname === '/api/gcal/ical' && request.method === 'POST') return handleIcalPublish(request, env);
 
       const icalMatch = pathname.match(/^\/ical\/(.+)\.ics$/);
