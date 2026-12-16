@@ -7949,12 +7949,25 @@
         const empIdTarget = btn.getAttribute('data-adm-pyme-360');
         const row = impactRows.find((r) => r.emp.id === empIdTarget);
         if (!row) return;
-        const [allFichas, allReviews] = await Promise.all([Store.getFichas({ includePaused: true }), Store.getReviews()]);
+        const [stateSnap, allFichas, allReviews, allMedia] = await Promise.all([
+          Store.getState(),
+          Store.getFichas({ includePaused: true }),
+          Store.getReviews(),
+          Store.getAllMedia()
+        ]);
         const f = allFichas.find((x) => x.emprendedorId === row.emp.id);
         const units = f && Array.isArray(f.unidades) ? f.unidades : [];
         const revs = f ? allReviews.filter((rv) => rv.fichaId === f.id) : [];
         const avgRev = revs.length > 0 ? (revs.reduce((a, b) => a + Number(b.calificacion || 0), 0) / revs.length).toFixed(1) : 'Sin reseñas';
         const waDigits = String(row.emp.whatsapp || row.emp.telefono || '56982004410').replace(/\D/g, '');
+        const caps = Store.getEntrepreneurCapabilities(stateSnap, row.emp.id);
+        const empMedia = f ? allMedia.filter((m) => m.fichaId === f.id) : [];
+        const empPhotos = empMedia.filter((m) => m.tipo !== 'video').length;
+        const empVideos = empMedia.filter((m) => m.tipo === 'video').length;
+        const hitPhotos = empPhotos >= caps.maxFotos;
+        const hitVideos = caps.maxVideos > 0 && empVideos >= caps.maxVideos;
+        const hitUnits = units.length >= caps.maxUnidades;
+        const anyLimitHit = hitPhotos || hitVideos || hitUnits;
 
         document.getElementById('email-title').textContent = `Ficha 360° — ${row.emp.nombreComercial}`;
         document.getElementById('email-body').innerHTML = `
@@ -7969,9 +7982,16 @@
             <div class="pyme-360-box">
               <strong>Plan y Estado</strong>
               <div>Plan: <strong>${escapeHtml(row.plan.nombre)}</strong> (${formatCLP(row.planPrecio)}/mes)</div>
-              <div>Ficha: ${f && f.publicada !== false ? 'Publicada' : 'Pausada'}</div>
+              <div>Suscripción: <strong>${escapeHtml(caps.estadoSub || 'Activa')}</strong> · Ficha: ${f && f.publicada !== false ? 'Publicada' : 'Pausada'}</div>
               <div>Calificación: <strong>${escapeHtml(String(avgRev))}</strong> (${revs.length})</div>
               <div>Reservas confirmadas: <strong>${row.empConfirmed.length}</strong> (montos privados protegidos)</div>
+            </div>
+            <div class="pyme-360-box">
+              <strong>Consumo y Topes del Plan ${anyLimitHit ? '<span class="badge badge-danger" style="margin-left:4px;">Límite alcanzado</span>' : '<span class="badge badge-ok" style="margin-left:4px;">Dentro de cuota</span>'}</strong>
+              <div>Fotos: <strong>${empPhotos} / ${caps.maxFotos}</strong> ${hitPhotos ? '<span class="badge badge-warn">Tope</span>' : ''}</div>
+              <div>Videos: <strong>${empVideos} / ${caps.maxVideos}</strong> ${caps.maxVideos === 0 ? '<span class="badge">No incluido</span>' : hitVideos ? '<span class="badge badge-warn">Tope</span>' : ''}</div>
+              <div>Modalidades: <strong>${units.length} / ${caps.maxUnidades}</strong> ${hitUnits ? '<span class="badge badge-warn">Tope</span>' : ''}</div>
+              <div class="field-hint" style="margin-top:4px;">Si alcanza el tope, puedes cambiar su plan en <em>Comercial → Suscripciones</em> o ajustar topes en <em>Configuración</em>.</div>
             </div>
             <div class="pyme-360-box">
               <strong>Cuenta Bancaria</strong>
