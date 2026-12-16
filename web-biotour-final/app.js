@@ -1821,6 +1821,16 @@
               </select>
             </div>
           </div>
+          <div class="form-grid-2">
+            <div class="field">
+              <label for="afi-pass">Contraseña de acceso *</label>
+              <input type="password" id="afi-pass" required minlength="8" autocomplete="new-password" placeholder="Mín. 8 caracteres, 1 mayúscula y 1 número">
+            </div>
+            <div class="field">
+              <label for="afi-pass-confirm">Confirmar contraseña *</label>
+              <input type="password" id="afi-pass-confirm" required minlength="8" autocomplete="new-password" placeholder="Repite tu contraseña">
+            </div>
+          </div>
           <div class="field">
             <label>Servicios que ofreces</label>
             <div class="toggle-checks-row" style="margin:0;">
@@ -1892,6 +1902,12 @@
       document.getElementById('form-self-affiliation').addEventListener('submit', async (e) => {
         e.preventDefault();
         const srvs = Array.from(body.querySelectorAll('input[name="afi-srv"]:checked')).map((i) => i.value);
+        const afiPass = String(document.getElementById('afi-pass')?.value || '').trim();
+        const afiPassConfirm = String(document.getElementById('afi-pass-confirm')?.value || '').trim();
+        if (afiPass !== afiPassConfirm) {
+          showToast('Las contraseñas no coinciden.', true);
+          return;
+        }
         try {
           const sol = await Store.submitSelfAffiliation({
             nombreComercial: document.getElementById('afi-nombre').value,
@@ -1902,6 +1918,7 @@
             comuna: document.getElementById('afi-comuna').value,
             telefono: document.getElementById('afi-fono').value,
             correo: document.getElementById('afi-correo').value,
+            password: afiPass,
             planInicialId: document.getElementById('afi-plan').value,
             servicios: srvs.length > 0 ? srvs : ['alojamiento'],
             descripcion: document.getElementById('afi-desc').value,

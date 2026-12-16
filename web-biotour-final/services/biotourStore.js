@@ -4133,13 +4133,28 @@
       const comuna = String(data.comuna || '').trim();
       const telefono = String(data.telefono || '').trim();
       const correo = String(data.correo || '').trim().toLowerCase();
-      const password = String(data.password || '123').trim();
+      const password = String(data.password || '').trim();
       const servicios = Array.isArray(data.servicios) && data.servicios.length > 0 ? data.servicios : ['alojamiento'];
       const descripcion = String(data.descripcion || '').trim();
       const planInicialId = data.planInicialId || 'plan-presencia';
 
       if (!nombreComercial || !titular || !rut || !comuna || !telefono || !correo) {
         throw new Error('Completa todos los campos obligatorios (se acepta RUT personal).');
+      }
+      if (password.length < 8) {
+        throw new Error('La contraseña debe tener al menos 8 caracteres.');
+      }
+      if (!/[A-Z]/.test(password)) {
+        throw new Error('La contraseña debe incluir al menos una letra mayúscula.');
+      }
+      if (!/[0-9]/.test(password)) {
+        throw new Error('La contraseña debe incluir al menos un número.');
+      }
+      if (isEmailBlacklisted(state, correo)) {
+        throw new Error('Este correo está restringido en Lista Negra por BioTour.');
+      }
+      if ((state.usuarios || []).some((u) => u.email.toLowerCase() === correo)) {
+        throw new Error('Ya existe una cuenta registrada con ese correo.');
       }
       if (!data.aceptoEstandaresCalidad) {
         throw new Error('Debes declarar que leíste y comprendiste los estándares de calidad y condiciones de permanencia en BioTour.');
