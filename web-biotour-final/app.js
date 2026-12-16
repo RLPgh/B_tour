@@ -3592,11 +3592,29 @@
   /* ========================================================================
      FICHA COMPLETA: MULTI-UNIDAD + CARRITO + AUTH-GATE + 50/50 + 15 MIN
      ======================================================================== */
-  async function openFichaDetail(fichaId) {
+  function syncDestinoUrl(fichaId, mode = 'push') {
+    try {
+      const url = new URL(window.location.href);
+      const current = url.searchParams.get('destino') || '';
+      const next = fichaId ? String(fichaId).trim() : '';
+      if (current === next) return;
+      if (next) url.searchParams.set('destino', next);
+      else url.searchParams.delete('destino');
+      const target = url.pathname + url.search + url.hash;
+      if (mode === 'replace') window.history.replaceState({ destino: next || null }, '', target);
+      else window.history.pushState({ destino: next || null }, '', target);
+    } catch (_) { /* ignore history restrictions */ }
+  }
+
+  async function openFichaDetail(fichaId, opts = {}) {
     stopActivePreviewVideo();
     stopCheckoutTimer();
     const ficha = await Store.getFichaById(fichaId);
-    if (!ficha) return;
+    if (!ficha) {
+      if (opts.skipHistory) syncDestinoUrl(null, 'replace');
+      return;
+    }
+    if (!opts.skipHistory) syncDestinoUrl(fichaId, 'push');
     await Store.trackFichaView(fichaId);
 
     const start = appState.filters.fechaInicio || appState.filters.fechaDia || isoOffset(3);
@@ -3654,13 +3672,14 @@
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
-  async function closeFichaDetail() {
+  async function closeFichaDetail(opts = {}) {
     stopCheckoutTimer();
     const fcBtn = document.getElementById('floating-cart-btn');
     if (fcBtn) fcBtn.hidden = true;
     document.querySelectorAll('.role-view').forEach((v) => v.classList.remove('active'));
     document.getElementById('view-cliente').classList.add('active');
     appState.activeRole = 'cliente';
+    if (!opts.skipHistory) syncDestinoUrl(null, 'push');
     await renderClientCatalog();
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
@@ -4191,6 +4210,7 @@
         <div class="container ficha-detail-topbar-inner">
           <button type="button" class="btn btn-outline btn-sm" id="btn-back-to-catalog">${escapeHtml(t('backToCatalog'))}</button>
           <span class="ficha-breadcrumb">Provincia de Biobío · ${escapeHtml(ficha.comuna)} · ${escapeHtml(ficha.titulo)}</span>
+          <button type="button" class="btn btn-outline btn-sm" id="btn-copy-ficha-link" style="margin-left:auto;">🔗 Copiar enlace</button>
         </div>
       </div>
 
@@ -4506,7 +4526,31 @@
 
     await hydrateIdbMedia(container);
 
-    document.getElementById('btn-back-to-catalog').addEventListener('click', closeFichaDetail);
+    document.getElementById('btn-back-to-catalog').addEventListener('click', () => closeFichaDetail());
+    const copyLinkBtn = document.getElementById('btn-copy-ficha-link');
+    if (copyLinkBtn) {
+      copyLinkBtn.addEventListener('click', async () => {
+        const shareUrl = window.location.href;
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(shareUrl);
+          } else {
+            const ta = document.createElement('textarea');
+            ta.value = shareUrl;
+            ta.setAttribute('readonly', '');
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            ta.remove();
+          }
+          showToast('Enlace del emprendimiento copiado.');
+        } catch (_) {
+          showToast('Copia el enlace directamente desde la barra del navegador.');
+        }
+      });
+    }
 
     container.querySelectorAll('[data-open-gallery-idx]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -9460,12 +9504,25 @@
         const empIdTarget = btn.getAttribute('data-adm-pyme-360');
         const row = impactRows.find((r) => r.emp.id === empIdTarget);
         if (!row) return;
-        const [allFichas, allReviews] = await Promise.all([Store.getFichas({ includePaused: true }), Store.getReviews()]);
+        const [stateSnap, allFichas, allReviews, allMedia] = await Promise.all([
+          Store.getState(),
+          Store.getFichas({ includePaused: true }),
+          Store.getReviews(),
+          Store.getAllMedia()
+        ]);
         const f = allFichas.find((x) => x.emprendedorId === row.emp.id);
         const units = f && Array.isArray(f.unidades) ? f.unidades : [];
         const revs = f ? allReviews.filter((rv) => rv.fichaId === f.id) : [];
         const avgRev = revs.length > 0 ? (revs.reduce((a, b) => a + Number(b.calificacion || 0), 0) / revs.length).toFixed(1) : 'Sin reseñas';
         const waDigits = String(row.emp.whatsapp || row.emp.telefono || '56982004410').replace(/\D/g, '');
+        const caps = Store.getEntrepreneurCapabilities(stateSnap, row.emp.id);
+        const empMedia = f ? allMedia.filter((m) => m.fichaId === f.id) : [];
+        const empPhotos = empMedia.filter((m) => m.tipo !== 'video').length;
+        const empVideos = empMedia.filter((m) => m.tipo === 'video').length;
+        const hitPhotos = empPhotos >= caps.maxFotos;
+        const hitVideos = caps.maxVideos > 0 && empVideos >= caps.maxVideos;
+        const hitUnits = units.length >= caps.maxUnidades;
+        const anyLimitHit = hitPhotos || hitVideos || hitUnits;
 
         document.getElementById('email-title').textContent = `Ficha 360° — ${row.emp.nombreComercial}`;
         document.getElementById('email-body').innerHTML = `
@@ -9480,9 +9537,16 @@
             <div class="pyme-360-box">
               <strong>Plan y Estado</strong>
               <div>Plan: <strong>${escapeHtml(row.plan.nombre)}</strong> (${formatCLP(row.planPrecio)}/mes)</div>
-              <div>Ficha: ${f && f.publicada !== false ? 'Publicada' : 'Pausada'}</div>
+              <div>Suscripción: <strong>${escapeHtml(caps.estadoSub || 'Activa')}</strong> · Ficha: ${f && f.publicada !== false ? 'Publicada' : 'Pausada'}</div>
               <div>Calificación: <strong>${escapeHtml(String(avgRev))}</strong> (${revs.length})</div>
               <div>Reservas confirmadas: <strong>${row.empConfirmed.length}</strong> (montos privados protegidos)</div>
+            </div>
+            <div class="pyme-360-box">
+              <strong>Consumo y Topes del Plan ${anyLimitHit ? '<span class="badge badge-danger" style="margin-left:4px;">Límite alcanzado</span>' : '<span class="badge badge-ok" style="margin-left:4px;">Dentro de cuota</span>'}</strong>
+              <div>Fotos: <strong>${empPhotos} / ${caps.maxFotos}</strong> ${hitPhotos ? '<span class="badge badge-warn">Tope</span>' : ''}</div>
+              <div>Videos: <strong>${empVideos} / ${caps.maxVideos}</strong> ${caps.maxVideos === 0 ? '<span class="badge">No incluido</span>' : hitVideos ? '<span class="badge badge-warn">Tope</span>' : ''}</div>
+              <div>Modalidades: <strong>${units.length} / ${caps.maxUnidades}</strong> ${hitUnits ? '<span class="badge badge-warn">Tope</span>' : ''}</div>
+              <div class="field-hint" style="margin-top:4px;">Si alcanza el tope, puedes cambiar su plan en <em>Comercial → Suscripciones</em> o ajustar topes en <em>Configuración</em>.</div>
             </div>
             <div class="pyme-360-box">
               <strong>Cuenta Bancaria</strong>
@@ -10935,6 +10999,7 @@
     }
     stopActivePreviewVideo();
     stopCheckoutTimer();
+    if (role !== 'cliente') syncDestinoUrl(null, 'replace');
     appState.activeRole = role;
     document.body.setAttribute('data-active-view', role);
     document.querySelectorAll('.role-view').forEach((v) => {
@@ -11799,6 +11864,21 @@
     } else {
       await renderClientCatalog();
       updateFloatingCartButton();
+      const initialDestino = new URLSearchParams(window.location.search).get('destino');
+      if (initialDestino) {
+        await openFichaDetail(initialDestino, { skipHistory: true });
+      }
     }
+
+    window.addEventListener('popstate', async () => {
+      if (appState.activeRole === 'admin' || appState.activeRole === 'emprendedor') return;
+      const destino = new URLSearchParams(window.location.search).get('destino');
+      const fichaView = document.getElementById('view-ficha-detalle');
+      if (destino) {
+        await openFichaDetail(destino, { skipHistory: true });
+      } else if (fichaView && fichaView.classList.contains('active')) {
+        await closeFichaDetail({ skipHistory: true });
+      }
+    });
   });
 })(window);

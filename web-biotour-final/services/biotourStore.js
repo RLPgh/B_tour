@@ -4401,6 +4401,9 @@
       }
       exigirCorreo(correo);
       exigirClave(password);
+      if (isEmailBlacklisted(state, correo)) {
+        throw new Error('Este correo está restringido en Lista Negra por BioTour.');
+      }
       if ((state.usuarios || []).some((u) => u.email.toLowerCase() === correo)) {
         throw new Error('Ya existe una cuenta con ese correo. Usa otro para tu emprendimiento.');
       }
