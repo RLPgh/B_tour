@@ -1469,6 +1469,16 @@ button, input, select, textarea {
   color: var(--alerta);
 }
 
+.cal-day.is-past {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.cal-day.is-past.libre {
+  background: var(--surface-subtle);
+  border-color: var(--borde);
+}
+
 .cal-day.empty {
   border: none;
   background: transparent;
@@ -2742,37 +2752,10 @@ button.today-rail-row:hover {
   color: var(--exito);
 }
 
-.today-tag-24h {
-  font-size: 0.74rem;
-  font-weight: 800;
-  padding: 2px 6px;
-  border-radius: 999px;
-  background: var(--peligro-bg);
-  color: var(--peligro);
-  border: 1px solid #e4a3a3;
-}
-
 .today-muted-val {
   font-size: 0.86rem;
   font-weight: 600;
   color: var(--texto-suave);
-}
-
-.btn-rail-inline {
-  min-height: 34px;
-  padding: 4px 10px;
-  border-radius: 8px;
-  border: none;
-  background: var(--verde-bosque);
-  color: var(--blanco);
-  font-size: 0.82rem;
-  font-weight: 700;
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-.btn-rail-inline:hover {
-  background: var(--verde-bosque-hover);
 }
 
 .today-rail-actions {
@@ -4694,62 +4677,8 @@ button.today-rail-row:hover {
 }
 
 /* ==========================================================================
-   BARRA OPERATIVA SUPERIOR EMPRENDEDOR (FULL-WIDTH) + GRILLA MI OFERTA
+   GRILLA MI OFERTA
    ========================================================================== */
-.emp-today-strip {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  background: var(--blanco);
-  border: 1px solid var(--borde);
-  border-radius: var(--radius-md);
-  padding: 12px 16px;
-  margin-bottom: 16px;
-  box-shadow: var(--shadow-sm);
-}
-
-.emp-today-metrics {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-
-.emp-strip-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  min-height: 36px;
-  padding: 5px 12px;
-  border-radius: 999px;
-  border: 1px solid var(--borde);
-  background: var(--surface-subtle);
-  color: var(--verde-musgo);
-  font-size: 0.86rem;
-  font-weight: 700;
-  cursor: pointer;
-  transition: border-color 0.15s ease, background 0.15s ease;
-}
-
-.emp-strip-pill:hover {
-  border-color: var(--borde-fuerte);
-  background: var(--blanco);
-}
-
-.emp-strip-pill.is-alert {
-  border-color: #f2c89b;
-  background: #fff8ef;
-}
-
-.emp-today-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-
 .offer-units-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -6978,6 +6907,12 @@ button.today-rail-row:hover {
   font-size: 0.9rem;
 }
 .emp-aviso.vencido { border-color: var(--peligro); background: #fff1f0; }
+
+@media (max-width: 480px) {
+  .gcal-toolbar-left { flex-wrap: nowrap; width: 100%; gap: 6px; }
+  .gcal-toolbar-left .btn { padding-inline: 12px; }
+  .gcal-month-title { flex: 1; min-width: 0; font-size: 0.95rem; }
+}
 
 /* ==========================================================================
    Ficha de detalle — Secciones Alojamientos / Servicios + fechas + estados

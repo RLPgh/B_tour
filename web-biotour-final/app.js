@@ -328,7 +328,7 @@
     activeRole: 'cliente',
     empId: 'emp-huicaleifu',
     empTab: 'calendario',
-    empResFilter: 'pendientes',
+    empResFilter: '',
     empResSearch: '',
     viajeroTab: 'reservas',
     adminTab: 'hoy',
@@ -1032,51 +1032,46 @@
         desc: 'Configura si ofreces hospedajes o experiencias, sincronización de agenda y reglas de tarifa.'
       },
       {
-        selector: '[data-tour="emp-today"]',
-        title: '2. Resumen "Hoy" y Acciones Rápidas',
-        desc: 'Visualiza pendientes por aprobar, llegadas y salidas de hoy, y registra bloqueos manuales o cierra un día completo.'
-      },
-      {
         empTab: 'calendario',
         selector: '[data-tour="emp-calendar"]',
-        title: '3. Calendario 1-Toque y Google Calendar',
-        desc: 'Gestiona disponibilidad por día y bloque horario, con sincronización a Google Calendar e iCal (.ics).'
+        title: '2. Calendario',
+        desc: 'Mira qué días tienes reservados. Toca un día para ver el detalle, o usa "Cerrar día" cuando no vayas a atender.'
       },
       {
         empTab: 'reservas',
         selector: '[data-tour="emp-reservas"]',
-        title: '4. Reservas y Vouchers (Empresas formalizadas)',
+        title: '3. Reservas y Vouchers (Empresas formalizadas)',
         desc: 'Aprueba comprobantes de pago, marca estadías o experiencias completadas y gestiona eventuales rechazos con motivo.'
       },
       {
         empTab: 'oferta',
         selector: '[data-tour="emp-ficha"]',
-        title: '5. Mi Oferta y Servicios Adicionales',
+        title: '4. Mi Oferta y Servicios Adicionales',
         desc: 'Administra tus modalidades de hospedaje/experiencias y extras opcionales compatibles desde una sola vista.'
       },
       {
         empTab: 'resenas',
         selector: '[data-tour="emp-resenas"]',
-        title: '6. Reseñas y permanencia',
+        title: '5. Reseñas y permanencia',
         desc: 'Responde las evaluaciones verificadas (el contador de la pestaña muestra las que no tienen respuesta) y revisa tu estado de permanencia por calidad.'
       },
       {
         empTab: 'marketing',
         selector: '[data-tour="emp-marketing"]',
-        title: '7. Marketing: estadísticas, video y cupones',
-        desc: 'Consulta vistas, clics y conversión, solicita tu video mensual y gestiona tus cupones de Hospedaje.'
+        title: '6. Marketing: estadísticas, movimientos y cupones',
+        desc: 'Consulta vistas, clics y conversión, revisa los ingresos y egresos de tus reservas, solicita tu video mensual y gestiona tus cupones de Hospedaje.'
       },
       {
         empTab: 'suscripcion',
         selector: '[data-tour="emp-cupones-sub"]',
-        title: '8. Mi Plan',
+        title: '7. Mi Plan',
         desc: 'Revisa el vencimiento de tu plan, renueva o cambia de plan subiendo el comprobante y activa o desactiva la renovación automática.'
       },
       {
         empTab: 'configuracion',
         selector: '[data-tour="emp-config"]',
-        title: '9. Configuración: Banco, Cancelación y Google',
-        desc: 'Edita tu cuenta bancaria para recibir pagos, tu política de cancelación y tu vinculación con Reseñas de Google.'
+        title: '8. Configuración: Banco, Cancelación y Google Calendar',
+        desc: 'Edita tu cuenta bancaria para recibir pagos, tu política de cancelación y conecta tu Google Calendar.'
       }
     ],
     admin: [
@@ -2286,10 +2281,10 @@
                   const cancelBlock = esCancelable
                     ? `<div class="cancel-res-box" style="margin-top:8px; border-top:1px dashed #e0e0e0; padding-top:8px;">
                         <div class="field-hint" style="margin:0 0 6px;">
-                          Política <strong>${escapeHtml(polLabel)}</strong>. Si cancelas ahora: <strong>${refundPrev.pct}% de devolución</strong> (${formatCLP(refundPrev.montoDevolucion)} sobre el total pagado) · <em>${escapeHtml(refundPrev.tramoLabel)}</em>.
+                          Política <strong>${escapeHtml(polLabel)}</strong>. Si cancelas ahora: <strong>${refundPrev.pct}% de devolución</strong> (${formatCLP(refundPrev.montoDevolucion)}${Number(r.recargoPasarela) > 0 ? ', sin la comisión de la pasarela' : ' sobre el total pagado'}) · <em>${escapeHtml(refundPrev.tramoLabel)}</em>.
                         </div>
                         <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                          <button type="button" class="btn btn-outline btn-sm" data-cancel-res="${escapeHtml(r.id)}" data-cancel-pct="${refundPrev.pct}" data-cancel-monto="${refundPrev.montoDevolucion}">Cancelar reserva</button>
+                          <button type="button" class="btn btn-outline btn-sm" data-cancel-res="${escapeHtml(r.id)}" data-cancel-pct="${refundPrev.pct}" data-cancel-monto="${refundPrev.montoDevolucion}" data-cancel-comision="${Number(r.recargoPasarela) || 0}">Cancelar reserva</button>
                           ${reprogSolicitada
                             ? ''
                             : `<button type="button" class="btn btn-outline btn-sm" data-reschedule-res="${escapeHtml(r.id)}" data-res-fecha="${escapeHtml(r.fechaInicio)}">Solicitar reprogramación</button>`}
@@ -2462,7 +2457,7 @@
         const pct = btn.getAttribute('data-cancel-pct');
         const monto = Number(btn.getAttribute('data-cancel-monto') || 0);
         const msg = monto > 0
-          ? `¿Cancelar esta reserva? Según la política corresponde una devolución del ${pct}% (${formatCLP(monto)}). El prestador deberá transferirla en máximo 3 días hábiles.`
+          ? `¿Cancelar esta reserva? Según la política corresponde una devolución del ${pct}% (${formatCLP(monto)}${Number(btn.getAttribute('data-cancel-comision')) > 0 ? ', sin la comisión de la pasarela' : ''}). El prestador deberá transferirla en máximo 3 días hábiles.`
           : `¿Cancelar esta reserva? Según la política y la anticipación, no corresponde devolución.`;
         if (!(await showConfirmDialog(msg, { okLabel: 'Sí, cancelar', danger: true }))) return;
         try {
@@ -5385,7 +5380,7 @@
               <span><strong>Total a pagar:</strong></span>
               <strong style="font-size:1.15rem; color:var(--verde-musgo);">${formatCLP(total)} CLP</strong>
             </div>
-            <div class="field-hint" style="margin-top:4px;">Política de Cancelación: <strong>${escapeHtml(policy.nombre)}</strong> — ${escapeHtml(policy.resumen)}</div>
+            <div class="field-hint" style="margin-top:4px;">Política de Cancelación: <strong>${escapeHtml(policy.nombre)}</strong> — ${escapeHtml(policy.resumen)}${payBreak.comisionPasarela > 0 ? ' Si cancelas tú, la comisión de la pasarela (2%) no se devuelve.' : ''}</div>
           </div>
 
           <div class="notice" style="border:1px solid var(--borde); border-radius:10px; padding:12px 14px; margin-bottom:12px;">
@@ -5973,7 +5968,7 @@
       });
     } else if (w.step === 2) {
       const opts = [
-        { key: 'google', title: 'Google Calendar (Sincronización bidireccional)', desc: 'Conecta tu cuenta Google Calendar para sincronizar reservas y bloqueos automáticamente. Incluido desde Plan 1 — Presencia Digital.', locked: !caps.permiteGoogleCalendar },
+        { key: 'google', title: 'Google Calendar', desc: 'Tus reservas de BioTour se copian solas a tu Google Calendar. Conéctalo después en la pestaña Configuración. Incluido desde Plan 1 — Presencia Digital.', locked: !caps.permiteGoogleCalendar },
         { key: 'cuaderno', title: 'Cuaderno / WhatsApp', desc: 'Bloqueas en 1 toque las reservas recibidas fuera de BioTour.', locked: false },
         { key: 'booking', title: 'Exportación iCal (.ics) — Opción secundaria', desc: 'Enlace .ics opcional para calendarios externos como Booking o Airbnb.', locked: !caps.permiteIcal }
       ];
@@ -6074,7 +6069,6 @@
     const todayIso = isoOffset(0);
     const pendientes = [];
     const enCurso = [];
-    const terminanHoy = [];
     const proximas = [];
     const historial = [];
     const rechazadas = [];
@@ -6083,7 +6077,6 @@
       if (r.estado === 'Pendiente') {
         pendientes.push(r);
       } else if (r.estado === 'Reservado') {
-        if (r.fechaFin === todayIso) terminanHoy.push(r);
         if (r.fechaInicio <= todayIso && r.fechaFin >= todayIso) enCurso.push(r);
         else if (r.fechaInicio > todayIso) proximas.push(r);
         else historial.push(r);
@@ -6095,7 +6088,7 @@
         rechazadas.push(r);
       }
     });
-    return { todayIso, pendientes, enCurso, terminanHoy, proximas, historial, rechazadas };
+    return { todayIso, pendientes, enCurso, proximas, historial, rechazadas };
   }
 
   function openEmpQuickManualModal(emp, ficha, prefillDate = null, prefillSlot = null, prefillUnitId = null) {
@@ -6137,7 +6130,7 @@
             ? `<div class="field"><label for="quick-manual-unit">Unidad / servicio</label><select id="quick-manual-unit">${units.map((u) => `<option value="${escapeHtml(u.id)}" ${u.id === targetUnitId ? 'selected' : ''}>${escapeHtml(u.nombre)} (${u.tipo === 'experiencia' ? 'Turnos' : `Cupos: ${u.stock || 1}`})</option>`).join('')}</select></div>`
             : ''
         }
-        <div class="field"><label for="quick-manual-date">Fecha</label><input type="date" id="quick-manual-date" required value="${escapeHtml(defaultDate)}"></div>
+        <div class="field"><label for="quick-manual-date">Fecha</label><input type="date" id="quick-manual-date" required min="${isoOffset(0)}" value="${escapeHtml(defaultDate)}"></div>
         <div id="quick-manual-slot-wrap">${buildSlotFieldHtml(targetUnit, defaultSlot)}</div>
         <div id="quick-manual-qty-wrap">${cantidadFieldHtml(targetUnit)}</div>
         <div class="field"><label for="quick-manual-note">Nombre o nota *</label><input type="text" id="quick-manual-note" required placeholder="Ej: Familia Muñoz"></div>
@@ -6176,6 +6169,33 @@
     });
   }
 
+  function openEmpBlockQtyModal(ficha, fecha, unitId, libres) {
+    const unit = (ficha.unidades || []).find((u) => u.id === unitId);
+    if (!unit) return;
+    document.getElementById('emp-quick-modal-title').textContent = `Bloquear ${unit.nombre}`;
+    document.getElementById('emp-quick-modal-body').innerHTML = `
+      <form id="form-emp-block-qty">
+        <p class="field-hint" style="margin-top:0;">${escapeHtml(formatCalDateHuman(fecha))} · ${libres} de ${Store.cuposDe(unit, null)} disponibles. Las que no bloquees siguen a la venta.</p>
+        <div class="field"><label for="block-qty">¿Cuántas quieres bloquear? *</label><select id="block-qty">${Array.from({ length: libres }, (_, i) => `<option value="${i + 1}">${i + 1}${i + 1 === libres ? (libres === 1 ? ' (la última)' : ' (todas)') : ''}</option>`).join('')}</select></div>
+        <div class="field"><label for="block-qty-note">Motivo o nombre (opcional)</label><input type="text" id="block-qty-note" placeholder="Ej: Familia Muñoz, reservó por teléfono"></div>
+        <button type="submit" class="btn btn-danger btn-block">Bloquear</button>
+      </form>
+    `;
+    openModal('modal-emp-quick-action');
+    document.getElementById('form-emp-block-qty').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try {
+        const cantidad = document.getElementById('block-qty').value;
+        await Store.registerManualBooking(ficha.id, fecha, document.getElementById('block-qty-note').value, null, unitId, cantidad, 'bloqueo');
+        closeModal('modal-emp-quick-action');
+        showToast(`Bloqueaste ${cantidad} de ${libres} disponibles.`);
+        await renderEmprendedorPanel();
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    });
+  }
+
   function openEmpQuickBlockDayModal(_emp, ficha) {
     const units = Array.isArray(ficha.unidades) ? ficha.unidades : [];
     const activeUnitId = appState.calUnitId && appState.calUnitId !== 'all' ? appState.calUnitId : '';
@@ -6187,7 +6207,7 @@
             ? `<div class="field"><label for="quick-block-unit">Aplicar a</label><select id="quick-block-unit"><option value="">Todo el recinto</option>${units.map((u) => `<option value="${escapeHtml(u.id)}" ${u.id === activeUnitId ? 'selected' : ''}>Solo ${escapeHtml(u.nombre)}</option>`).join('')}</select></div>`
             : ''
         }
-        <div class="field"><label for="quick-block-date">Fecha</label><input type="date" id="quick-block-date" required value="${escapeHtml(appState.calBlockDate || isoOffset(2))}"></div>
+        <div class="field"><label for="quick-block-date">Fecha</label><input type="date" id="quick-block-date" required min="${isoOffset(0)}" value="${escapeHtml(appState.calSelectedDate || isoOffset(0))}"></div>
         <div class="field"><label for="quick-block-note">Motivo (opcional)</label><input type="text" id="quick-block-note" placeholder="Ej: Mantención o evento privado"></div>
         <button type="submit" class="btn btn-danger btn-block">Cerrar día completo</button>
       </form>
@@ -6210,61 +6230,6 @@
         showToast(err.message, true);
       }
     });
-  }
-
-  function renderEmpTodayRail(emp, ficha, reservasEmp, caps) {
-    const rail = document.getElementById('emp-today-rail');
-    if (!rail) return;
-    const cls = classifyEmpReservas(reservasEmp);
-    const expired24hCount = cls.pendientes.filter((r) => r.porVencer24h).length;
-
-    rail.innerHTML = `
-      <div class="emp-today-metrics">
-        <strong style="font-family:var(--font-heading); font-size:1.05rem; color:var(--verde-musgo); margin-right:4px;">Hoy</strong>
-        <span class="badge badge-cupon">${escapeHtml(caps.plan.nombre)}</span>
-        <button type="button" class="emp-strip-pill ${cls.pendientes.length > 0 ? 'is-alert' : ''}" id="today-jump-pendientes">
-          <span>Por aprobar</span>
-          ${expired24hCount > 0 ? '<span class="today-tag-24h">+24h</span>' : ''}
-          <strong>${cls.pendientes.length}</strong>
-        </button>
-        <button type="button" class="emp-strip-pill" id="today-jump-encurso">
-          <span>En curso / Llegan</span>
-          <strong>${cls.enCurso.length}</strong>
-        </button>
-        <span class="emp-strip-pill" style="cursor:default;">
-          <span>Salidas hoy</span>
-          <strong>${cls.terminanHoy.length}</strong>
-          ${cls.terminanHoy.length > 0 ? '<button type="button" class="btn-rail-inline" id="btn-close-todays-checkouts" style="margin-left:4px;">Cerrar</button>' : ''}
-        </span>
-      </div>
-      <div class="emp-today-actions">
-        <button type="button" class="btn btn-primary btn-sm" id="btn-emp-quick-manual">+ Reserva Tel/WA</button>
-        <button type="button" class="btn btn-outline btn-sm" id="btn-emp-quick-block-day">Cerrar día</button>
-      </div>
-    `;
-
-    document.getElementById('today-jump-pendientes').addEventListener('click', () => {
-      appState.empTab = 'reservas';
-      appState.empResFilter = 'pendientes';
-      renderEmprendedorPanel();
-    });
-    document.getElementById('today-jump-encurso').addEventListener('click', () => {
-      appState.empTab = 'reservas';
-      appState.empResFilter = 'en_curso';
-      renderEmprendedorPanel();
-    });
-    const closeBtn = document.getElementById('btn-close-todays-checkouts');
-    if (closeBtn) {
-      closeBtn.addEventListener('click', async () => {
-        const res = await Store.completeTodaysCheckouts(emp.id);
-        if (res.count > 0) {
-          showToast(`${res.count} salida(s) archivadas.`);
-          await renderEmprendedorPanel();
-        }
-      });
-    }
-    document.getElementById('btn-emp-quick-manual').addEventListener('click', () => openEmpQuickManualModal(emp, ficha));
-    document.getElementById('btn-emp-quick-block-day').addEventListener('click', () => openEmpQuickBlockDayModal(emp, ficha));
   }
 
   // --- Integración Google Calendar (backend opcional) ---
@@ -6316,6 +6281,7 @@
       };
       const [msg, isErr] = messages[status] || ['', false];
       if (msg) showToast(msg, isErr);
+      appState.empTab = 'configuracion';
       // Limpia la query para que no se repita al recargar.
       params.delete('gcal');
       const clean = window.location.pathname + (params.toString() ? `?${params}` : '') + '#panel';
@@ -6351,8 +6317,6 @@
     const fichas = await Store.getFichas({ includePaused: true });
     const ficha = fichas.find((f) => f.emprendedorId === emp.id) || fichas[0];
     const reservasEmp = await Store.getReservas({ emprendedorId: emp.id });
-
-    renderEmpTodayRail(emp, ficha, reservasEmp, caps);
 
     const porResolver = reservasPorResolver(reservasEmp);
     const pendingResCount = new Set([
@@ -6391,7 +6355,7 @@
 
     const container = document.getElementById('emp-tab-content');
     if (appState.empTab === 'calendario') {
-      await renderEmpCalendarTab(container, emp, ficha, reservasEmp, caps);
+      await renderEmpCalendarTab(container, emp, ficha, reservasEmp);
     } else if (appState.empTab === 'reservas') {
       await renderEmpReservasTab(container, emp, ficha);
     } else if (appState.empTab === 'oferta') {
@@ -6485,10 +6449,14 @@
   // Reservas anotadas y cupos de la ficha que se está viendo en el calendario del emprendedor.
   let calAnotaciones = [];
   let calCupos = () => 0;
+  // Las empresas con reservas en línea no anotan a mano: solo los negocios en modo Vitrina.
+  let calPuedeAnotar = false;
 
   function renderAnotacionesHtml(lista) {
     return lista
-      .map((a) => `<div class="day-slot-simple"><div><span class="badge badge-comuna">Tel/WA · ${a.cantidad}</span><span class="day-slot-note">${escapeHtml(a.nota)}</span></div><button type="button" class="btn btn-outline btn-xs" data-anot-del="${escapeHtml(a.id)}" aria-label="Quitar anotación de ${escapeHtml(a.nota)}">Quitar</button></div>`)
+      .map((a) => a.tipo === 'bloqueo'
+        ? `<div class="day-slot-simple"><div><span class="badge badge-rechazado">Bloqueadas · ${a.cantidad}</span><span class="day-slot-note">${escapeHtml(a.nota)}</span></div><button type="button" class="btn btn-outline btn-xs" data-anot-del="${escapeHtml(a.id)}">Liberar</button></div>`
+        : `<div class="day-slot-simple"><div><span class="badge badge-comuna">Tel/WA · ${a.cantidad}</span><span class="day-slot-note">${escapeHtml(a.nota)}</span></div><button type="button" class="btn btn-outline btn-xs" data-anot-del="${escapeHtml(a.id)}" aria-label="Quitar anotación de ${escapeHtml(a.nota)}">Quitar</button></div>`)
       .join('');
   }
 
@@ -6559,6 +6527,7 @@
       cierreGeneral,
       anotDia,
       anotCount: anotaciones.length,
+      bloqCount: anotaciones.filter((a) => a.tipo === 'bloqueo').length,
       slotStates,
       manualCount,
       freeSlotsCount,
@@ -6607,6 +6576,11 @@
       ? `<button type="button" class="btn btn-outline btn-xs" data-day-reopen="${escapeHtml(snap.isoDate)}">Reabrir todo el emprendimiento</button>`
       : `<button type="button" class="btn btn-outline btn-xs" data-day-reopen="${escapeHtml(snap.isoDate)}" ${unitAttr}>Reabrir día</button>`;
 
+    // Con varias unidades iguales, "Bloquear" pregunta cuántas cerrar.
+    const bloquearBtn = unit && !isExp && snap.stockTotal > 1
+      ? `<button type="button" class="btn btn-outline btn-xs" data-block-qty-date="${escapeHtml(snap.isoDate)}" data-block-qty-max="${snap.stockLibre}" ${unitAttr}>Bloquear</button>`
+      : '';
+
     if (showFullDayBand) {
       let bodyHtml = '';
       let bandCls = 'libre';
@@ -6615,20 +6589,20 @@
         bandCls = snap.fullDayReservas.some((r) => r.estado === 'Pendiente') ? 'pendiente' : (snap.stockLibre > 0 ? 'parcial' : 'ocupado');
         bodyHtml = `<div class="day-booking-stack">${snap.fullDayReservas.map(renderAgendaBookingMiniRow).join('')}</div>${
           snap.stockLibre > 0 && !isExp
-            ? `<div class="day-slot-simple" style="margin-top:6px;"><span class="day-slot-free-text">Aún quedan ${snap.stockLibre} de ${snap.stockTotal} disponibles</span><button type="button" class="btn btn-outline btn-xs" data-slot-manual-date="${escapeHtml(snap.isoDate)}" data-slot-manual-name="Día completo" ${unitAttr}>+ Tel/WA</button></div>`
+            ? `<div class="day-slot-simple" style="margin-top:6px;"><span class="day-slot-free-text">Aún quedan ${snap.stockLibre} de ${snap.stockTotal} disponibles</span><div class="day-slot-mini-actions">${bloquearBtn}${calPuedeAnotar ? `<button type="button" class="btn btn-outline btn-xs" data-slot-manual-date="${escapeHtml(snap.isoDate)}" data-slot-manual-name="Día completo" ${unitAttr}>+ Tel/WA</button>` : ''}</div></div>`
             : ''
         }`;
       } else if (snap.isWholeDayManual) {
         bandCls = 'manual';
         bodyHtml = `<div class="day-slot-simple"><div><span class="badge badge-rechazado">Cerrado manual</span><span class="day-slot-note">${escapeHtml(snap.wholeDayDisp.nota || '')}</span></div>${reabrirBtn}</div>`;
       } else {
-        bodyHtml = `<div class="day-slot-simple"><span class="day-slot-free-text">Disponible${stockInfo}</span><div class="day-slot-mini-actions"><button type="button" class="btn btn-outline btn-xs" data-slot-toggle-date="${escapeHtml(snap.isoDate)}" data-slot-toggle-name="Día completo" ${unitAttr}>Bloquear</button><button type="button" class="btn btn-outline btn-xs" data-slot-manual-date="${escapeHtml(snap.isoDate)}" data-slot-manual-name="Día completo" ${unitAttr}>+ Tel/WA</button></div></div>`;
+        bodyHtml = `<div class="day-slot-simple"><span class="day-slot-free-text">Disponible${stockInfo}</span><div class="day-slot-mini-actions">${bloquearBtn || `<button type="button" class="btn btn-outline btn-xs" data-slot-toggle-date="${escapeHtml(snap.isoDate)}" data-slot-toggle-name="Día completo" ${unitAttr}>Bloquear</button>`}${calPuedeAnotar ? `<button type="button" class="btn btn-outline btn-xs" data-slot-manual-date="${escapeHtml(snap.isoDate)}" data-slot-manual-name="Día completo" ${unitAttr}>+ Tel/WA</button>` : ''}</div></div>`;
       }
       if (snap.anotDia.length > 0 && !snap.isWholeDayManual) {
         if (snap.fullDayReservas.length === 0) {
           bandCls = snap.stockLibre > 0 ? 'parcial' : 'manual';
           bodyHtml = snap.stockLibre > 0
-            ? `<div class="day-slot-simple"><span class="day-slot-free-text">Quedan ${snap.stockLibre} de ${snap.stockTotal}</span><button type="button" class="btn btn-outline btn-xs" data-slot-manual-date="${escapeHtml(snap.isoDate)}" data-slot-manual-name="Día completo" ${unitAttr}>+ Tel/WA</button></div>`
+            ? `<div class="day-slot-simple"><span class="day-slot-free-text">Quedan ${snap.stockLibre} de ${snap.stockTotal}</span><div class="day-slot-mini-actions">${bloquearBtn}${calPuedeAnotar ? `<button type="button" class="btn btn-outline btn-xs" data-slot-manual-date="${escapeHtml(snap.isoDate)}" data-slot-manual-name="Día completo" ${unitAttr}>+ Tel/WA</button>` : ''}</div></div>`
             : '';
         }
         bodyHtml = renderAnotacionesHtml(snap.anotDia) + bodyHtml;
@@ -6648,11 +6622,11 @@
             : `<button type="button" class="btn btn-outline btn-xs" data-slot-toggle-date="${escapeHtml(snap.isoDate)}" data-slot-toggle-name="${escapeHtml(st.slot)}" ${st.general ? '' : unitAttr}>Liberar</button>`
         }</div>`;
       } else {
-        bodyHtml = `<div class="day-slot-simple"><span class="day-slot-free-text">Turno disponible</span><div class="day-slot-mini-actions"><button type="button" class="btn btn-outline btn-xs" data-slot-toggle-date="${escapeHtml(snap.isoDate)}" data-slot-toggle-name="${escapeHtml(st.slot)}" ${unitAttr}>Bloquear</button><button type="button" class="btn btn-outline btn-xs" data-slot-manual-date="${escapeHtml(snap.isoDate)}" data-slot-manual-name="${escapeHtml(st.slot)}" ${unitAttr}>+ Tel/WA</button></div></div>`;
+        bodyHtml = `<div class="day-slot-simple"><span class="day-slot-free-text">Turno disponible</span><div class="day-slot-mini-actions"><button type="button" class="btn btn-outline btn-xs" data-slot-toggle-date="${escapeHtml(snap.isoDate)}" data-slot-toggle-name="${escapeHtml(st.slot)}" ${unitAttr}>Bloquear</button>${calPuedeAnotar ? `<button type="button" class="btn btn-outline btn-xs" data-slot-manual-date="${escapeHtml(snap.isoDate)}" data-slot-manual-name="${escapeHtml(st.slot)}" ${unitAttr}>+ Tel/WA</button>` : ''}</div></div>`;
       }
       if (unit && !(st.dispEntry && st.dispEntry.estado === 'manual') && !st.blockedByWholeDay && (st.anot.length > 0 || st.reservas.length > 0)) {
         const libre = st.quedan > 0
-          ? `<div class="day-slot-simple"><span class="day-slot-free-text">Quedan ${st.quedan} de ${Store.cuposDe(unit, st.slot)} cupos</span><div class="day-slot-mini-actions">${st.reservas.length === 0 ? `<button type="button" class="btn btn-outline btn-xs" data-slot-toggle-date="${escapeHtml(snap.isoDate)}" data-slot-toggle-name="${escapeHtml(st.slot)}" ${unitAttr}>Bloquear</button>` : ''}<button type="button" class="btn btn-outline btn-xs" data-slot-manual-date="${escapeHtml(snap.isoDate)}" data-slot-manual-name="${escapeHtml(st.slot)}" ${unitAttr}>+ Tel/WA</button></div></div>`
+          ? `<div class="day-slot-simple"><span class="day-slot-free-text">Quedan ${st.quedan} de ${Store.cuposDe(unit, st.slot)} cupos</span><div class="day-slot-mini-actions">${st.reservas.length === 0 ? `<button type="button" class="btn btn-outline btn-xs" data-slot-toggle-date="${escapeHtml(snap.isoDate)}" data-slot-toggle-name="${escapeHtml(st.slot)}" ${unitAttr}>Bloquear</button>` : ''}${calPuedeAnotar ? `<button type="button" class="btn btn-outline btn-xs" data-slot-manual-date="${escapeHtml(snap.isoDate)}" data-slot-manual-name="${escapeHtml(st.slot)}" ${unitAttr}>+ Tel/WA</button>` : ''}</div></div>`
           : '<span class="day-slot-free-text">Sin cupos</span>';
         bodyHtml = (st.reservas.length > 0 ? `<div class="day-booking-stack">${st.reservas.map(renderAgendaBookingMiniRow).join('')}</div>` : '') + renderAnotacionesHtml(st.anot) + libre;
       }
@@ -6696,7 +6670,7 @@
               <p class="day-agenda-summary">${totalRes} reserva(s) activa(s) en ${units.length} unidad(es)</p>
             </div>
             <div class="day-agenda-head-actions">
-              <button type="button" class="btn btn-primary btn-xs" data-slot-manual-date="${escapeHtml(isoDate)}" data-slot-manual-name="Día completo">+ Anotar tel/WA</button>
+              ${calPuedeAnotar ? `<button type="button" class="btn btn-primary btn-xs" data-slot-manual-date="${escapeHtml(isoDate)}" data-slot-manual-name="Día completo">+ Anotar tel/WA</button>` : ''}
             </div>
           </div>
           ${unitBlocks}
@@ -6715,10 +6689,10 @@
         <div class="day-agenda-head">
           <div>
             <h4 class="day-agenda-title">${escapeHtml(formatCalDateHuman(snap.isoDate))}${activeUnit ? ` — ${escapeHtml(activeUnit.nombre)}` : ''}</h4>
-            <p class="day-agenda-summary">${snap.activeReservas.length} reserva(s) · ${snap.manualCount} bloqueo(s)${snap.anotCount ? ` · ${snap.anotCount} anotada(s)` : ''}${activeUnit && activeUnit.tipo !== 'experiencia' ? ` · Stock ${snap.stockLibre}/${snap.stockTotal}` : ''}</p>
+            <p class="day-agenda-summary">${snap.activeReservas.length} reserva(s) · ${snap.manualCount + snap.bloqCount} bloqueo(s)${snap.anotCount > snap.bloqCount ? ` · ${snap.anotCount - snap.bloqCount} anotada(s)` : ''}${activeUnit && activeUnit.tipo !== 'experiencia' ? ` · Stock ${snap.stockLibre}/${snap.stockTotal}` : ''}</p>
           </div>
           <div class="day-agenda-head-actions">
-            <button type="button" class="btn btn-primary btn-xs" data-slot-manual-date="${escapeHtml(snap.isoDate)}" data-slot-manual-name="${escapeHtml(snap.customSlots.length > 0 ? snap.customSlots[0] : 'Día completo')}" ${unitAttr}>+ Anotar tel/WA</button>
+            ${calPuedeAnotar ? `<button type="button" class="btn btn-primary btn-xs" data-slot-manual-date="${escapeHtml(snap.isoDate)}" data-slot-manual-name="${escapeHtml(snap.customSlots.length > 0 ? snap.customSlots[0] : 'Día completo')}" ${unitAttr}>+ Anotar tel/WA</button>` : ''}
             ${dayActionBtn}
           </div>
         </div>
@@ -6727,20 +6701,12 @@
     `;
   }
 
-  async function renderEmpCalendarTab(container, emp, ficha, reservasEmpArg, caps) {
-    // Con señal débil la consulta a Google Calendar puede tardar: mostrar que está cargando
-    if (!container.querySelector('.cal-grid, .cal-agenda, .gcal-connect-card')) {
-      container.innerHTML = '<div class="panel-tab-loading" role="status">Cargando calendario…</div>';
-    }
+  async function renderEmpCalendarTab(container, emp, ficha, reservasEmpArg) {
     const disp = await Store.getDisponibilidad(ficha.id);
     calAnotaciones = await Store.getAnotaciones(ficha.id);
     calCupos = await Store.getCupos(ficha.id);
+    calPuedeAnotar = Boolean(global.BioTourFormalizacion) && !global.BioTourFormalizacion.getOperatingMode(emp).canUseBookings;
     const reservasEmp = reservasEmpArg || (await Store.getReservas({ emprendedorId: emp.id }));
-    const gcalBackendReady = await gcalReady();
-    let gcalRealStatus = null;
-    if (gcalBackendReady) {
-      try { gcalRealStatus = await global.BioTourGoogleCalendar.getStatus(emp.id); } catch (_) { gcalRealStatus = null; }
-    }
     // Si mientras esperábamos el usuario cambió de pestaña o de emprendimiento, no pisar la vista actual
     if (appState.empTab !== 'calendario' || appState.empId !== emp.id) return;
     const units = Array.isArray(ficha.unidades) ? ficha.unidades : [];
@@ -6757,7 +6723,6 @@
     const startWeekday = (firstDay.getDay() + 6) % 7;
     const monthLabel = firstDay.toLocaleDateString('es-CL', { month: 'long', year: 'numeric' });
     const todayIso = isoOffset(0);
-    const icalUrl = (gcalRealStatus && gcalRealStatus.icalUrl) || `https://biotour.cl/ical/${emp.id}.ics`;
 
     const rawSlots = activeUnit
       ? (Array.isArray(activeUnit.bloquesHorarios) && activeUnit.bloquesHorarios.length > 0 ? activeUnit.bloquesHorarios : ['Día completo'])
@@ -6768,7 +6733,7 @@
     if (!calendarSlots.includes(appState.calSlot)) appState.calSlot = 'Día completo';
     const activeSlot = appState.calSlot;
     const viewMode = appState.calViewMode === 'agenda' ? 'agenda' : 'mes';
-    if (!appState.calSelectedDate) appState.calSelectedDate = todayIso;
+    if (!appState.calSelectedDate || appState.calSelectedDate < todayIso) appState.calSelectedDate = todayIso;
 
     const unitSelectorHtml = units.length > 0
       ? units.length <= 5
@@ -6889,6 +6854,8 @@
                 ? `${uSnap.activeReservas.length}r`
                 : uSnap.manualCount > 0
                 ? 'Bloq.'
+                : uSnap.bloqCount === uSnap.anotCount
+                ? `Bloq. ${uSnap.stockTotal - uSnap.stockLibre}/${uSnap.stockTotal}`
                 : 'Tel/WA';
               pills.push(`<span class="gcal-mini-pill" style="background:${getUnitCalColor(idx)};">${escapeHtml(shortName)} · ${statusTxt}</span>`);
             }
@@ -6927,8 +6894,11 @@
           }
         }
 
+        // Los días pasados solo muestran lo que hubo: no se pueden elegir ni modificar.
+        const isPast = iso < todayIso;
+        if (isPast && cls === 'libre') tag = '';
         cells += `
-          <button type="button" class="cal-day ${cls} ${isSelected ? 'is-selected' : ''} ${isToday ? 'is-today' : ''}" data-cal-date="${iso}">
+          <button type="button" class="cal-day ${cls} ${isPast ? 'is-past' : ''} ${isSelected ? 'is-selected' : ''} ${isToday ? 'is-today' : ''}" data-cal-date="${iso}" ${isPast ? 'disabled' : ''}>
             <span class="cal-day-top"><span class="cal-day-num">${d}</span>${countBadge}</span>
             ${miniEventsHtml || `<span class="cal-tag">${tag}</span>`}
             ${slotBarsHtml}
@@ -6969,66 +6939,7 @@
       mainBodyHtml = `<div class="agenda-days-stack">${sortedDates.map((dIso) => renderDayAgendaPanelHtml(dIso, ficha, disp, reservasEmp, activeUnit)).join('')}</div>`;
     }
 
-    const gcal = (gcalBackendReady && gcalRealStatus)
-      ? {
-          conectado: Boolean(gcalRealStatus.connected),
-          cuentaEmail: gcalRealStatus.email || emp.correo || '',
-          calendarId: gcalRealStatus.calendarId || 'primary',
-          syncBidireccional: false,
-          ultimaSincronizacion: gcalRealStatus.lastSync || null,
-          _real: true
-        }
-      : (emp.googleCalendar || { conectado: false, cuentaEmail: emp.correo || '', calendarId: 'primary', syncBidireccional: true, ultimaSincronizacion: null });
     container.innerHTML = `
-      <div class="panel-card gcal-connect-card" style="margin-bottom:14px;">
-        <div class="item-card-head" style="margin-bottom:8px;">
-          <div>
-            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-              <h3 style="margin:0;">Sincronización con Google Calendar</h3>
-              <span class="badge ${gcal.conectado && gcal._real ? 'badge-ok' : 'badge-warn'}">${gcal.conectado ? (gcal._real ? '✓ Conectado (BioTour → Google)' : 'Demostración (sin cuenta real)') : 'Sin conectar'}</span>
-              <span class="badge badge-bosque">Incluido en ${escapeHtml(caps.plan.nombre)}</span>
-            </div>
-            <p class="field-hint" style="margin:4px 0 0;">
-              ${
-                gcal.conectado
-                  ? `Cuenta vinculada: <strong>${escapeHtml(gcal.cuentaEmail || emp.correo)}</strong> · Calendario: <code>${escapeHtml(gcal.calendarId || 'primary')}</code>${gcal.ultimaSincronizacion ? ` · Última sincronización: ${formatDateTime(gcal.ultimaSincronizacion)}` : ''}`
-                  : 'Conecta tu cuenta de Google Calendar para mantener tus reservas y bloqueos sincronizados automáticamente.'
-              }
-            </p>
-          </div>
-          <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            ${
-              gcal.conectado
-                ? `<button type="button" class="btn btn-forest btn-sm" id="btn-gcal-sync-now">Sincronizar ahora</button>
-                   <button type="button" class="btn btn-outline btn-sm" id="btn-gcal-disconnect">Desconectar</button>`
-                : ''
-            }
-          </div>
-        </div>
-        ${
-          !gcal.conectado
-            ? `<form id="form-gcal-connect" class="form-grid-3" style="align-items:end; margin-bottom:8px;">
-                <div class="field" style="margin-bottom:0;">
-                  <label for="gcal-email">Cuenta Google (Gmail / Workspace) *</label>
-                  <input type="email" id="gcal-email" required value="${escapeHtml(gcal.cuentaEmail || emp.correo || '')}" placeholder="reservas@miemprendimiento.cl">
-                </div>
-                <div class="field" style="margin-bottom:0;">
-                  <label for="gcal-calid">ID de Calendario</label>
-                  <input type="text" id="gcal-calid" value="${escapeHtml(gcal.calendarId || 'primary')}" placeholder="primary">
-                </div>
-                <button type="submit" class="btn btn-primary">Conectar Google Calendar</button>
-              </form>`
-            : ''
-        }
-        <details class="cal-sync-compact" style="margin:6px 0 0;">
-          <summary>
-            <span class="cal-sync-summary-left"><span>Exportación iCal (.ics) para Booking / Airbnb</span></span>
-            <button type="button" class="cal-sync-copy-inline" id="btn-copy-ical-feed" data-ical-url="${escapeHtml(icalUrl)}">${gcalBackendReady && gcal.conectado ? 'Copiar enlace .ics' : 'Descargar .ics'}</button>
-          </summary>
-          <div class="cal-sync-details-body">${gcalBackendReady && gcal.conectado ? `<span class="ical-url-pill">${escapeHtml(icalUrl)}</span>` : '<span class="field-hint" style="margin:0;">Sin backend conectado: usa “Descargar .ics” para un archivo con tu disponibilidad. El enlace suscribible se activa al conectar Google Calendar en el servidor.</span>'}</div>
-        </details>
-      </div>
-
       <div class="panel-card" data-tour="emp-calendar">
         <div class="gcal-toolbar">
           <div class="gcal-toolbar-left">
@@ -7047,6 +6958,7 @@
                 ? `<button type="button" class="btn btn-outline btn-sm" id="btn-toggle-horarios-editor">${appState.calShowHorariosEditor ? 'Ocultar horarios' : 'Horarios'}</button>`
                 : ''
             }
+            <button type="button" class="btn btn-outline btn-sm" id="btn-emp-quick-block-day">Cerrar día</button>
             <div class="cal-view-switch" role="tablist">
               <button type="button" class="cal-view-btn ${viewMode === 'mes' ? 'active' : ''}" data-cal-view="mes">Mes</button>
               <button type="button" class="cal-view-btn ${viewMode === 'agenda' ? 'active' : ''}" data-cal-view="agenda">Agenda</button>
@@ -7059,92 +6971,7 @@
       </div>
     `;
 
-    const gcalConnectForm = document.getElementById('form-gcal-connect');
-    if (gcalConnectForm) {
-      gcalConnectForm.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        try {
-          const calId = document.getElementById('gcal-calid').value || 'primary';
-          if (gcalBackendReady) {
-            // Integración real: el usuario autoriza en Google (consentimiento OAuth).
-            window.location.href = global.BioTourGoogleCalendar.getConnectUrl(emp.id, calId);
-            return;
-          }
-          await Store.updateGoogleCalendarConfig(emp.id, {
-            conectado: true,
-            cuentaEmail: document.getElementById('gcal-email').value,
-            calendarId: calId,
-            syncBidireccional: true
-          });
-          showToast('Google Calendar conectado (modo simulado).');
-          renderEmprendedorPanel();
-        } catch (err) { showToast(err.message, true); }
-      });
-    }
-    const gcalSyncBtn = document.getElementById('btn-gcal-sync-now');
-    if (gcalSyncBtn) {
-      gcalSyncBtn.addEventListener('click', async () => {
-        try {
-          if (gcalBackendReady && gcal.conectado) {
-            // 1) Publica la disponibilidad (solo fechas) para el feed iCal.
-            await publicarIcal(emp.id, ficha.id);
-            // 2) Empuja a Google los eventos de reservas confirmadas futuras.
-            const futuras = reservasEmp.filter((r) => (r.estado === 'Reservado' || r.estado === 'Completada') && (r.fechaFin || r.fechaInicio) >= todayIso);
-            let fallidas = 0;
-            for (const r of futuras) {
-              try { await global.BioTourGoogleCalendar.pushEvent(emp.id, global.BioTourGoogleCalendar.reservaToEvent(r), r.id); } catch (_) { fallidas += 1; }
-            }
-            // 3) Quita los eventos de reservas canceladas que hubieran quedado.
-            const canceladas = reservasEmp.filter((r) => r.estado === 'Cancelada' && (r.fechaFin || r.fechaInicio) >= todayIso);
-            for (const r of canceladas) {
-              try { await global.BioTourGoogleCalendar.deleteEvent(emp.id, r.id); } catch (_) { fallidas += 1; }
-            }
-            showToast(
-              fallidas > 0
-                ? `Google Calendar rechazó ${fallidas} de ${futuras.length + canceladas.length} cambio(s). Intenta de nuevo o vuelve a conectar la cuenta.`
-                : `Sincronizado: ${futuras.length} evento(s) en Google y feed iCal actualizado.`,
-              fallidas > 0
-            );
-          } else {
-            await Store.syncGoogleCalendarNow(emp.id);
-            showToast('Google Calendar sincronizado (modo simulado).');
-          }
-          renderEmprendedorPanel();
-        } catch (err) { showToast(err.message, true); }
-      });
-    }
-    const gcalDiscBtn = document.getElementById('btn-gcal-disconnect');
-    if (gcalDiscBtn) {
-      gcalDiscBtn.addEventListener('click', async () => {
-        const ok = await showConfirmDialog('¿Desconectar Google Calendar? Dejarán de sincronizarse los bloqueos automáticos.', { okLabel: 'Sí, desconectar', danger: true });
-        if (!ok) return;
-        try {
-          if (gcalBackendReady) {
-            await global.BioTourGoogleCalendar.disconnect(emp.id);
-          } else {
-            await Store.updateGoogleCalendarConfig(emp.id, { conectado: false, cuentaEmail: gcal.cuentaEmail, calendarId: gcal.calendarId });
-          }
-          showToast('Google Calendar desconectado.');
-          renderEmprendedorPanel();
-        } catch (err) { showToast(err.message, true); }
-      });
-    }
-    const goSubBtn = document.getElementById('btn-cal-go-sub');
-    if (goSubBtn) goSubBtn.addEventListener('click', () => { appState.empTab = 'suscripcion'; renderEmprendedorPanel(); });
-    const copyIcalBtn = document.getElementById('btn-copy-ical-feed');
-    if (copyIcalBtn) copyIcalBtn.addEventListener('click', async (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      if (gcalBackendReady && gcal.conectado) {
-        // Feed real suscribible (Booking/Airbnb leen esta URL).
-        copyToClipboard(copyIcalBtn.getAttribute('data-ical-url'), 'Enlace iCal copiado.');
-      } else {
-        // Sin backend: descarga un .ics real generado en el navegador.
-        const icalEvents = global.BioTourGoogleCalendar.buildIcalEvents(reservasEmp, await Store.getDisponibilidadIcal(ficha.id));
-        global.BioTourGoogleCalendar.downloadIcs(icalEvents, emp.id);
-        showToast('Archivo .ics descargado con tu disponibilidad.');
-      }
-    });
+    document.getElementById('btn-emp-quick-block-day').addEventListener('click', () => openEmpQuickBlockDayModal(emp, ficha));
     const todayBtn = document.getElementById('cal-today');
     if (todayBtn) todayBtn.addEventListener('click', () => { const now = new Date(); appState.calYear = now.getFullYear(); appState.calMonth = now.getMonth(); appState.calSelectedDate = todayIso; renderEmprendedorPanel(); });
     container.querySelectorAll('[data-cal-view]').forEach((b) => b.addEventListener('click', () => { appState.calViewMode = b.getAttribute('data-cal-view'); renderEmprendedorPanel(); }));
@@ -7251,8 +7078,9 @@
         await renderEmprendedorPanel();
       } catch (err) { showToast(err.message, true); }
     }));
+    container.querySelectorAll('[data-block-qty-date]').forEach((b) => b.addEventListener('click', () => openEmpBlockQtyModal(ficha, b.getAttribute('data-block-qty-date'), b.getAttribute('data-slot-unit-id'), Number(b.getAttribute('data-block-qty-max')))));
     container.querySelectorAll('[data-anot-del]').forEach((b) => b.addEventListener('click', async () => {
-      try { await Store.removeAnotacion(b.getAttribute('data-anot-del')); showToast('Anotación quitada.'); await renderEmprendedorPanel(); } catch (err) { showToast(err.message, true); }
+      try { const quitada = await Store.removeAnotacion(b.getAttribute('data-anot-del')); showToast(quitada.tipo === 'bloqueo' ? 'Unidades liberadas.' : 'Anotación quitada.'); await renderEmprendedorPanel(); } catch (err) { showToast(err.message, true); }
     }));
     container.querySelectorAll('[data-slot-manual-date]').forEach((b) => b.addEventListener('click', () => openEmpQuickManualModal(emp, ficha, b.getAttribute('data-slot-manual-date'), b.getAttribute('data-slot-manual-name'), b.getAttribute('data-slot-unit-id') || null)));
     container.querySelectorAll('[data-day-close]').forEach((b) => b.addEventListener('click', async () => { try { await Store.blockFullDay(ficha.id, b.getAttribute('data-day-close'), 'Día cerrado completo', b.getAttribute('data-slot-unit-id') || null); showToast('Día cerrado.'); await renderEmprendedorPanel(); } catch (err) { showToast(err.message, true); } }));
@@ -7280,7 +7108,10 @@
       { key: 'historial', label: 'Historial', list: cls.historial },
       { key: 'rechazadas', label: 'Rechazadas', list: cls.rechazadas }
     ];
-    if (!tabs.some((tItem) => tItem.key === appState.empResFilter)) appState.empResFilter = 'pendientes';
+    if (!tabs.some((tItem) => tItem.key === appState.empResFilter)) {
+      // Abre donde hay algo que ver: primero lo que espera una acción.
+      appState.empResFilter = (['pendientes', 'en_curso', 'proximas'].map((k) => tabs.find((tItem) => tItem.key === k)).find((tItem) => tItem && tItem.list.length > 0) || tabs[0]).key;
+    }
 
     const { reprogramaciones, reembolsos } = reservasPorResolver(reservas);
     const bandejaDe = (r) => (tabs.find((tItem) => tItem.list.includes(r)) || tabs[0]).key;
@@ -7316,7 +7147,7 @@
 
       if (filtered.length === 0) {
         const emptyMsgs = {
-          pendientes: 'Sin vouchers por revisar. Cuando un viajero solicite una reserva y adjunte su comprobante, aparecerá aquí para que lo apruebes.',
+          pendientes: 'No tienes pagos por revisar. Las reservas pagadas en línea se confirman solas y aparecen en "Próximas".',
           proximas: 'No tienes reservas confirmadas próximas. Las reservas aprobadas con fecha futura se mostrarán aquí.',
           en_curso: 'Nadie tiene llegada o salida hoy. Las estadías y experiencias de la jornada aparecen en esta bandeja.',
           historial: 'Aún no hay reservas completadas o canceladas en tu historial.',
@@ -7429,8 +7260,9 @@
       wrap.querySelectorAll('[data-provider-cancel]').forEach((btn) => btn.addEventListener('click', async () => {
         const id = btn.getAttribute('data-provider-cancel');
         const res = reservas.find((r) => r.id === id);
-        const base = res ? Number(res.montoRealRecibido != null ? res.montoRealRecibido : res.montoAnticipo50 || 0) : 0;
-        if (!(await showConfirmDialog(`¿Cancelar esta reserva confirmada? El viajero tiene derecho a la devolución del 100% (${formatCLP(base)}), que deberás transferir en máximo 3 días hábiles.`, { okLabel: 'Sí, cancelar', danger: true }))) return;
+        const base = Store.montoPagado(res);
+        const conComision = res && Number(res.recargoPasarela) > 0 ? ', incluida la comisión de la pasarela' : '';
+        if (!(await showConfirmDialog(`¿Cancelar esta reserva confirmada? El viajero tiene derecho a la devolución del 100% (${formatCLP(base)}${conComision}), que deberás transferir en máximo 3 días hábiles.`, { okLabel: 'Sí, cancelar', danger: true }))) return;
         try {
           const { reserva } = await Store.cancelReservaByProvider(id, 'Cancelación por el prestador');
           sincronizarConGoogle(reserva, { avisar: true });
@@ -7950,7 +7782,175 @@
     });
   }
 
-  async function renderEmpConfiguracionTab(container, emp, ficha, _caps) {
+  // Tarjeta de Google Calendar e iCal (pestaña Configuración).
+  async function renderEmpGoogleSection(container, emp, ficha, caps) {
+    container.innerHTML = '<div class="panel-tab-loading" role="status">Consultando Google Calendar…</div>';
+    const reservasEmp = await Store.getReservas({ emprendedorId: emp.id });
+    const gcalBackendReady = await gcalReady();
+    let gcalRealStatus = null;
+    if (gcalBackendReady) {
+      try { gcalRealStatus = await global.BioTourGoogleCalendar.getStatus(emp.id); } catch (_) { gcalRealStatus = null; }
+    }
+    // Si mientras esperábamos se cambió de pestaña, la sección ya no está en pantalla.
+    if (!container.isConnected) return;
+    const todayIso = isoOffset(0);
+    const icalUrl = (gcalRealStatus && gcalRealStatus.icalUrl) || `https://biotour.cl/ical/${emp.id}.ics`;
+    const gcal = (gcalBackendReady && gcalRealStatus)
+      ? {
+          conectado: Boolean(gcalRealStatus.connected),
+          cuentaEmail: gcalRealStatus.email || emp.correo || '',
+          calendarId: gcalRealStatus.calendarId || 'primary',
+          syncBidireccional: false,
+          ultimaSincronizacion: gcalRealStatus.lastSync || null,
+          _real: true
+        }
+      : (emp.googleCalendar || { conectado: false, cuentaEmail: emp.correo || '', calendarId: 'primary', syncBidireccional: true, ultimaSincronizacion: null });
+    container.innerHTML = `
+      <div class="panel-card gcal-connect-card" style="margin-top:14px;">
+        <div class="item-card-head" style="margin-bottom:8px;">
+          <div>
+            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+              <h3 style="margin:0;">Sincronización con Google Calendar</h3>
+              <span class="badge ${gcal.conectado && gcal._real ? 'badge-ok' : 'badge-warn'}">${gcal.conectado ? (gcal._real ? '✓ Conectado (BioTour → Google)' : 'Demostración (sin cuenta real)') : 'Sin conectar'}</span>
+              <span class="badge badge-bosque">Incluido en ${escapeHtml(caps.plan.nombre)}</span>
+            </div>
+            <p class="field-hint" style="margin:4px 0 0;">
+              ${
+                gcal.conectado
+                  ? `Cuenta vinculada: <strong>${escapeHtml(gcal.cuentaEmail || emp.correo)}</strong> · Calendario: <code>${escapeHtml(gcal.calendarId || 'primary')}</code>${gcal.ultimaSincronizacion ? ` · Última sincronización: ${formatDateTime(gcal.ultimaSincronizacion)}` : ''}`
+                  : 'Conecta tu cuenta y tus reservas de BioTour aparecerán solas en tu Google Calendar.'
+              }
+            </p>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            ${
+              gcal.conectado
+                ? `<button type="button" class="btn btn-forest btn-sm" id="btn-gcal-sync-now">Sincronizar ahora</button>
+                   <button type="button" class="btn btn-outline btn-sm" id="btn-gcal-disconnect">Desconectar</button>`
+                : ''
+            }
+          </div>
+        </div>
+        ${
+          !gcal.conectado
+            ? `<form id="form-gcal-connect" style="margin-bottom:8px;">
+                ${
+                  gcalBackendReady
+                    ? '' /* Google pregunta con qué cuenta entrar */
+                    : `<div class="field">
+                        <label for="gcal-email">Tu correo de Google *</label>
+                        <input type="email" id="gcal-email" required value="${escapeHtml(gcal.cuentaEmail || emp.correo || '')}" placeholder="reservas@miemprendimiento.cl">
+                      </div>`
+                }
+                <button type="submit" class="btn btn-primary">Conectar Google Calendar</button>
+                <details style="margin-top:8px;">
+                  <summary class="field-hint">Opciones avanzadas</summary>
+                  <div class="field" style="margin:8px 0 0;">
+                    <label for="gcal-calid">ID de calendario</label>
+                    <input type="text" id="gcal-calid" value="${escapeHtml(gcal.calendarId || 'primary')}" placeholder="primary">
+                    <p class="field-hint" style="margin:4px 0 0;">Déjalo en "primary" para usar tu calendario principal.</p>
+                  </div>
+                </details>
+              </form>`
+            : ''
+        }
+        <details class="cal-sync-compact" style="margin:6px 0 0;">
+          <summary>
+            <span class="cal-sync-summary-left"><span>Exportación iCal (.ics) para Booking / Airbnb</span></span>
+            <button type="button" class="cal-sync-copy-inline" id="btn-copy-ical-feed" data-ical-url="${escapeHtml(icalUrl)}">${gcalBackendReady && gcal.conectado ? 'Copiar enlace .ics' : 'Descargar .ics'}</button>
+          </summary>
+          <div class="cal-sync-details-body">${gcalBackendReady && gcal.conectado ? `<span class="ical-url-pill">${escapeHtml(icalUrl)}</span>` : '<span class="field-hint" style="margin:0;">Sin backend conectado: usa “Descargar .ics” para un archivo con tu disponibilidad. El enlace suscribible se activa al conectar Google Calendar en el servidor.</span>'}</div>
+        </details>
+      </div>
+    `;
+
+    const gcalConnectForm = document.getElementById('form-gcal-connect');
+    if (gcalConnectForm) {
+      gcalConnectForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        try {
+          const calId = document.getElementById('gcal-calid').value || 'primary';
+          if (gcalBackendReady) {
+            // Integración real: el usuario autoriza en Google (consentimiento OAuth).
+            window.location.href = global.BioTourGoogleCalendar.getConnectUrl(emp.id, calId);
+            return;
+          }
+          await Store.updateGoogleCalendarConfig(emp.id, {
+            conectado: true,
+            cuentaEmail: document.getElementById('gcal-email').value,
+            calendarId: calId,
+            syncBidireccional: true
+          });
+          showToast('Google Calendar conectado (modo simulado).');
+          renderEmprendedorPanel();
+        } catch (err) { showToast(err.message, true); }
+      });
+    }
+    const gcalSyncBtn = document.getElementById('btn-gcal-sync-now');
+    if (gcalSyncBtn) {
+      gcalSyncBtn.addEventListener('click', async () => {
+        try {
+          if (gcalBackendReady && gcal.conectado) {
+            // 1) Publica la disponibilidad (solo fechas) para el feed iCal.
+            await publicarIcal(emp.id, ficha.id);
+            // 2) Empuja a Google los eventos de reservas confirmadas futuras.
+            const futuras = reservasEmp.filter((r) => (r.estado === 'Reservado' || r.estado === 'Completada') && (r.fechaFin || r.fechaInicio) >= todayIso);
+            let fallidas = 0;
+            for (const r of futuras) {
+              try { await global.BioTourGoogleCalendar.pushEvent(emp.id, global.BioTourGoogleCalendar.reservaToEvent(r), r.id); } catch (_) { fallidas += 1; }
+            }
+            // 3) Quita los eventos de reservas canceladas que hubieran quedado.
+            const canceladas = reservasEmp.filter((r) => r.estado === 'Cancelada' && (r.fechaFin || r.fechaInicio) >= todayIso);
+            for (const r of canceladas) {
+              try { await global.BioTourGoogleCalendar.deleteEvent(emp.id, r.id); } catch (_) { fallidas += 1; }
+            }
+            showToast(
+              fallidas > 0
+                ? `Google Calendar rechazó ${fallidas} de ${futuras.length + canceladas.length} cambio(s). Intenta de nuevo o vuelve a conectar la cuenta.`
+                : `Sincronizado: ${futuras.length} evento(s) en Google y feed iCal actualizado.`,
+              fallidas > 0
+            );
+          } else {
+            await Store.syncGoogleCalendarNow(emp.id);
+            showToast('Google Calendar sincronizado (modo simulado).');
+          }
+          renderEmprendedorPanel();
+        } catch (err) { showToast(err.message, true); }
+      });
+    }
+    const gcalDiscBtn = document.getElementById('btn-gcal-disconnect');
+    if (gcalDiscBtn) {
+      gcalDiscBtn.addEventListener('click', async () => {
+        const ok = await showConfirmDialog('¿Desconectar Google Calendar? Dejarán de sincronizarse los bloqueos automáticos.', { okLabel: 'Sí, desconectar', danger: true });
+        if (!ok) return;
+        try {
+          if (gcalBackendReady) {
+            await global.BioTourGoogleCalendar.disconnect(emp.id);
+          } else {
+            await Store.updateGoogleCalendarConfig(emp.id, { conectado: false, cuentaEmail: gcal.cuentaEmail, calendarId: gcal.calendarId });
+          }
+          showToast('Google Calendar desconectado.');
+          renderEmprendedorPanel();
+        } catch (err) { showToast(err.message, true); }
+      });
+    }
+    const copyIcalBtn = document.getElementById('btn-copy-ical-feed');
+    if (copyIcalBtn) copyIcalBtn.addEventListener('click', async (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (gcalBackendReady && gcal.conectado) {
+        // Feed real suscribible (Booking/Airbnb leen esta URL).
+        copyToClipboard(copyIcalBtn.getAttribute('data-ical-url'), 'Enlace iCal copiado.');
+      } else {
+        // Sin backend: descarga un .ics real generado en el navegador.
+        const icalEvents = global.BioTourGoogleCalendar.buildIcalEvents(reservasEmp, await Store.getDisponibilidadIcal(ficha.id));
+        global.BioTourGoogleCalendar.downloadIcs(icalEvents, emp.id);
+        showToast('Archivo .ics descargado con tu disponibilidad.');
+      }
+    });
+  }
+
+  async function renderEmpConfiguracionTab(container, emp, ficha, caps) {
     const opMode = global.BioTourFormalizacion ? global.BioTourFormalizacion.getOperatingMode(emp) : { canUseBookings: true };
 
     container.innerHTML = `
@@ -7998,7 +7998,9 @@
           </form>
         </section>
       </div>
+      <div id="emp-google-section"></div>
     `;
+    renderEmpGoogleSection(document.getElementById('emp-google-section'), emp, ficha, caps);
 
     document.getElementById('form-emp-bank').addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -8173,32 +8175,38 @@
     const ingresos = suma('ingreso', 'realizado');
     const egresos = suma('egreso', 'realizado');
     const porPagar = suma('egreso', 'pendiente');
+    const esVitrina = Boolean(global.BioTourFormalizacion) && !global.BioTourFormalizacion.getOperatingMode(emp).canUseBookings;
+    const sinMovs = todos.length > 0
+      ? 'No hay movimientos con estos filtros.'
+      : esVitrina
+        ? 'Aún no hay movimientos. Las reservas que anotas por teléfono o WhatsApp no llevan monto, por eso no aparecen aquí.'
+        : 'Aún no hay movimientos. Aparecerán aquí cuando recibas reservas pagadas.';
     const opciones = (lista, actual) => lista.map(([v, l]) => `<option value="${escapeHtml(v)}" ${v === actual ? 'selected' : ''}>${escapeHtml(l)}</option>`).join('');
-    const caja = (lbl, val, cls = '') => `<div class="impact-metric-box"><span class="impact-metric-lbl">${lbl}</span><strong class="impact-metric-val ${cls}">${val}</strong></div>`;
+    const caja = (lbl, val, ayuda, cls = '') => `<div class="impact-metric-box"><span class="impact-metric-lbl">${lbl} ${infoTip(ayuda)}</span><strong class="impact-metric-val ${cls}">${val}</strong></div>`;
 
     container.innerHTML = `
       <div class="panel-card" id="emp-cartola">
         <div class="sheet-toolbar">
           <div>
             <h3 style="margin:0;">Cartola de movimientos</h3>
-            <p class="field-hint" style="margin:2px 0 0;">Ingresos y egresos de tus reservas. No incluye reservas Tel/WA (se anotan sin monto) ni el pago de tu plan.</p>
+            <p class="field-hint" style="margin:2px 0 0;">Ingresos y egresos de tus reservas. No incluye el pago de tu plan.</p>
           </div>
           <button type="button" class="btn btn-forest btn-xs" id="btn-cartola-csv" ${movs.length ? '' : 'disabled'}>&#128196; Exportar Excel (${movs.length})</button>
         </div>
         <div class="impact-metrics-row" style="margin:12px 0;">
-          ${caja('Ingresos', formatCLP(ingresos), 'cartola-ingreso')}
-          ${caja('Egresos', formatCLP(egresos), 'cartola-egreso')}
-          ${caja('Resultado', formatCLP(ingresos - egresos))}
-          ${caja('Devoluciones por pagar', formatCLP(porPagar))}
+          ${caja('Ingresos', formatCLP(ingresos), 'Lo que recibiste por reservas pagadas. No incluye la comisión de la pasarela, que paga el viajero.', 'cartola-ingreso')}
+          ${caja('Egresos', formatCLP(egresos), 'Devoluciones que ya transferiste a viajeros por reservas canceladas.', 'cartola-egreso')}
+          ${caja('Resultado', formatCLP(ingresos - egresos), 'Ingresos menos egresos: lo que te queda de tus reservas.')}
+          ${caja('Devoluciones por pagar', formatCLP(porPagar), 'Dinero que aún debes transferir a viajeros por reservas canceladas. Se descuenta del resultado cuando registras el pago.')}
         </div>
         <div class="cartola-filtros">
           <select class="sheet-select" data-cartola="periodo" aria-label="Período">${opciones([['todo', 'Todo el período'], ['mes', 'Este mes'], ['trimestre', 'Últimos 90 días'], ['anio', 'Este año']], f.periodo)}</select>
-          <select class="sheet-select" data-cartola="tipo" aria-label="Tipo de movimiento">${opciones([['todos', 'Todos los movimientos'], ['reserva', 'Pagos de reservas'], ['devolucion', 'Devoluciones'], ['comision', 'Comisiones de la pasarela']], f.tipo)}</select>
+          <select class="sheet-select" data-cartola="tipo" aria-label="Tipo de movimiento">${opciones([['todos', 'Todos los movimientos'], ['reserva', 'Pagos de reservas'], ['devolucion', 'Devoluciones']], f.tipo)}</select>
           <select class="sheet-select" data-cartola="servicio" aria-label="Servicio">${opciones([['todos', 'Todos los servicios'], ...servicios.map((x) => [x, x])], f.servicio)}</select>
         </div>
         ${
           movs.length === 0
-            ? '<div class="emp-empty-state">No hay movimientos con estos filtros. Aparecerán aquí cuando confirmes reservas pagadas.</div>'
+            ? `<div class="emp-empty-state">${sinMovs}</div>`
             : `<div class="table-wrap cartola-tabla"><table class="sheet-table">
                 <thead><tr><th>Fecha</th><th>Movimiento</th><th>Cliente y servicio</th><th class="num">Ingreso</th><th class="num">Egreso</th><th class="num">Saldo</th></tr></thead>
                 <tbody>${movs
