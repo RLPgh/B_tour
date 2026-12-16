@@ -1,0 +1,15 @@
+{
+  // Solo para scripts/dev-prueba.js (pruebas en este equipo). NO desplegar con este archivo.
+  // Los valores son ficticios y solo sirven contra el Google simulado.
+  "name": "biotour-prueba-local",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-12-08",
+  "assets": { "directory": "./web-biotour-final", "binding": "ASSETS" },
+  "kv_namespaces": [{ "binding": "GCAL_KV", "id": "prueba-local" }],
+  "vars": {
+    "GOOGLE_SIMULADO_URL": "http://127.0.0.1:8799",
+    "GOOGLE_CLIENT_ID": "prueba-local",
+    "GOOGLE_CLIENT_SECRET": "prueba-local",
+    "OAUTH_STATE_SECRET": "prueba-local"
+  }
+}

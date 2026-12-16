@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./styles.css?v=28">
 </head>
 <body>
   <a href="#top" class="skip-link">Saltar al contenido principal</a>
@@ -40,6 +40,14 @@
           </ul>
         </div>
         <div class="header-auth-cluster" id="header-auth-cluster"></div>
+        <!-- Carrito de reserva: ícono al extremo derecho, con desplegable (hover/click) -->
+        <div class="header-cart" id="header-cart" hidden>
+          <button type="button" class="header-cart-btn" id="header-cart-btn" aria-haspopup="true" aria-expanded="false" aria-controls="header-cart-dropdown" aria-label="Ver carrito de reserva">
+            <span class="header-cart-icon" aria-hidden="true">&#128722;</span>
+            <span class="header-cart-badge" id="header-cart-badge">0</span>
+          </button>
+          <div class="header-cart-dropdown" id="header-cart-dropdown" role="region" aria-label="Resumen del carrito"></div>
+        </div>
       </div>
     </div>
   </header>
@@ -201,6 +209,8 @@
 
         <div class="chip-row" id="chips-categorias" aria-label="Filtro rápido por categoría"></div>
 
+        <div class="chip-row" id="chips-modo-operacion" aria-label="Filtro por tipo de emprendimiento"></div>
+
         <div id="active-filter-banner" class="notice notice-info" style="display:none;"></div>
 
         <div class="cards-grid" id="fichas-grid"></div>
@@ -227,6 +237,11 @@
          VISTA PÁGINA COMPLETA: FICHA DEL EMPRENDIMIENTO Y RESERVA
          ========================================================= -->
     <section id="view-ficha-detalle" class="role-view" aria-label="Detalle completo del emprendimiento y reserva"></section>
+
+    <!-- =========================================================
+         VISTA PÁGINA COMPLETA: CARRITO Y PAGO EN LÍNEA
+         ========================================================= -->
+    <section id="view-carrito" class="role-view" aria-label="Carrito y pago en línea"></section>
 
     <!-- =========================================================
          ROL 2: PANEL MÓVIL EMPRENDEDOR (PYME)
@@ -263,11 +278,43 @@
           </button>
           <button type="button" class="tab-btn" data-emp-tab="oferta">Mi Oferta</button>
           <button type="button" class="tab-btn" data-emp-tab="ficha">Galería</button>
-          <button type="button" class="tab-btn" data-emp-tab="suscripcion">Plan y Marketing</button>
+          <button type="button" class="tab-btn" data-emp-tab="resenas">
+            Reseñas <span class="tab-badge" id="badge-emp-rev" style="display:none;" title="Reseñas sin responder">0</span>
+          </button>
+          <button type="button" class="tab-btn" data-emp-tab="marketing">Marketing</button>
+          <button type="button" class="tab-btn" data-emp-tab="suscripcion">
+            Mi Plan <span class="tab-badge" id="badge-emp-plan" style="display:none;" title="Requiere atención">!</span>
+          </button>
           <button type="button" class="tab-btn" data-emp-tab="configuracion">Configuración</button>
         </div>
 
         <div id="emp-tab-content"></div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         PANEL DEL VIAJERO (cuenta, reservas, movimientos)
+         ========================================================= -->
+    <section id="view-viajero" class="role-view" aria-label="Panel del viajero">
+      <div class="panel-header panel-header-compact">
+        <div class="container panel-header-inner">
+          <h2 class="panel-header-title">Mi cuenta</h2>
+          <div class="panel-header-controls">
+            <div class="panel-header-buttons">
+              <button type="button" class="btn btn-outline btn-sm" id="btn-viajero-explorar">Explorar destinos</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="container">
+        <div class="panel-tabs" id="viajero-tabs" role="tablist">
+          <button type="button" class="tab-btn active" data-viajero-tab="reservas">Mis reservas</button>
+          <button type="button" class="tab-btn" data-viajero-tab="datos">Mis datos</button>
+          <button type="button" class="tab-btn" data-viajero-tab="movimientos">Movimientos</button>
+        </div>
+
+        <div id="viajero-tab-content"></div>
       </div>
     </section>
 
@@ -581,16 +628,6 @@
   <!-- Notificaciones Toast -->
   <div class="toast-container" id="toast-container" aria-live="polite"></div>
 
-  <!-- Botón flotante de Carrito de Reserva (solo visible cuando el viajero agrega servicios) -->
-  <button type="button" class="floating-cart-btn" id="floating-cart-btn" hidden aria-label="Ver carrito de reserva">
-    <span class="floating-cart-icon" aria-hidden="true">&#128722;</span>
-    <span class="floating-cart-text">
-      <strong id="floating-cart-count">0</strong>
-      <span id="floating-cart-total">$0</span>
-    </span>
-    <span class="floating-cart-cta">Pagar &rarr;</span>
-  </button>
-
   <!-- Modal / Drawer de Resumen de Carrito y Pago -->
   <div class="modal-backdrop" id="modal-booking-cart" role="dialog" aria-modal="true" aria-labelledby="booking-cart-title">
     <div class="modal-box" style="max-width:560px;">
@@ -602,6 +639,20 @@
         <button type="button" class="modal-close" data-close-modal="modal-booking-cart" aria-label="Cerrar">&times;</button>
       </div>
       <div class="modal-body" id="booking-cart-body"></div>
+    </div>
+  </div>
+
+  <!-- Modal: Pago en línea "próximamente" (al elegir medio de pago) -->
+  <div class="modal-backdrop" id="modal-pago-proximamente" role="dialog" aria-modal="true" aria-labelledby="pago-prox-title">
+    <div class="modal-box" style="max-width:460px;">
+      <div class="modal-header">
+        <h2 id="pago-prox-title" style="margin:0;">Pago en línea · Próximamente</h2>
+        <button type="button" class="modal-close" data-close-modal="modal-pago-proximamente" aria-label="Cerrar">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p id="pago-prox-body" style="margin:0 0 16px;">El pago en línea se habilitará muy pronto.</p>
+        <button type="button" class="btn btn-primary btn-block" id="btn-pago-prox-volver">Volver al carrito</button>
+      </div>
     </div>
   </div>
 
@@ -621,13 +672,21 @@
     </div>
   </div>
 
+  <div id="boot-error" class="boot-error" role="alert" hidden>
+    <strong>No pudimos cargar BioTour por completo</strong>
+    <p id="boot-error-detail">Parte del sitio no se pudo descargar, probablemente por una conexión inestable.</p>
+    <button type="button" id="boot-error-retry">Reintentar</button>
+  </div>
+
+  <script src="./services/bootCheck.js"></script>
   <script src="./services/terminosLegales.js"></script>
   <script src="./services/formalizacionAdapter.js"></script>
   <script src="./services/paymentGatewayAdapter.js"></script>
   <script src="./services/supabaseConfig.js"></script>
   <script src="./services/supabaseLiveClient.js"></script>
   <script src="./services/googleCalendarClient.js"></script>
-  <script src="./services/biotourStore.js"></script>
-  <script src="./app.js"></script>
+  <script src="./services/biotourStore.js?v=28"></script>
+  <script src="./services/calendarioReserva.js?v=28"></script>
+  <script src="./app.js?v=28"></script>
 </body>
 </html>

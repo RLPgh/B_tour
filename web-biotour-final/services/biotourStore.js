@@ -7,7 +7,7 @@
 (function (global) {
   'use strict';
 
-  const STATE_KEY = 'biotour_state_v13';
+  const STATE_KEY = 'biotour_state_v14';
   const DB_NAME = 'biotour_media_db';
   const DB_VERSION = 1;
   const BLOB_STORE = 'media_blobs';
@@ -420,6 +420,143 @@
       return isSlotEntryBlocked(dispMap[key]);
     }
     return isSlotEntryBlocked(wholeDay);
+  }
+
+  // --- Cupos: lo que queda de una unidad en una fecha y horario ---
+  const ESTADOS_LIBERAN = ['Cancelada', 'Rechazada'];
+  const horarioDe = (s) => (s && s !== 'Día completo' && s !== 'all' ? s : null);
+
+  function cuposDe(unit, slot) {
+    const propio = horarioDe(slot) && unit.cuposHorario ? Number(unit.cuposHorario[slot]) : 0;
+    if (propio > 0) return propio;
+    const stock = Math.max(1, Number(unit.stock) || 1);
+    return unit.porPersona ? stock * Math.max(1, Number(unit.capacidad) || 1) : stock;
+  }
+
+  function cuposDisponibles(state, ficha, unit, fecha, slot = null, excluirId = null) {
+    const disp = state.disponibilidad[ficha.id] || {};
+    const hora = horarioDe(slot);
+    const cerrado = [fecha, makeAvailabilityKey(fecha, hora, null), makeAvailabilityKey(fecha, null, unit.id), makeAvailabilityKey(fecha, hora, unit.id)]
+      .some((k) => disp[k] && disp[k].estado === 'manual');
+    if (cerrado) return 0;
+    const total = cuposDe(unit, hora);
+    if (total === 1 && isDateOrSlotBlocked(disp, fecha, hora, unit.id)) return 0;
+    let usados = 0;
+    state.reservas.forEach((r) => {
+      if (r.fichaId !== ficha.id || r.id === excluirId || ESTADOS_LIBERAN.includes(r.estado)) return;
+      (r.items || []).forEach((it) => {
+        if (it.unidadId !== unit.id) return;
+        if (it.tipo === 'alojamiento') {
+          if (!datesBetween(r.fechaInicio, r.fechaFin).includes(fecha)) return;
+        } else {
+          if (r.fechaInicio !== fecha) return;
+          const otra = horarioDe(it.bloqueHorario);
+          if (hora && otra && hora !== otra) return;
+        }
+        usados += Math.max(1, Number(unit.porPersona ? it.personas : it.cantidad) || 1);
+      });
+    });
+    // Reservas anotadas por el emprendedor (teléfono / WhatsApp).
+    (state.anotaciones || []).forEach((a) => {
+      if (a.fichaId !== ficha.id || a.unidadId !== unit.id || a.fecha !== fecha) return;
+      const otra = horarioDe(a.bloqueHorario);
+      if (hora && otra && hora !== otra) return;
+      usados += a.cantidad;
+    });
+    return Math.max(0, total - usados);
+  }
+
+  /* --- Validaciones compartidas --- */
+  function exigirCorreo(correo) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(correo || '').trim())) {
+      throw new Error('Ingresa un correo electrónico válido.');
+    }
+  }
+
+  function exigirClave(clave) {
+    if (clave.length < 8) throw new Error('La contraseña debe tener al menos 8 caracteres.');
+    if (!/[A-Z]/.test(clave)) throw new Error('La contraseña debe incluir al menos una letra mayúscula.');
+    if (!/[0-9]/.test(clave)) throw new Error('La contraseña debe incluir al menos un número.');
+  }
+
+  // Clave temporal para cuentas que crea BioTour; se muestra una sola vez al administrador.
+  function generarClaveTemporal() {
+    const n = global.crypto.getRandomValues(new Uint32Array(2));
+    return `Bio-${n[0].toString(36).slice(-5).padStart(5, '0')}-${1000 + (n[1] % 9000)}`;
+  }
+
+  function aceptaReservas(emp) {
+    const F = global.BioTourFormalizacion;
+    return F ? F.getOperatingMode(emp).canUseBookings : Boolean(emp && emp.esEmpresa);
+  }
+
+  // Al cancelar una reserva, su solicitud de reprogramación deja de tener efecto.
+  function anularReprogramacion(res) {
+    if (res.reprogramacion && res.reprogramacion.estado === 'solicitada') res.reprogramacion.estado = 'anulada';
+  }
+
+  /* --- Cartola del emprendedor: ingresos y egresos por reserva --- */
+  function construirCartola(state, empId) {
+    const movs = [];
+    (state.reservas || []).forEach((r) => {
+      if (r.emprendedorId !== empId) return;
+      const servicios = [...(r.items || []), ...(r.serviciosAdicionales || [])].map((x) => x.nombre).filter(Boolean);
+      const base = {
+        reservaId: r.id,
+        codigo: r.codigo,
+        cliente: r.clienteNombre || '',
+        servicio: servicios.join(' + ') || r.tarifaTipo || '',
+        modalidad: r.modalidad
+      };
+      const cancelada = r.estado === 'Cancelada';
+      // Cancelada antes de validar el pago: la devolución supone que el abono sí se recibió.
+      const recibido = Number(r.montoRealRecibido) || (cancelada && r.refund ? Number(r.refund.monto) : 0) || 0;
+      if (!['Reservado', 'Completada', 'Cancelada'].includes(r.estado) || recibido <= 0) return;
+      const fechaPago = r.confirmadaEn || r.createdAt;
+      movs.push({ ...base, id: `${r.id}-pago`, fecha: fechaPago, tipo: 'reserva', concepto: 'Pago de reserva', ingreso: recibido, egreso: 0, estado: 'realizado' });
+      if (Number(r.recargoPasarela) > 0) {
+        movs.push({ ...base, id: `${r.id}-comision`, fecha: fechaPago, tipo: 'comision', concepto: 'Comisión de la pasarela', ingreso: 0, egreso: Number(r.recargoPasarela), estado: 'realizado' });
+      }
+      if (cancelada && r.refund && Number(r.refund.monto) > 0) {
+        const pagado = r.refund.estado === 'procesado';
+        movs.push({
+          ...base,
+          id: `${r.id}-devolucion`,
+          fecha: pagado ? r.refund.procesadoEn : r.refund.solicitadaEn,
+          tipo: 'devolucion',
+          concepto: `Devolución ${r.refund.pct}%`,
+          ingreso: 0,
+          egreso: Number(r.refund.monto),
+          estado: pagado ? 'realizado' : 'pendiente'
+        });
+      }
+    });
+    const orden = { reserva: 0, comision: 1, devolucion: 2 };
+    movs.sort((a, b) => String(a.fecha).localeCompare(String(b.fecha)) || orden[a.tipo] - orden[b.tipo]);
+    // Las devoluciones pendientes se muestran, pero aún no descuentan del saldo.
+    let saldo = 0;
+    movs.forEach((m) => {
+      if (m.estado === 'realizado') saldo += m.ingreso - m.egreso;
+      m.saldo = saldo;
+    });
+    return movs;
+  }
+
+  // Lanza un error si algún ítem del carrito pide más de lo que queda.
+  function exigirCupos(state, ficha, items, fechaInicio, fechaFin, excluirId = null) {
+    items.forEach((it) => {
+      const unit = (ficha.unidades || []).find((u) => u.id === it.unidadId);
+      if (!unit) return;
+      const pide = Math.max(1, Number(unit.porPersona ? it.personas : it.cantidad) || 1);
+      const dias = it.tipo === 'alojamiento' ? datesBetween(fechaInicio, fechaFin) : [fechaInicio];
+      dias.forEach((d) => {
+        const quedan = cuposDisponibles(state, ficha, unit, d, it.bloqueHorario, excluirId);
+        if (pide > quedan) {
+          const hora = horarioDe(it.bloqueHorario);
+          throw new Error(`"${it.nombre}" no tiene cupo para el ${d}${hora ? ` (${hora})` : ''}: quedan ${quedan}.`);
+        }
+      });
+    });
   }
 
   function getNormalizedReglasPrecio(ficha) {
@@ -890,13 +1027,105 @@
 
   function computeSubscriptionStatus(sub) {
     if (!sub) return 'Activa';
-    if (sub.estado === 'Pendiente de pago' || sub.estado === 'Rechazada') return sub.estado;
+    if (sub.estado === 'Finalizada' || sub.estado === 'Suspendida por pago' || sub.estado === 'Pendiente de pago' || sub.estado === 'Rechazada') return sub.estado;
     const today = isoDateOffset(0);
     if (!sub.fechaVencimiento) return sub.estado || 'Activa';
     const diff = daysBetween(today, sub.fechaVencimiento);
-    if (diff < 0) return 'Vencida';
+    if (diff < 0) {
+      const graciaDias = (REFUND_SLAS && REFUND_SLAS.graciaSuscripcionDias) || 5;
+      // Dentro del período de gracia tras el vencimiento (T&C §5.5)
+      if (-diff <= graciaDias) return 'En gracia';
+      return 'Vencida';
+    }
     if (diff <= 7) return 'Por vencer';
     return 'Activa';
+  }
+
+  // Detalle del ciclo de vida de la suscripción respecto al pago (T&C §5.5/§5.6).
+  function getSubscriptionLifecycle(sub) {
+    const graciaDias = (REFUND_SLAS && REFUND_SLAS.graciaSuscripcionDias) || 5;
+    const status = computeSubscriptionStatus(sub);
+    const today = isoDateOffset(0);
+    let diasVencido = 0;
+    if (sub && sub.fechaVencimiento) {
+      const diff = daysBetween(today, sub.fechaVencimiento);
+      diasVencido = diff < 0 ? -diff : 0;
+    }
+    return {
+      status,
+      graciaDias,
+      diasVencido,
+      graciaRestante: status === 'En gracia' ? Math.max(0, graciaDias - diasVencido) : 0,
+      // Requiere suspensión cuando se venció la gracia y aún no está suspendida/pendiente
+      requiereSuspension: status === 'Vencida'
+    };
+  }
+
+  function unpublishFichasForEmp(state, empId, markRestore) {
+    (state.fichas || []).forEach((f) => {
+      if (f.emprendedorId === empId) {
+        if (markRestore && f.publicada !== false) f.publicadaAntesSuspPago = true;
+        f.publicada = false;
+      }
+    });
+  }
+
+  // Procesa el fin de período de las suscripciones cuya gracia venció (T&C §5.6 / §26):
+  // - Con renovación automática activa: suspende por falta de pago (reactivable al pagar).
+  // - Con renovación desactivada (baja voluntaria): finaliza la suscripción al término del período.
+  // Desactiva las publicaciones sin afectar reservas confirmadas. Idempotente.
+  function applyNonPaymentSuspensions(state) {
+    let changed = false;
+    (state.suscripciones || []).forEach((sub) => {
+      const lc = getSubscriptionLifecycle(sub);
+      if (!lc.requiereSuspension) return;
+      if (sub.estado === 'Suspendida por pago' || sub.estado === 'Finalizada') return;
+
+      if (sub.autoRenovacion === false) {
+        // Baja voluntaria / sin renovación → el período terminó, la suscripción finaliza.
+        sub.estado = 'Finalizada';
+        sub.fechaFinalizacion = new Date().toISOString();
+        unpublishFichasForEmp(state, sub.emprendedorId, false);
+        pushNotification(
+          state,
+          'suscripcion_finalizada',
+          'emprendedor',
+          'Suscripción finalizada',
+          `Tu suscripción terminó al cierre del período contratado (renovación automática desactivada). Tu publicación quedó inactiva; puedes volver a suscribirte cuando quieras. Las reservas confirmadas siguen vigentes.`
+        );
+        pushAudit(state, 'Sistema BioTour', 'Suscripción finalizada (sin renovación)', `Suscripción ${sub.id} finalizada al término del período.`);
+      } else {
+        // Renovación activa pero sin pago → suspensión por falta de pago (reactivable).
+        sub.estado = 'Suspendida por pago';
+        sub.fechaSuspensionPago = new Date().toISOString();
+        unpublishFichasForEmp(state, sub.emprendedorId, true);
+        pushNotification(
+          state,
+          'suspension_pago',
+          'emprendedor',
+          'Suscripción suspendida por falta de pago',
+          `Venció tu período y pasó el plazo de gracia de ${lc.graciaDias} días. Tu publicación quedó desactivada; regulariza el pago para reactivarla. Las reservas confirmadas siguen vigentes.`
+        );
+        pushAudit(state, 'Sistema BioTour', 'Suspensión por falta de pago', `Suscripción ${sub.id} suspendida tras ${lc.diasVencido} días de impago; publicaciones desactivadas.`);
+      }
+      changed = true;
+    });
+    return changed;
+  }
+
+  // Reembolso de suscripción (T&C §6 / §26): solo períodos futuros pagados y NO iniciados.
+  // El período en curso y los anteriores no se reembolsan. Modelo: periodosPrepagados (default 1 = en curso).
+  function computeSubscriptionRefund(state, sub) {
+    const plan = (state.planes || []).find((p) => p.id === (sub && sub.planId));
+    const precio = Number(plan && plan.precioMensual) || 0;
+    const prepagados = Math.max(1, Number(sub && sub.periodosPrepagados) || 1);
+    const periodosFuturos = Math.max(0, prepagados - 1); // el período en curso no se reembolsa
+    return {
+      periodosFuturos,
+      montoPorPeriodo: precio,
+      monto: periodosFuturos * precio,
+      diasHabiles: (REFUND_SLAS && REFUND_SLAS.devolucionSuscripcionDiasHabiles) || 5
+    };
   }
 
   function getEntrepreneurCapabilities(state, empId) {
@@ -2450,8 +2679,6 @@
           [isoDateOffset(7)]: { estado: 'ocupado', reservaId: 'res-seed-2' },
           [dProx2Ini]: { estado: 'ocupado', reservaId: 'res-seed-prox2' },
           [isoDateOffset(11)]: { estado: 'ocupado', reservaId: 'res-seed-prox2' },
-          [dPend1Ini]: { estado: 'pendiente', reservaId: 'res-seed-1' },
-          [isoDateOffset(15)]: { estado: 'pendiente', reservaId: 'res-seed-1' },
           [dPend2Ini]: { estado: 'pendiente', reservaId: 'res-seed-p2' },
           [isoDateOffset(19)]: { estado: 'pendiente', reservaId: 'res-seed-p2' }
         },
@@ -2479,7 +2706,7 @@
           valor: 10,
           topeDescuento: 20000,
           minNoches: 1,
-          fechaVencimiento: '2026-12-31',
+          fechaVencimiento: isoDateOffset(90),
           maxUsos: 100,
           usosActuales: 2,
           asumidoPor: 'biotour',
@@ -2498,7 +2725,7 @@
           valor: 15,
           topeDescuento: 25000,
           minNoches: 2,
-          fechaVencimiento: '2026-12-31',
+          fechaVencimiento: isoDateOffset(90),
           maxUsos: 40,
           usosActuales: 1,
           asumidoPor: 'pyme',
@@ -2517,7 +2744,7 @@
           valor: 12000,
           topeDescuento: 12000,
           minNoches: 2,
-          fechaVencimiento: '2026-12-31',
+          fechaVencimiento: isoDateOffset(90),
           maxUsos: 60,
           usosActuales: 0,
           asumidoPor: 'biotour',
@@ -2546,8 +2773,8 @@
           clienteNombre: 'Andrea Valenzuela',
           clienteEmail: 'andrea@correo.cl',
           clienteTelefono: '+56 9 7781 2240',
-          fechaInicio: dPend1Ini,
-          fechaFin: dPend1Fin,
+          fechaInicio: isoDateOffset(-5),
+          fechaFin: isoDateOffset(-3),
           noches: 2,
           personas: 2,
           tarifaTipo: 'Cabaña 2 personas',
@@ -2560,19 +2787,14 @@
           totalTransferir: 105400,
           montoAnticipo50: 52700,
           saldoPendiente50: 52700,
-          montoRealRecibido: null,
-          estado: 'Pendiente',
-          porVencer24h: true,
-          voucher1: {
-            fileName: 'voucher1-anticipo-andrea.jpg',
-            mimeType: 'image/jpeg',
-            blobKey: null,
-            previewUrl: './assets/hero.jpg',
-            uploadedAt: hoursAgoIso(30)
-          },
-          voucher2Recibido: false,
+          montoRealRecibido: 105400,
+          metodoPago: 'kushki',
+          estado: 'Completada',
+          porVencer24h: false,
+          voucher1: null,
+          voucher2Recibido: true,
           voucher2Nota: '',
-          createdAt: hoursAgoIso(30),
+          createdAt: hoursAgoIso(24 * 8),
           notas: 'Solicita tinaja temperada para el sábado.'
         },
         {
@@ -3805,7 +4027,7 @@
       const total = Number(r.totalTransferir) || 0;
       r.montoAnticipo50 = total;
       r.saldoPendiente50 = 0;
-      if (r.montoRealRecibido != null && Number(r.montoRealRecibido) > 0 && Number(r.montoRealRecibido) < total) {
+      if (!r.confirmadaEn && r.montoRealRecibido != null && Number(r.montoRealRecibido) > 0 && Number(r.montoRealRecibido) < total) {
         r.montoRealRecibido = total;
       }
       if (r.voucher2Nota && /50%|al llegar|recepción|parcela/i.test(r.voucher2Nota)) {
@@ -4075,6 +4297,49 @@
       return { ...user };
     },
 
+    // ¿Existe una cuenta con este correo? (para el flujo de recuperación de contraseña)
+    async accountExists(email) {
+      const state = loadState();
+      const cleanEmail = String(email || '').trim().toLowerCase();
+      if (!cleanEmail) return false;
+      return (state.usuarios || []).some((u) => u.email.toLowerCase() === cleanEmail);
+    },
+
+    // Restablece la contraseña de una cuenta existente (recuperación).
+    async resetPassword(email, newPassword) {
+      const state = loadState();
+      const cleanEmail = String(email || '').trim().toLowerCase();
+      const pass = String(newPassword || '');
+      const user = (state.usuarios || []).find((u) => u.email.toLowerCase() === cleanEmail);
+      if (!user) throw new Error('No encontramos una cuenta con ese correo.');
+      if (pass.length < 8) throw new Error('La contraseña debe tener al menos 8 caracteres.');
+      if (!/[A-Z]/.test(pass)) throw new Error('La contraseña debe incluir al menos una letra mayúscula.');
+      if (!/[0-9]/.test(pass)) throw new Error('La contraseña debe incluir al menos un número.');
+      user.password = pass;
+      pushAudit(state, `Usuario (${user.nombre || cleanEmail})`, 'Contraseña restablecida', cleanEmail);
+      saveState(state);
+      return true;
+    },
+
+    // Actualiza los datos editables del perfil (nombre y teléfono). El correo es el
+    // identificador de la cuenta y no se modifica aquí. Devuelve el usuario sin la contraseña.
+    async updateUserProfile(email, data) {
+      const state = loadState();
+      const cleanEmail = String(email || '').trim().toLowerCase();
+      const user = (state.usuarios || []).find((u) => u.email.toLowerCase() === cleanEmail);
+      if (!user) throw new Error('No encontramos una cuenta con ese correo.');
+      const nombre = String((data && data.nombre) || '').trim();
+      const telefono = String((data && data.telefono) || '').trim();
+      if (!nombre) throw new Error('El nombre no puede quedar vacío.');
+      if (!telefono) throw new Error('El teléfono no puede quedar vacío.');
+      user.nombre = nombre;
+      user.telefono = telefono;
+      pushAudit(state, `Usuario (${user.nombre})`, 'Datos de perfil actualizados', cleanEmail);
+      saveState(state);
+      const { password, ...safe } = user;
+      return safe;
+    },
+
     async registerTraveler(data) {
       const state = loadState();
       const email = String(data.email || '').trim().toLowerCase();
@@ -4084,15 +4349,8 @@
       if (!nombre || !email || !telefono) {
         throw new Error('Completa nombre, correo y teléfono.');
       }
-      if (password.length < 8) {
-        throw new Error('La contraseña debe tener al menos 8 caracteres.');
-      }
-      if (!/[A-Z]/.test(password)) {
-        throw new Error('La contraseña debe incluir al menos una letra mayúscula.');
-      }
-      if (!/[0-9]/.test(password)) {
-        throw new Error('La contraseña debe incluir al menos un número.');
-      }
+      exigirCorreo(email);
+      exigirClave(password);
       if (!data.mayorEdad) {
         throw new Error('Debes confirmar que eres mayor de 18 años para registrarte (T&C §3).');
       }
@@ -4141,20 +4399,13 @@
       if (!nombreComercial || !titular || !rut || !comuna || !telefono || !correo) {
         throw new Error('Completa todos los campos obligatorios (se acepta RUT personal).');
       }
-      if (password.length < 8) {
-        throw new Error('La contraseña debe tener al menos 8 caracteres.');
-      }
-      if (!/[A-Z]/.test(password)) {
-        throw new Error('La contraseña debe incluir al menos una letra mayúscula.');
-      }
-      if (!/[0-9]/.test(password)) {
-        throw new Error('La contraseña debe incluir al menos un número.');
-      }
+      exigirCorreo(correo);
+      exigirClave(password);
       if (isEmailBlacklisted(state, correo)) {
         throw new Error('Este correo está restringido en Lista Negra por BioTour.');
       }
       if ((state.usuarios || []).some((u) => u.email.toLowerCase() === correo)) {
-        throw new Error('Ya existe una cuenta registrada con ese correo.');
+        throw new Error('Ya existe una cuenta con ese correo. Usa otro para tu emprendimiento.');
       }
       if (!data.aceptoEstandaresCalidad) {
         throw new Error('Debes declarar que leíste y comprendiste los estándares de calidad y condiciones de permanencia en BioTour.');
@@ -4213,6 +4464,11 @@
       if (!nombreComercial || !titular || !rut || !comuna || !telefono) {
         throw new Error('Completa nombre comercial, titular, RUT (personal o empresa), comuna y teléfono.');
       }
+      exigirCorreo(correo);
+      if ((state.usuarios || []).some((u) => u.email.toLowerCase() === correo)) {
+        throw new Error('Ya existe una cuenta con ese correo.');
+      }
+      const claveTemporal = generarClaveTemporal();
 
       const empId = generateId('emp');
       const fichaId = generateId('ficha');
@@ -4229,6 +4485,7 @@
         telefono,
         correo,
         rutTipo,
+        esEmpresa: rutTipo === 'empresa',
         rut,
         onboarding: {
           completed: true,
@@ -4331,7 +4588,7 @@
         state.usuarios.push({
           id: generateId('usr'),
           email: correo,
-          password: '123',
+          password: claveTemporal,
           rol: 'emprendedor',
           nombre: titular,
           telefono,
@@ -4366,7 +4623,7 @@
         `Ficha "${nombreComercial}" creada en ${comuna} (RUT ${rutTipo}: ${rut}) con plan inicial ${plan.nombre}.`
       );
       saveState(state);
-      return { emp, ficha, sub };
+      return { emp, ficha, sub, claveTemporal };
     },
 
     async getAffiliations() {
@@ -4394,6 +4651,7 @@
         telefono: sol.telefono,
         correo: sol.correo,
         rutTipo: sol.rutTipo || 'personal',
+        esEmpresa: sol.rutTipo === 'empresa',
         rut: sol.rut,
         onboarding: {
           completed: true,
@@ -4478,11 +4736,13 @@
       state.fichas.push(ficha);
       state.suscripciones.push(sub);
       state.disponibilidad[fichaId] = {};
+      // Solicitudes sin clave propia (p. ej. anteriores a este campo) reciben una temporal.
+      const claveTemporal = sol.password ? null : generarClaveTemporal();
       if (!(state.usuarios || []).some((u) => u.email.toLowerCase() === sol.correo.toLowerCase())) {
         state.usuarios.push({
           id: generateId('usr'),
           email: sol.correo.toLowerCase(),
-          password: sol.password || '123',
+          password: sol.password || claveTemporal,
           rol: 'emprendedor',
           nombre: sol.titular,
           telefono: sol.telefono,
@@ -4502,7 +4762,7 @@
         `${sol.nombreComercial} (${sol.comuna}) quedó activa con plan ${plan.nombre}.`
       );
       saveState(state);
-      return sol;
+      return { ...sol, claveTemporal };
     },
 
     async undoApproveAffiliation(solId) {
@@ -4748,6 +5008,18 @@
       }
       if (filters.comuna && filters.comuna !== 'Todas') {
         list = list.filter((f) => f.comuna === filters.comuna);
+      }
+      if (filters.modoOperacion && filters.modoOperacion !== 'todos') {
+        const emprendimientos = state.emprendedores || [];
+        const Formalizacion = (typeof window !== 'undefined' && window.BioTourFormalizacion) || null;
+        const puedeReservar = (f) => {
+          const emp = emprendimientos.find((e) => e.id === f.emprendedorId);
+          if (Formalizacion) return Formalizacion.getOperatingMode(emp).canUseBookings;
+          return Boolean(emp && (emp.esEmpresa || emp.tieneInicioActividades || emp.rutEmpresa));
+        };
+        list = list.filter((f) =>
+          filters.modoOperacion === 'vitrina' ? !puedeReservar(f) : puedeReservar(f)
+        );
       }
       if (filters.categoria && filters.categoria !== 'Todas') {
         list = list.filter(
@@ -5148,7 +5420,7 @@
       return ficha.unidades;
     },
 
-    async updateUnitHorarios(fichaId, unitId, bloquesHorarios) {
+    async updateUnitHorarios(fichaId, unitId, bloquesHorarios, cupos = {}) {
       const state = loadState();
       const ficha = state.fichas.find((f) => f.id === fichaId);
       if (!ficha) throw new Error('Ficha no encontrada.');
@@ -5158,6 +5430,8 @@
         ? bloquesHorarios.map((s) => String(s || '').trim()).filter(Boolean)
         : [];
       unit.bloquesHorarios = cleanSlots;
+      unit.cuposHorario = {};
+      cleanSlots.forEach((s) => { if (Number(cupos[s]) > 0) unit.cuposHorario[s] = Math.floor(Number(cupos[s])); });
       if (cleanSlots.length > 0) {
         const union = new Set(Array.isArray(ficha.bloquesHorarios) ? ficha.bloquesHorarios.filter((x) => x !== 'Día completo') : []);
         cleanSlots.forEach((s) => union.add(s));
@@ -5398,6 +5672,181 @@
     },
 
     /* ---------- Disponibilidad 1-Toque (por Unidad o Ficha) ---------- */
+    cuposDe,
+    daysBetween,
+    datesBetweenPublic: datesBetween,
+
+    // Función de consulta de cupos para una ficha (para pintar calendario y horarios).
+    async getCupos(fichaId) {
+      const state = loadState();
+      const ficha = state.fichas.find((f) => f.id === fichaId);
+      return (unit, fecha, slot = null) => (ficha ? cuposDisponibles(state, ficha, unit, fecha, slot) : 0);
+    },
+
+    /**
+     * Próximo rango libre de un ALOJAMIENTO (por noche) a partir de `desde`.
+     * Recorre hasta `ventanaDias` buscando `noches` consecutivas con cupo (>0).
+     * Devuelve { fechaInicio, fechaFin } o null si no encuentra nada en la ventana.
+     */
+    async proximaFechaLibre(fichaId, unitId, desde, noches = 1, ventanaDias = 60) {
+      const state = loadState();
+      const ficha = state.fichas.find((f) => f.id === fichaId);
+      if (!ficha) return null;
+      const unit = (ficha.unidades || []).find((u) => u.id === unitId);
+      if (!unit) return null;
+      const nNoches = Math.max(1, Number(noches) || 1);
+      const base = desde && /^\d{4}-\d{2}-\d{2}$/.test(desde) ? desde : new Date().toISOString().slice(0, 10);
+      const cursor = new Date(base + 'T12:00:00');
+      for (let offset = 0; offset < ventanaDias; offset++) {
+        const inicioDate = new Date(cursor);
+        inicioDate.setDate(inicioDate.getDate() + offset);
+        const inicio = inicioDate.toISOString().slice(0, 10);
+        const finDate = new Date(inicioDate);
+        finDate.setDate(finDate.getDate() + nNoches);
+        const fin = finDate.toISOString().slice(0, 10);
+        // Todas las noches del rango deben tener cupo.
+        const libre = datesBetween(inicio, fin).every((d) => cuposDisponibles(state, ficha, unit, d) > 0);
+        if (libre) return { fechaInicio: inicio, fechaFin: fin };
+      }
+      return null;
+    },
+
+    /**
+     * Otra unidad del MISMO emprendimiento, libre en el rango dado y con capacidad
+     * suficiente para `personas`. Para rescatar al viajero con fechas fijas.
+     * Devuelve la unidad (objeto) o null.
+     */
+    async unidadAlternativaLibre(fichaId, excluirUnitId, fechaInicio, fechaFin, personas = 1, tipo = 'alojamiento') {
+      const state = loadState();
+      const ficha = state.fichas.find((f) => f.id === fichaId);
+      if (!ficha || !fechaInicio) return null;
+      const fin = fechaFin && fechaFin > fechaInicio ? fechaFin : fechaInicio;
+      const pax = Math.max(1, Number(personas) || 1);
+      const candidatas = (ficha.unidades || []).filter(
+        (u) => u.id !== excluirUnitId && u.activo !== false && u.tipo === tipo && (Number(u.capacidad) || 1) >= pax
+      );
+      for (const u of candidatas) {
+        const dias = tipo === 'alojamiento' ? datesBetween(fechaInicio, fin) : [fechaInicio];
+        const libre = dias.every((d) => cuposDisponibles(state, ficha, u, d) > 0);
+        if (libre) return { ...u };
+      }
+      return null;
+    },
+
+    /**
+     * Motor de alternativas por CAPACIDAD cuando la unidad del tamaño justo está
+     * ocupada (o no alcanza) en el rango. Devuelve opciones libres que SÍ acomodan
+     * al grupo, ordenadas por precio total (suma pura, sin descuentos ni recargos):
+     *   - "sola": una cabaña con capacidad >= personas, libre en el rango.
+     *   - "combo": dos cabañas libres cuyas capacidades sumen >= personas.
+     * Cada opción: { tipo, unidades:[{id,nombre,capacidad,precioBase}], capacidadTotal,
+     *   noches, precioNoche, precioTotal }.
+     * `excluirUnitId` deja fuera la unidad "ideal" ocupada de las opciones "sola"
+     * (igual puede entrar en un combo si tuviera stock, pero si está ocupada no lo tendrá).
+     */
+    async combinacionesPara(fichaId, fechaInicio, fechaFin, personas = 1, opts = {}) {
+      const state = loadState();
+      const ficha = state.fichas.find((f) => f.id === fichaId);
+      if (!ficha || !fechaInicio) return [];
+      const pax = Math.max(1, Number(personas) || 1);
+      const fin = fechaFin && fechaFin > fechaInicio ? fechaFin : fechaInicio;
+      const dias = datesBetween(fechaInicio, fin);
+      const noches = Math.max(1, dias.length);
+      const maxOpts = Math.max(1, Number(opts.maxOpciones) || 4);
+
+      // Alojamientos del recinto con al menos 1 cupo en TODO el rango.
+      const libres = (ficha.unidades || [])
+        .filter((u) => u.activo !== false && u.tipo === 'alojamiento')
+        .map((u) => ({
+          id: u.id,
+          nombre: u.nombre,
+          capacidad: Math.max(1, Number(u.capacidad) || 1),
+          precioBase: Number(u.precioBase) || 0,
+          // cupos mínimos disponibles a lo largo del rango (para saber si se puede 2x la misma)
+          cupoMin: dias.reduce(
+            (m, d) => Math.min(m, cuposDisponibles(state, ficha, u, d)),
+            Infinity
+          )
+        }))
+        .filter((u) => u.cupoMin > 0);
+
+      // Cotiza un conjunto de unidades con la MISMA lógica del carrito (incluye
+      // temporada/estadía larga), para que el precio mostrado coincida con el cobrado.
+      const cotizar = (partes) => {
+        const cuenta = {};
+        partes.forEach((p) => { cuenta[p.id] = (cuenta[p.id] || 0) + 1; });
+        const cartSim = Object.keys(cuenta).map((id) => {
+          const u = (ficha.unidades || []).find((x) => x.id === id);
+          return { unidadId: id, tipo: 'alojamiento', cantidad: cuenta[id], personas: u ? u.capacidad : 1, precioUnitario: u ? u.precioBase : 0 };
+        });
+        const pricing = calculateCartPricing(ficha, cartSim, fechaInicio, fin, []);
+        return Number(pricing.precioBruto) || 0;
+      };
+
+      const opciones = [];
+      // 1) Una sola cabaña con capacidad suficiente.
+      libres.forEach((u) => {
+        if (u.capacidad >= pax) {
+          const partes = [{ id: u.id, nombre: u.nombre, capacidad: u.capacidad, precioBase: u.precioBase }];
+          opciones.push({
+            tipo: 'sola',
+            unidades: partes,
+            capacidadTotal: u.capacidad,
+            noches,
+            precioTotal: cotizar(partes)
+          });
+        }
+      });
+
+      // 2) Combinación de dos cabañas (pares distintos, o la misma 2x si hay cupoMin>=2).
+      for (let i = 0; i < libres.length; i++) {
+        for (let j = i; j < libres.length; j++) {
+          const a = libres[i];
+          const bU = libres[j];
+          if (i === j && a.cupoMin < 2) continue; // misma unidad 2 veces solo si hay 2 cupos
+          const capTotal = a.capacidad + bU.capacidad;
+          if (capTotal < pax) continue;
+          const partes = [
+            { id: a.id, nombre: a.nombre, capacidad: a.capacidad, precioBase: a.precioBase },
+            { id: bU.id, nombre: bU.nombre, capacidad: bU.capacidad, precioBase: bU.precioBase }
+          ];
+          opciones.push({
+            tipo: 'combo',
+            unidades: partes,
+            capacidadTotal: capTotal,
+            noches,
+            precioTotal: cotizar(partes)
+          });
+        }
+      }
+
+      // Orden: por precio total asc; a igual precio, menos unidades primero (una sola gana).
+      opciones.sort((x, y) =>
+        x.precioTotal !== y.precioTotal
+          ? x.precioTotal - y.precioTotal
+          : x.unidades.length - y.unidades.length
+      );
+      return opciones.slice(0, maxOpts);
+    },
+
+    /**
+     * Cotiza el total REAL (con temporada/estadía larga) de una o más unidades de
+     * alojamiento en un rango, con la misma lógica que el carrito. `unitIds` admite
+     * repetidos (p.ej. la misma cabaña 2 veces). Devuelve el precio bruto (número).
+     */
+    async cotizarAlojamiento(fichaId, unitIds, fechaInicio, fechaFin) {
+      const state = loadState();
+      const ficha = state.fichas.find((f) => f.id === fichaId);
+      if (!ficha || !fechaInicio || !fechaFin || fechaFin <= fechaInicio) return 0;
+      const cuenta = {};
+      (Array.isArray(unitIds) ? unitIds : [unitIds]).forEach((id) => { cuenta[id] = (cuenta[id] || 0) + 1; });
+      const cart = Object.keys(cuenta).map((id) => {
+        const u = (ficha.unidades || []).find((x) => x.id === id);
+        return { unidadId: id, tipo: 'alojamiento', cantidad: cuenta[id], personas: u ? u.capacidad : 1, precioUnitario: u ? u.precioBase : 0 };
+      });
+      return Number(calculateCartPricing(ficha, cart, fechaInicio, fechaFin, []).precioBruto) || 0;
+    },
+
     async getDisponibilidad(fichaId) {
       return loadState().disponibilidad[fichaId] || {};
     },
@@ -5423,8 +5872,60 @@
       return state.disponibilidad[fichaId];
     },
 
-    async registerManualBooking(fichaId, dateStr, nota, bloqueHorario = null, unitId = null) {
+    async getAnotaciones(fichaId) {
+      return (loadState().anotaciones || []).filter((a) => a.fichaId === fichaId);
+    },
+
+    async removeAnotacion(id) {
       const state = loadState();
+      const a = (state.anotaciones || []).find((x) => x.id === id);
+      if (!a) throw new Error('Anotación no encontrada.');
+      state.anotaciones = state.anotaciones.filter((x) => x.id !== id);
+      pushAudit(state, 'Emprendedor (Calendario)', 'Reserva tel/WhatsApp quitada', `${a.fecha} · ${a.cantidad} · "${a.nota}".`);
+      saveState(state);
+      return a;
+    },
+
+    // Bloqueos para el calendario externo: incluye los hospedajes que se llenaron con anotaciones.
+    async getDisponibilidadIcal(fichaId) {
+      const state = loadState();
+      const ficha = state.fichas.find((f) => f.id === fichaId);
+      const out = { ...(state.disponibilidad[fichaId] || {}) };
+      (state.anotaciones || []).forEach((a) => {
+        const unit = ficha && (ficha.unidades || []).find((u) => u.id === a.unidadId);
+        if (a.fichaId !== fichaId || !unit || unit.tipo === 'experiencia') return;
+        if (cuposDisponibles(state, ficha, unit, a.fecha) === 0) {
+          out[makeAvailabilityKey(a.fecha, null, unit.id)] = { estado: 'manual', unitId: unit.id };
+        }
+      });
+      return out;
+    },
+
+    async registerManualBooking(fichaId, dateStr, nota, bloqueHorario = null, unitId = null, cantidad = 1) {
+      const state = loadState();
+      const ficha = state.fichas.find((f) => f.id === fichaId);
+      const unit = ficha && (ficha.unidades || []).find((u) => u.id === unitId);
+      if (unit) {
+        const pide = Math.floor(Number(cantidad));
+        if (!dateStr) throw new Error('Selecciona una fecha.');
+        if (!(pide >= 1)) throw new Error('Indica una cantidad de al menos 1.');
+        const quedan = cuposDisponibles(state, ficha, unit, dateStr, bloqueHorario);
+        if (pide > quedan) throw new Error(`No hay cupo suficiente: quedan ${quedan}.`);
+        if (!Array.isArray(state.anotaciones)) state.anotaciones = [];
+        const anotacion = {
+          id: generateId('anot'),
+          fichaId,
+          unidadId: unit.id,
+          fecha: dateStr,
+          bloqueHorario: horarioDe(bloqueHorario),
+          cantidad: pide,
+          nota: (nota || 'Reserva por teléfono / WhatsApp').trim()
+        };
+        state.anotaciones.push(anotacion);
+        pushAudit(state, 'Emprendedor (Calendario)', 'Reserva tel/WhatsApp anotada', `${dateStr} · ${pide} · "${anotacion.nota}".`);
+        saveState(state);
+        return anotacion;
+      }
       if (!state.disponibilidad[fichaId]) state.disponibilidad[fichaId] = {};
       const key = makeAvailabilityKey(dateStr, bloqueHorario, unitId);
       const cleanNota = (nota || 'Reserva anotada por teléfono / WhatsApp').trim();
@@ -5616,6 +6117,14 @@
       if (state.cupones.some((c) => c.codigo.toUpperCase() === codigo)) {
         throw new Error(`Ya existe un cupón con el código "${codigo}".`);
       }
+      const valorCupon = Number(couponData.valor);
+      if (!(valorCupon > 0)) throw new Error('El valor del descuento debe ser mayor que 0.');
+      if (couponData.tipo !== 'monto' && valorCupon > 100) {
+        throw new Error('El descuento en porcentaje no puede superar el 100%.');
+      }
+      if (couponData.fechaVencimiento && couponData.fechaVencimiento < isoDateOffset(0)) {
+        throw new Error('La fecha de vencimiento del cupón ya pasó.');
+      }
 
       const alcance = couponData.alcance || 'pyme';
       let fichaId = couponData.fichaId || null;
@@ -5641,10 +6150,10 @@
         fichaId: alcance === 'global' ? null : fichaId,
         emprendedorId: alcance === 'global' ? null : emprendedorId,
         tipo: couponData.tipo === 'monto' ? 'monto' : 'porcentaje',
-        valor: Math.max(1, Number(couponData.valor) || 10),
+        valor: valorCupon,
         topeDescuento: Math.max(0, Number(couponData.topeDescuento) || 0),
         minNoches: Math.max(1, Number(couponData.minNoches) || 1),
-        fechaVencimiento: couponData.fechaVencimiento || '2026-12-31',
+        fechaVencimiento: couponData.fechaVencimiento || isoDateOffset(90),
         maxUsos: Math.max(1, Number(couponData.maxUsos) || 50),
         usosActuales: 0,
         asumidoPor: couponData.asumidoPor || (alcance === 'global' ? 'biotour' : 'pyme'),
@@ -5674,6 +6183,11 @@
     },
 
     /* ---------- Reservas 50/50 Multi-Unidad + Voucher 1 & Voucher 2 (S3 + S4) ---------- */
+    // Cartola del emprendedor (más antiguo primero, con saldo acumulado).
+    async getCartola(empId) {
+      return construirCartola(loadState(), empId);
+    },
+
     async getReservas(filters = {}) {
       let list = [...loadState().reservas];
       if (filters.emprendedorId) list = list.filter((r) => r.emprendedorId === filters.emprendedorId);
@@ -5712,6 +6226,13 @@
 
       const ficha = state.fichas.find((f) => f.id === payload.fichaId);
       if (!ficha) throw new Error('Emprendimiento no encontrado.');
+      exigirCorreo(payload.clienteEmail);
+      if (!aceptaReservas(state.emprendedores.find((e) => e.id === ficha.emprendedorId))) {
+        throw new Error('Este emprendimiento funciona solo como vitrina: contáctalo por WhatsApp.');
+      }
+      if (!payload.fechaInicio || payload.fechaInicio < isoDateOffset(0)) {
+        throw new Error('La fecha de la reserva no puede ser anterior a hoy.');
+      }
 
       const cartItems = Array.isArray(payload.items) && payload.items.length > 0 ? payload.items : [];
       if (cartItems.length === 0) {
@@ -5729,8 +6250,9 @@
       const modalidad = hasAloj ? 'alojamiento' : 'evento_dia';
       const fechaFinFinal = hasAloj ? payload.fechaFin : payload.fechaInicio;
 
-      if (hasAloj && cartPricing.noches < (ficha.minNoches || 1)) {
-        throw new Error(`Este emprendimiento requiere un mínimo de ${ficha.minNoches} noche(s).`);
+      // Se permite reservar desde 1 noche; solo se exige una estadía válida (al menos 1 noche).
+      if (hasAloj && cartPricing.noches < 1) {
+        throw new Error('La estadía debe ser de al menos 1 noche.');
       }
 
       const dias = hasAloj ? datesBetween(payload.fechaInicio, fechaFinFinal) : [payload.fechaInicio];
@@ -5739,49 +6261,7 @@
         ? expItem.bloqueHorario
         : null;
 
-      const disp = state.disponibilidad[ficha.id] || {};
-      const activeReservasFicha = (state.reservas || []).filter(
-        (r) => r.fichaId === ficha.id && (r.estado === 'Pendiente' || r.estado === 'Confirmada')
-      );
-      for (const it of cartPricing.items) {
-        const itSlot = it.tipo === 'experiencia' && it.bloqueHorario && it.bloqueHorario !== 'Día completo' ? it.bloqueHorario : null;
-        const itDias = it.tipo === 'alojamiento' ? datesBetween(payload.fechaInicio, fechaFinFinal) : [payload.fechaInicio];
-        const unitDef = (ficha.unidades || []).find((u) => u.id === it.unidadId);
-        const stockTotal = unitDef ? Math.max(1, Number(unitDef.stock) || 1) : 1;
-        for (const d of itDias) {
-          // Bloqueo manual de día completo o bloque horario aplica incluso si stock > 1
-          const wholeDayBlock = disp[d];
-          if (wholeDayBlock && wholeDayBlock.estado === 'manual') {
-            throw new Error(`"${it.nombre}" está cerrado manualmente para el ${d}.`);
-          }
-          if (itSlot && disp[`${d}__${itSlot}`] && disp[`${d}__${itSlot}`].estado === 'manual') {
-            throw new Error(`"${it.nombre}" (${itSlot}) está cerrado manualmente para el ${d}.`);
-          }
-          if (stockTotal <= 1 && isDateOrSlotBlocked(disp, d, itSlot, it.unidadId || null)) {
-            throw new Error(`"${it.nombre}" no está disponible para el ${d}${itSlot ? ` (${itSlot})` : ''}.`);
-          }
-          if (stockTotal > 1) {
-            const unitWhole = disp[makeAvailabilityKey(d, itSlot, it.unidadId || null)];
-            if (unitWhole && unitWhole.estado === 'manual') {
-              throw new Error(`"${it.nombre}" está cerrado manualmente para el ${d}.`);
-            }
-            // Contar cupos ya ocupados por reservas activas en esa fecha/unidad
-            let bookedQty = 0;
-            activeReservasFicha.forEach((r) => {
-              const rDias = r.modalidad === 'alojamiento' ? datesBetween(r.fechaInicio, r.fechaFin) : [r.fechaInicio];
-              if (!rDias.includes(d)) return;
-              (r.items || []).forEach((ri) => {
-                if (ri.unidadId === it.unidadId && (!itSlot || ri.bloqueHorario === itSlot)) {
-                  bookedQty += Math.max(1, Number(ri.cantidad) || 1);
-                }
-              });
-            });
-            if (bookedQty + (Number(it.cantidad) || 1) > stockTotal) {
-              throw new Error(`Sin cupos suficientes para "${it.nombre}" el ${d} (disponibles: ${Math.max(0, stockTotal - bookedQty)}).`);
-            }
-          }
-        }
-      }
+      exigirCupos(state, ficha, cartPricing.items, payload.fechaInicio, fechaFinFinal);
 
       let blobKey = null;
       if (voucherFile) {
@@ -5815,8 +6295,12 @@
         ? payload.metodoPago
         : 'transferencia';
       const baseConIva = Math.max(0, cartPricing.precioBruto - descuento);
-      const recargoPasarela = metodoPago === 'kushki' || metodoPago === 'mercadopago' ? Math.round(baseConIva * 0.02) : 0;
-      const totalFinal = baseConIva + recargoPasarela;
+      // En línea se registra exactamente el total que el viajero vio y pagó en el carrito (mismo cálculo).
+      const pago = isOnlineGateway && global.BioTourPayments
+        ? global.BioTourPayments.calculatePaymentBreakdown(baseConIva, metodoPago)
+        : null;
+      const recargoPasarela = pago ? pago.comisionPasarela : isOnlineGateway ? Math.round(baseConIva * 0.02) : 0;
+      const totalFinal = pago ? pago.montoTotal : baseConIva + recargoPasarela;
       const pctAnticipo = 100;
       const montoAnticipo50 = totalFinal;
       const saldoPendiente50 = 0;
@@ -5846,6 +6330,8 @@
         cuponAsumidoPor,
         metodoPago,
         recargoPasarela,
+        ivaMonto: pago ? pago.iva : null,
+        confirmadaEn: isOnlineGateway ? new Date().toISOString() : null,
         totalTransferir: totalFinal,
         montoAnticipo50,
         saldoPendiente50,
@@ -5881,10 +6367,29 @@
         const itDias = it.tipo === 'alojamiento' ? datesBetween(payload.fechaInicio, fechaFinFinal) : [payload.fechaInicio];
         itDias.forEach((d) => {
           const key = makeAvailabilityKey(d, itSlot, it.unidadId || null);
-          state.disponibilidad[ficha.id][key] = { estado: 'pendiente', reservaId: reserva.id, unitId: it.unidadId || null };
+          state.disponibilidad[ficha.id][key] = { estado: isOnlineGateway ? 'ocupado' : 'pendiente', reservaId: reserva.id, unitId: it.unidadId || null };
         });
       });
       state.metricas.reservasCreadas += 1;
+
+      if (isOnlineGateway) {
+        state.metricas.reservasConfirmadas += 1;
+        pushNotification(
+          state,
+          'reserva_confirmada',
+          'emprendedor',
+          `Nueva reserva pagada en línea (${reserva.codigo})`,
+          `${reserva.clienteNombre} pagó $${totalFinal.toLocaleString('es-CL')}. La fecha ya quedó bloqueada en tu calendario.`
+        );
+        pushAudit(
+          state,
+          `Viajero (${reserva.clienteNombre})`,
+          'Reserva pagada en línea',
+          `${reserva.codigo} en ${ficha.titulo} · $${totalFinal.toLocaleString('es-CL')}.`
+        );
+        saveState(state);
+        return reserva;
+      }
 
       const modalidadPagoLbl = pctAnticipo === 100 ? '100% anticipado' : '50/50';
       pushNotification(
@@ -5908,11 +6413,13 @@
       const state = loadState();
       const res = state.reservas.find((r) => r.id === reservaId);
       if (!res) throw new Error('Reserva no encontrada.');
+      if (res.estado !== 'Pendiente') throw new Error('Solo se puede aprobar el pago de una reserva pendiente.');
       const monto = Number(montoReal);
       if (isNaN(monto) || monto <= 0) {
         throw new Error('Ingresa el monto real recibido del pago.');
       }
       res.montoRealRecibido = monto;
+      res.confirmadaEn = new Date().toISOString();
       res.estado = 'Reservado';
       res.porVencer24h = false;
       if (!state.disponibilidad[res.fichaId]) state.disponibilidad[res.fichaId] = {};
@@ -5955,6 +6462,10 @@
       const state = loadState();
       const res = state.reservas.find((r) => r.id === reservaId);
       if (!res) throw new Error('Reserva no encontrada.');
+      if (res.estado !== 'Reservado') throw new Error('Solo se puede completar una reserva confirmada.');
+      if ((res.fechaFin || res.fechaInicio) > isoDateOffset(0)) {
+        throw new Error('Podrás marcarla como completada cuando termine la estadía o experiencia.');
+      }
       res.voucher2Recibido = true;
       res.voucher2Nota = String(nota || 'Estadía / experiencia completada').trim();
       res.voucher2ConfirmedAt = new Date().toISOString();
@@ -5973,7 +6484,9 @@
       const state = loadState();
       const res = state.reservas.find((r) => r.id === reservaId);
       if (!res) throw new Error('Reserva no encontrada.');
+      if (res.estado !== 'Pendiente') throw new Error('Solo se puede rechazar una reserva pendiente.');
       res.estado = 'Rechazada';
+      anularReprogramacion(res);
       res.porVencer24h = false;
       res.montoRealRecibido = 0;
       res.notas = (res.notas ? res.notas + ' | ' : '') + `Fecha liberada: ${motivo || 'Comprobante no validado'}`;
@@ -6018,6 +6531,7 @@
       const refundDetail = computeRefundDetail(res, new Date());
       res.estado = 'Cancelada';
       res.porVencer24h = false;
+      anularReprogramacion(res);
       res.canceladaPor = 'viajero';
       res.fechaCancelacion = new Date().toISOString();
       res.motivoCancelacion = String(motivo || '').trim();
@@ -6074,6 +6588,7 @@
       }
       const base = Number(res.montoRealRecibido != null ? res.montoRealRecibido : res.montoAnticipo50 || 0);
       res.estado = 'Cancelada';
+      anularReprogramacion(res);
       res.canceladaPor = 'prestador';
       res.fechaCancelacion = new Date().toISOString();
       res.motivoCancelacion = String(motivo || '').trim();
@@ -6139,6 +6654,130 @@
         'Reembolso ejecutado',
         `${res.codigo} · $${Number(res.refund.monto).toLocaleString('es-CL')} · ${res.refund.comprobante}.`
       );
+      saveState(state);
+      return res;
+    },
+
+    // El VIAJERO solicita reprogramar (alternativa a cancelar; T&C): propone una nueva fecha
+    // de inicio y el prestador la acepta o rechaza. No hay reembolso: solo se mueve la fecha.
+    async requestReschedule(reservaId, nuevaFechaInicio, motivo = '') {
+      const state = loadState();
+      const res = state.reservas.find((r) => r.id === reservaId);
+      if (!res) throw new Error('Reserva no encontrada.');
+      if (res.estado !== 'Pendiente' && res.estado !== 'Reservado') {
+        throw new Error('Solo puedes reprogramar una reserva pendiente o confirmada.');
+      }
+      if (!nuevaFechaInicio || !/^\d{4}-\d{2}-\d{2}$/.test(nuevaFechaInicio)) {
+        throw new Error('Indica una fecha válida (AAAA-MM-DD).');
+      }
+      const hoy = isoDateOffset(0);
+      if (nuevaFechaInicio < hoy) throw new Error('La nueva fecha no puede ser anterior a hoy.');
+      if (nuevaFechaInicio === res.fechaInicio) throw new Error('La nueva fecha es la misma que la actual.');
+      res.reprogramacion = {
+        estado: 'solicitada',
+        fechaActualInicio: res.fechaInicio,
+        fechaActualFin: res.fechaFin,
+        fechaPropuesta: nuevaFechaInicio,
+        motivo: String(motivo || '').trim(),
+        solicitadaEn: new Date().toISOString(),
+        resueltaEn: null,
+        motivoRechazo: ''
+      };
+      pushNotification(
+        state,
+        'reprogramacion_solicitada',
+        'emprendedor',
+        `Solicitud de reprogramación (${res.codigo})`,
+        `${res.clienteNombre} propone mover su reserva al ${nuevaFechaInicio}. Revísala y acéptala o recházala desde tus reservas.`
+      );
+      pushAudit(
+        state,
+        `Viajero (${res.clienteNombre})`,
+        'Reprogramación solicitada',
+        `${res.codigo} · ${res.fechaInicio} → ${nuevaFechaInicio}.`
+      );
+      saveState(state);
+      return res;
+    },
+
+    // El PRESTADOR acepta (mueve fechas + disponibilidad) o rechaza la reprogramación.
+    async resolveReschedule(reservaId, accept, motivoRechazo = '') {
+      const state = loadState();
+      const res = state.reservas.find((r) => r.id === reservaId);
+      if (!res) throw new Error('Reserva no encontrada.');
+      if (!res.reprogramacion || res.reprogramacion.estado !== 'solicitada') {
+        throw new Error('Esta reserva no tiene una reprogramación pendiente.');
+      }
+      if (res.estado !== 'Pendiente' && res.estado !== 'Reservado') {
+        throw new Error('La reserva ya no está vigente: no se puede mover.');
+      }
+
+      if (!accept) {
+        res.reprogramacion.estado = 'rechazada';
+        res.reprogramacion.resueltaEn = new Date().toISOString();
+        res.reprogramacion.motivoRechazo = String(motivoRechazo || '').trim();
+        pushNotification(
+          state,
+          'reprogramacion_rechazada',
+          'cliente',
+          `Reprogramación no aceptada (${res.codigo})`,
+          `El prestador no pudo mover tu reserva al ${res.reprogramacion.fechaPropuesta}. Mantienes la fecha original (${res.fechaInicio}).${res.reprogramacion.motivoRechazo ? ' Motivo: ' + res.reprogramacion.motivoRechazo : ''}`
+        );
+        pushAudit(state, 'Emprendedor (PYME)', 'Reprogramación rechazada', `${res.codigo} · ${res.reprogramacion.motivoRechazo || 'Sin detalle'}.`);
+        saveState(state);
+        return res;
+      }
+
+      // Aceptar: recalcular fechas y disponibilidad respetando la estructura de la reserva.
+      const nuevaInicio = res.reprogramacion.fechaPropuesta;
+      if (nuevaInicio < isoDateOffset(0)) throw new Error('La fecha propuesta ya pasó. Pide al viajero una nueva.');
+      const hasAloj = (res.items || []).some((i) => i.tipo === 'alojamiento') || res.modalidad === 'alojamiento';
+      const noches = Math.max(1, Number(res.noches) || 1);
+      const nuevaFin = hasAloj ? isoDateOffset(noches, nuevaInicio) : nuevaInicio;
+
+      const ficha = (state.fichas || []).find((f) => f.id === res.fichaId) || {};
+      const disp = state.disponibilidad[res.fichaId] || {};
+
+      // Liberamos primero la ocupación actual de ESTA reserva para no chocar consigo misma,
+      // guardando una copia por si hay que revertir ante un conflicto.
+      const ownKeys = Object.keys(disp).filter((k) => disp[k] && disp[k].reservaId === res.id);
+      const ownBackup = {};
+      ownKeys.forEach((k) => { ownBackup[k] = disp[k]; delete disp[k]; });
+
+      try {
+        exigirCupos(state, ficha, res.items || [], nuevaInicio, nuevaFin, res.id);
+      } catch (err) {
+        // Revertir la liberación y abortar sin cambios.
+        Object.keys(ownBackup).forEach((k) => { disp[k] = ownBackup[k]; });
+        throw new Error(`No se puede mover la reserva. ${err.message} Pide al viajero otra fecha o recházala.`);
+      }
+      const nuevasEntradas = [];
+      (res.items || []).forEach((it) => {
+        const itSlot = it.tipo === 'experiencia' && it.bloqueHorario && it.bloqueHorario !== 'Día completo' ? it.bloqueHorario : null;
+        const itDias = it.tipo === 'alojamiento' ? datesBetween(nuevaInicio, nuevaFin) : [nuevaInicio];
+        itDias.forEach((d) => nuevasEntradas.push({ key: makeAvailabilityKey(d, itSlot, it.unidadId || null), unitId: it.unidadId || null }));
+      });
+
+      const estadoDisp = res.estado === 'Reservado' ? 'ocupado' : 'pendiente';
+      nuevasEntradas.forEach((ne) => {
+        disp[ne.key] = { estado: estadoDisp, reservaId: res.id, unitId: ne.unitId };
+      });
+      state.disponibilidad[res.fichaId] = disp;
+
+      const anteriorInicio = res.fechaInicio;
+      res.fechaInicio = nuevaInicio;
+      res.fechaFin = nuevaFin;
+      res.reprogramacion.estado = 'aceptada';
+      res.reprogramacion.resueltaEn = new Date().toISOString();
+
+      pushNotification(
+        state,
+        'reprogramacion_aceptada',
+        'cliente',
+        `Reprogramación confirmada (${res.codigo})`,
+        `Tu reserva se movió al ${nuevaInicio}${hasAloj && nuevaFin !== nuevaInicio ? ' – ' + nuevaFin : ''}. ¡Te esperamos!`
+      );
+      pushAudit(state, 'Emprendedor (PYME)', 'Reprogramación aceptada', `${res.codigo} · ${anteriorInicio} → ${nuevaInicio}.`);
       saveState(state);
       return res;
     },
@@ -6234,10 +6873,17 @@
 
     async getSubscriptions() {
       const state = loadState();
+      // Procesa suspensiones automáticas por impago (gracia vencida) antes de leer.
+      if (applyNonPaymentSuspensions(state)) saveState(state);
       return state.suscripciones.map((s) => ({
         ...s,
-        estadoCalculado: computeSubscriptionStatus(s)
+        estadoCalculado: computeSubscriptionStatus(s),
+        lifecycle: getSubscriptionLifecycle(s)
       }));
+    },
+
+    getSubscriptionLifecycle(sub) {
+      return getSubscriptionLifecycle(sub);
     },
 
     async submitSubscriptionVoucher(subId, planId, file) {
@@ -6275,10 +6921,29 @@
       const diasExtension = isAnual ? 365 : 30;
       const today = isoDateOffset(0);
       const baseDate = sub.fechaVencimiento && sub.fechaVencimiento > today ? sub.fechaVencimiento : today;
+      const veniaSuspendidaPorPago = sub.estado === 'Suspendida por pago';
+      const veniaFinalizada = sub.estado === 'Finalizada';
       sub.estado = 'Activa';
       sub.fechaInicio = today;
       sub.fechaVencimiento = isoDateOffset(diasExtension, baseDate);
       sub.motivoRechazo = '';
+      // Pagar reactiva la renovación automática y limpia la baja voluntaria previa.
+      sub.autoRenovacion = true;
+      delete sub.terminacionVoluntaria;
+      delete sub.fechaFinalizacion;
+      // Reactiva las publicaciones que la suspensión/finalización desactivó
+      // (salvo que el prestador esté suspendido por calidad).
+      if (veniaSuspendidaPorPago || veniaFinalizada) {
+        delete sub.fechaSuspensionPago;
+        const emp = (state.emprendedores || []).find((e) => e.id === sub.emprendedorId);
+        const bloqueadoPorCalidad = emp && emp.estadoPermanencia === 'suspendido';
+        (state.fichas || []).forEach((f) => {
+          if (f.emprendedorId === sub.emprendedorId && (f.publicadaAntesSuspPago || veniaFinalizada)) {
+            if (!bloqueadoPorCalidad) f.publicada = true;
+            delete f.publicadaAntesSuspPago;
+          }
+        });
+      }
       pushAudit(
         state,
         'Admin BioTour (Catalina Carrasco)',
@@ -6295,6 +6960,94 @@
       if (!sub) throw new Error('Suscripción no encontrada.');
       sub.estado = 'Rechazada';
       sub.motivoRechazo = (motivo || '').trim() || 'Comprobante ilegible o monto no coincide.';
+      saveState(state);
+      return sub;
+    },
+
+    // Reembolso aplicable al dar de baja (solo períodos futuros no iniciados; T&C §6/§26).
+    computeSubscriptionRefund(subId) {
+      const state = loadState();
+      const sub = state.suscripciones.find((s) => s.id === subId) || state.suscripciones.find((s) => s.emprendedorId === subId);
+      if (!sub) return { periodosFuturos: 0, montoPorPeriodo: 0, monto: 0, diasHabiles: (REFUND_SLAS && REFUND_SLAS.devolucionSuscripcionDiasHabiles) || 5 };
+      return computeSubscriptionRefund(state, sub);
+    },
+
+    // Activa/desactiva la renovación automática (T&C §5.4).
+    async setAutoRenewal(subId, enabled) {
+      const state = loadState();
+      const sub = state.suscripciones.find((s) => s.id === subId);
+      if (!sub) throw new Error('Suscripción no encontrada.');
+      sub.autoRenovacion = Boolean(enabled);
+      if (enabled) { delete sub.terminacionVoluntaria; }
+      pushAudit(
+        state,
+        'Emprendedor (Suscripción)',
+        enabled ? 'Renovación automática activada' : 'Renovación automática desactivada',
+        `Suscripción ${sub.id}.`
+      );
+      saveState(state);
+      return sub;
+    },
+
+    // Baja voluntaria (T&C §26): mantiene los beneficios hasta el fin del período,
+    // desactiva la renovación y reembolsa solo los períodos futuros pagados y no iniciados.
+    async cancelSubscriptionRenewal(subId, motivo = '') {
+      const state = loadState();
+      const sub = state.suscripciones.find((s) => s.id === subId);
+      if (!sub) throw new Error('Suscripción no encontrada.');
+      if (sub.estado === 'Finalizada') throw new Error('La suscripción ya está finalizada.');
+      sub.autoRenovacion = false;
+      sub.terminacionVoluntaria = {
+        fecha: new Date().toISOString(),
+        motivo: String(motivo || '').trim()
+      };
+      const refund = computeSubscriptionRefund(state, sub);
+      sub.reembolsoBaja = {
+        periodosFuturos: refund.periodosFuturos,
+        monto: refund.monto,
+        estado: refund.monto > 0 ? 'pendiente' : 'sin_devolucion'
+      };
+      pushNotification(
+        state,
+        'baja_suscripcion',
+        'admin',
+        `Baja voluntaria de suscripción`,
+        `Un prestador desactivó su renovación. Mantiene beneficios hasta ${sub.fechaVencimiento}.${refund.monto > 0 ? ` Reembolso de ${refund.periodosFuturos} período(s) futuro(s): $${refund.monto.toLocaleString('es-CL')} en máx. ${refund.diasHabiles} días hábiles.` : ' Sin períodos futuros por reembolsar.'}`
+      );
+      pushAudit(
+        state,
+        'Emprendedor (Suscripción)',
+        'Baja voluntaria (renovación desactivada)',
+        `Suscripción ${sub.id} · Beneficios hasta ${sub.fechaVencimiento} · Reembolso futuros: $${refund.monto.toLocaleString('es-CL')}.`
+      );
+      saveState(state);
+      return { sub, refund };
+    },
+
+    // Admin/BioTour registra que ejecutó el reembolso de la baja de suscripción (T&C §6/§26).
+    async markSubscriptionRefundProcessed(subId, nota = '') {
+      const state = loadState();
+      const sub = state.suscripciones.find((s) => s.id === subId);
+      if (!sub) throw new Error('Suscripción no encontrada.');
+      if (!sub.reembolsoBaja || sub.reembolsoBaja.estado !== 'pendiente') {
+        throw new Error('Esta suscripción no tiene un reembolso de baja pendiente.');
+      }
+      sub.reembolsoBaja.estado = 'procesado';
+      sub.reembolsoBaja.procesadoEn = new Date().toISOString();
+      sub.reembolsoBaja.comprobante = String(nota || 'Transferencia de reembolso realizada').trim();
+      pushNotification(
+        state,
+        'reembolso_suscripcion',
+        'emprendedor',
+        'Reembolso de suscripción realizado',
+        `BioTour transfirió la devolución de los períodos futuros no iniciados ($${Number(sub.reembolsoBaja.monto).toLocaleString('es-CL')}).`
+      );
+      pushAudit(
+        state,
+        'Admin BioTour (Catalina Carrasco)',
+        'Reembolso de suscripción ejecutado',
+        `Suscripción ${sub.id} · $${Number(sub.reembolsoBaja.monto).toLocaleString('es-CL')} · ${sub.reembolsoBaja.comprobante}.`
+      );
       saveState(state);
       return sub;
     },

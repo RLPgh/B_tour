@@ -330,6 +330,7 @@
     empTab: 'calendario',
     empResFilter: 'pendientes',
     empResSearch: '',
+    viajeroTab: 'reservas',
     adminTab: 'hoy',
     adminSubTab: {
       catalogo: 'moderacion',
@@ -353,6 +354,7 @@
       modalidad: 'alojamiento',
       comuna: 'Todas',
       categoria: 'Todas',
+      modoOperacion: 'todos',
       tipoEvento: 'Todos',
       personas: 0,
       presupuestoMax: 0,
@@ -793,6 +795,45 @@
     });
   }
 
+  // Solicitud de reprogramación por el viajero: elige nueva fecha (y motivo opcional).
+  // Devuelve Promise<{fecha, motivo}|null> (null si cancela).
+  function showRescheduleDialog(reserva) {
+    return new Promise((resolve) => {
+      const hoy = new Date().toISOString().slice(0, 10);
+      const actual = (reserva && reserva.fechaInicio) || hoy;
+      const backdrop = document.createElement('div');
+      backdrop.className = 'modal-backdrop open';
+      backdrop.style.cssText = 'position:fixed; inset:0; display:flex; align-items:center; justify-content:center; background:rgba(0,0,0,.45); z-index:9999; padding:16px;';
+      backdrop.innerHTML = `
+        <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="resch-dlg-title" style="max-width:460px; width:100%; background:#fff; border-radius:14px; padding:20px;">
+          <h3 id="resch-dlg-title" style="margin:0 0 6px; font-size:1.1rem;">Solicitar reprogramación</h3>
+          <p class="field-hint" style="margin:0 0 14px; line-height:1.5;">Propón una nueva fecha de inicio. El prestador debe aceptarla; mientras tanto, tu reserva mantiene la fecha actual (${formatDateLabel(actual)}). No implica cancelación ni reembolso.</p>
+          <div class="field"><label for="resch-fecha">Nueva fecha de inicio *</label><input type="date" id="resch-fecha" min="${hoy}" value="${actual > hoy ? actual : hoy}" style="width:100%;"></div>
+          <div class="field"><label for="resch-motivo">Motivo (opcional)</label><textarea id="resch-motivo" rows="2" placeholder="Cuéntale al prestador por qué necesitas mover la fecha" style="width:100%;"></textarea></div>
+          <div class="resch-error" role="alert" style="display:none; color:#b42318; font-size:0.85rem; margin-bottom:8px;"></div>
+          <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:8px;">
+            <button type="button" class="btn btn-outline btn-sm" data-resch-cancel>Volver</button>
+            <button type="button" class="btn btn-forest btn-sm" data-resch-ok>Enviar solicitud</button>
+          </div>
+        </div>`;
+      const fechaEl = backdrop.querySelector('#resch-fecha');
+      const motivoEl = backdrop.querySelector('#resch-motivo');
+      const errEl = backdrop.querySelector('.resch-error');
+      const done = (val) => { backdrop.remove(); resolve(val); };
+      backdrop.querySelector('[data-resch-ok]').addEventListener('click', () => {
+        const fecha = fechaEl.value;
+        if (!fecha) { errEl.textContent = 'Elige una nueva fecha.'; errEl.style.display = 'block'; return; }
+        if (fecha < hoy) { errEl.textContent = 'La fecha no puede ser anterior a hoy.'; errEl.style.display = 'block'; return; }
+        if (fecha === (reserva && reserva.fechaInicio)) { errEl.textContent = 'Esa es la misma fecha actual; elige otra.'; errEl.style.display = 'block'; return; }
+        done({ fecha, motivo: motivoEl.value });
+      });
+      backdrop.querySelector('[data-resch-cancel]').addEventListener('click', () => done(null));
+      backdrop.addEventListener('click', (e) => { if (e.target === backdrop) done(null); });
+      document.body.appendChild(backdrop);
+      setTimeout(() => fechaEl.focus(), 50);
+    });
+  }
+
   // Rechazo de una reserva pendiente: exige confirmar y elegir un motivo, que se informa al viajero.
   // Devuelve Promise<string|null> con el motivo (null si se cancela).
   const MOTIVOS_RECHAZO = [
@@ -976,7 +1017,7 @@
       {
         selector: '[data-tour="client-catalog"]',
         title: '4. Ficha Única, Carrito Flotante y Formalización',
-        desc: 'En emprendimientos formalizados arma tu carrito flotante con IVA 19% incluido (transferencia 0% recargo o pasarela +2%) tras iniciar sesión; en vitrinas sin formalizar contacta directo por WhatsApp.'
+        desc: 'En emprendimientos formalizados arma tu carrito (siempre visible en el menú) y págalo en línea tras iniciar sesión; en vitrinas sin formalizar contacta directo por WhatsApp.'
       },
       {
         selector: '[data-tour="client-trust"]',
@@ -1014,16 +1055,28 @@
         desc: 'Administra tus modalidades de hospedaje/experiencias y extras opcionales compatibles desde una sola vista.'
       },
       {
+        empTab: 'resenas',
+        selector: '[data-tour="emp-resenas"]',
+        title: '6. Reseñas y permanencia',
+        desc: 'Responde las evaluaciones verificadas (el contador de la pestaña muestra las que no tienen respuesta) y revisa tu estado de permanencia por calidad.'
+      },
+      {
+        empTab: 'marketing',
+        selector: '[data-tour="emp-marketing"]',
+        title: '7. Marketing: estadísticas, video y cupones',
+        desc: 'Consulta vistas, clics y conversión, solicita tu video mensual y gestiona tus cupones de Hospedaje.'
+      },
+      {
         empTab: 'suscripcion',
         selector: '[data-tour="emp-cupones-sub"]',
-        title: '6. Plan, Marketing y Cupones',
-        desc: 'Revisa los beneficios de tu plan (incluyendo Producción de Video en Plan 2), solicita portada y gestiona cupones.'
+        title: '8. Mi Plan',
+        desc: 'Revisa el vencimiento de tu plan, renueva o cambia de plan subiendo el comprobante y activa o desactiva la renovación automática.'
       },
       {
         empTab: 'configuracion',
         selector: '[data-tour="emp-config"]',
-        title: '7. Configuración: Banco, Cancelación y Google',
-        desc: 'Edita tu cuenta bancaria para recibir pagos, tu política de cancelación, tu vinculación con Reseñas de Google y responde evaluaciones.'
+        title: '9. Configuración: Banco, Cancelación y Google',
+        desc: 'Edita tu cuenta bancaria para recibir pagos, tu política de cancelación y tu vinculación con Reseñas de Google.'
       }
     ],
     admin: [
@@ -1248,7 +1301,7 @@
             <svg class="lang-caret" viewBox="0 0 10 6" width="10" height="6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
           </button>
           <ul class="user-menu" id="user-menu" role="menu" aria-label="Mi cuenta" hidden>
-            ${u.rol === 'viajero' ? `<li role="none"><button type="button" role="menuitem" class="user-menu-item" id="btn-header-my-bookings">Mis reservas</button></li>` : ''}
+            ${u.rol === 'viajero' ? `<li role="none"><button type="button" role="menuitem" class="user-menu-item" id="btn-header-go-viajero">Mi Panel</button></li><li role="none"><button type="button" role="menuitem" class="user-menu-item" id="btn-header-my-bookings">Mis reservas</button></li>` : ''}
             ${u.rol === 'emprendedor' ? `<li role="none"><button type="button" role="menuitem" class="user-menu-item" id="btn-header-go-panel">Mi Panel</button></li>` : ''}
             ${u.rol === 'admin' ? `<li role="none"><button type="button" role="menuitem" class="user-menu-item" id="btn-header-go-admin">Panel Admin</button></li>` : ''}
             ${u.rol !== 'viajero' ? `<li role="none"><button type="button" role="menuitem" class="user-menu-item" id="btn-header-go-public">Ver sitio público</button></li>` : ''}
@@ -1295,6 +1348,8 @@
       if (goPublicBtn) goPublicBtn.addEventListener('click', () => switchRole('cliente'));
       const myBtn = document.getElementById('btn-header-my-bookings');
       if (myBtn) myBtn.addEventListener('click', openMisReservasModal);
+      const goViajeroBtn = document.getElementById('btn-header-go-viajero');
+      if (goViajeroBtn) goViajeroBtn.addEventListener('click', () => switchRole('viajero'));
       const goPanelBtn = document.getElementById('btn-header-go-panel');
       if (goPanelBtn) goPanelBtn.addEventListener('click', () => switchRole('emprendedor'));
       const goAdminBtn = document.getElementById('btn-header-go-admin');
@@ -1378,10 +1433,10 @@
     setTxt('btn-ver-mas-aloj', 'seeMore');
     setTxt('btn-ver-mas-exp', 'seeMore');
     setTxt('btn-clear-filters', 'clearFilters');
-    setTxt('trust-1-title', 'trust1Title');
-    setTxt('trust-1-desc', 'trust1Desc');
     setTxt('trust-2-title', 'trust2Title');
     setTxt('trust-2-desc', 'trust2Desc');
+    setTxt('trust-1-title', 'trust1Title');
+    setTxt('trust-1-desc', 'trust1Desc');
     setTxt('trust-3-title', 'trust3Title');
     setTxt('trust-3-desc', 'trust3Desc');
     setTxt('footer-desc', 'footerDesc');
@@ -1452,20 +1507,19 @@
       appState.booking = {
         ...redir.bookingDraft,
         step: 2,
+        // El checkout vive dentro de la ficha (paso 'carrito'): retomamos ahí, no en una página aparte.
+        fichaStep: 'carrito',
         clienteNombre: redir.bookingDraft.clienteNombre || user.nombre || '',
         clienteEmail: redir.bookingDraft.clienteEmail || user.email || '',
         clienteTelefono: redir.bookingDraft.clienteTelefono || user.telefono || '',
         expiraTransferenciaEn: Date.now() + Store.TRANSFER_HOLD_MINUTES * 60 * 1000
       };
+      // No usamos openFichaDetail: resetea el paso del checkout. Activamos la ficha y renderizamos en paso 2.
+      if (!appState.booking.fichaId) appState.booking.fichaId = redir.fichaId;
       document.querySelectorAll('.role-view').forEach((v) => v.classList.remove('active'));
       document.getElementById('view-ficha-detalle').classList.add('active');
       await renderFichaDetailView();
-      if (redir.openCartDrawer) {
-        await openBookingCartModal();
-      } else {
-        const stickyEl = document.getElementById('sticky-booking-card');
-        if (stickyEl) stickyEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
       showToast('Sesión iniciada: retomamos tu reserva con tu carrito intacto.');
       return;
     }
@@ -1513,7 +1567,7 @@
         <form id="form-auth-login">
           <div class="field">
             <label for="auth-email">Correo electrónico *</label>
-            <input type="email" id="auth-email" required placeholder="tu@correo.cl" autocomplete="email">
+            <input type="email" id="auth-email" required placeholder="tu@correo.cl" autocomplete="email" value="${escapeHtml(appState.authResetEmail || '')}">
           </div>
           <div class="field">
             <div style="display:flex; justify-content:space-between; align-items:center;">
@@ -1521,26 +1575,19 @@
               <button type="button" class="link-btn" id="btn-auth-forgot" style="font-size:0.82rem;">¿Olvidaste tu contraseña?</button>
             </div>
             <input type="password" id="auth-pass" required placeholder="Ingresa tu contraseña" autocomplete="current-password" style="margin-top:6px;">
+            <div style="text-align:right;"><button type="button" class="link-btn" data-toggle-pass="auth-pass" style="font-size:0.8rem;">Mostrar</button></div>
           </div>
           <button type="submit" class="btn btn-forest btn-block" style="margin-top:6px;">Ingresar a BioTour</button>
         </form>
-        <div class="auth-footer-switch">
-          ¿Ofreces hospedajes o experiencias en el Biobío?
-          <button type="button" class="link-btn" id="btn-auth-open-emprende" style="margin-left:4px;">Registra tu emprendimiento &rarr;</button>
-        </div>
       `;
-
-      const openEmprendeBtn = document.getElementById('btn-auth-open-emprende');
-      if (openEmprendeBtn) {
-        openEmprendeBtn.addEventListener('click', () => {
-          closeModal('modal-auth');
-          openModal('modal-emprende');
-        });
-      }
 
       const forgotBtn = document.getElementById('btn-auth-forgot');
       if (forgotBtn) {
-        forgotBtn.addEventListener('click', () => showToast('Te enviaremos un enlace de recuperación a tu correo registrado.'));
+        forgotBtn.addEventListener('click', () => {
+          appState.authResetEmail = document.getElementById('auth-email').value.trim();
+          appState.authModalTab = 'forgot';
+          renderAuthModal();
+        });
       }
 
       document.getElementById('form-auth-login').addEventListener('submit', async (e) => {
@@ -1664,6 +1711,89 @@
         appState.pendingAdmin2FA = null;
         await completeLoginSuccess(adminUser);
       });
+    } else if (tab === 'forgot') {
+      body.innerHTML = `
+        <div class="auth-brand-head">
+          <img src="./assets/logo-negro.png" alt="BioTour">
+          <h3>Recuperar contraseña</h3>
+          <p>Te enviaremos un código de 6 dígitos para restablecer tu contraseña.</p>
+        </div>
+        <form id="form-auth-forgot">
+          <div class="field">
+            <label for="forgot-email">Correo electrónico *</label>
+            <input type="email" id="forgot-email" required placeholder="tu@correo.cl" autocomplete="email" value="${escapeHtml(appState.authResetEmail || '')}">
+          </div>
+          <button type="submit" class="btn btn-forest btn-block">Enviar código de recuperación</button>
+          <div style="text-align:center; margin-top:10px;"><button type="button" class="link-btn" data-auth-tab="login" style="font-size:0.84rem;">&larr; Volver a iniciar sesión</button></div>
+        </form>
+      `;
+      document.getElementById('form-auth-forgot').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const emailVal = document.getElementById('forgot-email').value.trim();
+        try {
+          const existe = await Store.accountExists(emailVal);
+          if (!existe) { showToast('No encontramos una cuenta con ese correo.', true); return; }
+          const code = String(Math.floor(100000 + Math.random() * 900000));
+          appState.pendingReset = { email: emailVal, code, expiresAt: Date.now() + 10 * 60 * 1000 };
+          appState.authResetEmail = emailVal;
+          appState.authModalTab = 'reset';
+          showToast(`Código de recuperación enviado a ${emailVal}: ${code}`);
+          renderAuthModal();
+        } catch (err) { showToast(err.message, true); }
+      });
+    } else if (tab === 'reset') {
+      const pend = appState.pendingReset;
+      if (!pend || !pend.email) { appState.authModalTab = 'forgot'; renderAuthModal(); return; }
+      body.innerHTML = `
+        <div class="auth-brand-head">
+          <img src="./assets/logo-negro.png" alt="BioTour">
+          <h3>Nueva contraseña</h3>
+          <p>Ingresa el código de 6 dígitos que enviamos a <strong>${escapeHtml(pend.email)}</strong> y tu nueva contraseña.</p>
+        </div>
+        <form id="form-auth-reset">
+          <div class="field">
+            <label for="reset-code">Código de verificación (6 dígitos) *</label>
+            <input type="text" id="reset-code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required placeholder="Ej: 482910" autocomplete="one-time-code" style="letter-spacing:0.2em; text-align:center; font-weight:700;">
+          </div>
+          <div class="field">
+            <label for="reset-pass">Nueva contraseña *</label>
+            <input type="password" id="reset-pass" required minlength="8" autocomplete="new-password" placeholder="Mínimo 8 caracteres, 1 mayúscula y 1 número">
+            <div style="text-align:right;"><button type="button" class="link-btn" data-toggle-pass="reset-pass" style="font-size:0.8rem;">Mostrar</button></div>
+          </div>
+          <div class="field">
+            <label for="reset-pass2">Repetir nueva contraseña *</label>
+            <input type="password" id="reset-pass2" required autocomplete="new-password" placeholder="Vuelve a escribir tu contraseña">
+          </div>
+          <button type="submit" class="btn btn-forest btn-block">Restablecer contraseña</button>
+          <div style="display:flex; justify-content:space-between; margin-top:10px;">
+            <button type="button" class="link-btn" id="btn-reset-resend" style="font-size:0.84rem;">Reenviar código</button>
+            <button type="button" class="link-btn" data-auth-tab="login" style="font-size:0.84rem;">Cancelar</button>
+          </div>
+        </form>
+      `;
+      document.getElementById('btn-reset-resend').addEventListener('click', () => {
+        const code = String(Math.floor(100000 + Math.random() * 900000));
+        appState.pendingReset = { email: pend.email, code, expiresAt: Date.now() + 10 * 60 * 1000 };
+        showToast(`Nuevo código enviado a ${pend.email}: ${code}`);
+      });
+      document.getElementById('form-auth-reset').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const cur = appState.pendingReset;
+        if (!cur || Date.now() > cur.expiresAt) { showToast('El código expiró. Solicita uno nuevo.', true); return; }
+        const entered = document.getElementById('reset-code').value.trim();
+        if (entered !== cur.code) { showToast('Código incorrecto.', true); return; }
+        const p1 = document.getElementById('reset-pass').value;
+        const p2 = document.getElementById('reset-pass2').value;
+        if (p1 !== p2) { showToast('Las contraseñas no coinciden.', true); return; }
+        try {
+          await Store.resetPassword(cur.email, p1);
+          appState.pendingReset = null;
+          appState.authModalTab = 'login';
+          appState.authResetEmail = cur.email;
+          showToast('Contraseña actualizada. Ya puedes iniciar sesión.');
+          renderAuthModal();
+        } catch (err) { showToast(err.message, true); }
+      });
     } else if (tab === 'register_traveler') {
       body.innerHTML = `
         ${tabsHtml}
@@ -1690,7 +1820,13 @@
               <span data-rule="upper">1 mayúscula</span>
               <span data-rule="num">1 número</span>
             </div>
+            <div style="text-align:right;"><button type="button" class="link-btn" data-toggle-pass="reg-t-pass" style="font-size:0.8rem;">Mostrar</button></div>
             <div class="field-error-inline" id="reg-t-pass-error" role="alert" style="display:none; color:#b42318; font-size:0.82rem; margin-top:4px;"></div>
+          </div>
+          <div class="field">
+            <label for="reg-t-pass2">Repetir contraseña *</label>
+            <input type="password" id="reg-t-pass2" required autocomplete="new-password" placeholder="Vuelve a escribir tu contraseña">
+            <div class="field-error-inline" id="reg-t-pass2-error" role="alert" style="display:none; color:#b42318; font-size:0.82rem; margin-top:4px;"></div>
           </div>
           <label class="checkbox-row" style="display:flex; gap:8px; align-items:flex-start; margin-bottom:8px; font-size:0.86rem;">
             <input type="checkbox" id="reg-t-edad" required style="margin-top:3px;">
@@ -1742,6 +1878,15 @@
           if (passInput) passInput.focus();
           return;
         }
+        const pass2El = document.getElementById('reg-t-pass2');
+        const pass2Err = document.getElementById('reg-t-pass2-error');
+        if (pass2El && pass2El.value !== passVal) {
+          if (pass2Err) { pass2Err.textContent = 'Las contraseñas no coinciden.'; pass2Err.style.display = 'block'; }
+          showToast('Las contraseñas no coinciden.', true);
+          pass2El.focus();
+          return;
+        }
+        if (pass2Err) pass2Err.style.display = 'none';
         const edadOk = document.getElementById('reg-t-edad').checked;
         const termsOk = document.getElementById('reg-t-terms').checked;
         if (!edadOk) { showToast('Debes confirmar que eres mayor de 18 años.', true); return; }
@@ -1823,12 +1968,14 @@
           </div>
           <div class="form-grid-2">
             <div class="field">
-              <label for="afi-pass">Contraseña de acceso *</label>
-              <input type="password" id="afi-pass" required minlength="8" autocomplete="new-password" placeholder="Mín. 8 caracteres, 1 mayúscula y 1 número">
+              <label for="afi-pass">Contraseña para tu panel *</label>
+              <input type="password" id="afi-pass" required minlength="8" autocomplete="new-password" aria-describedby="afi-pass-ayuda">
+              <div class="field-hint" id="afi-pass-ayuda">Mínimo 8 caracteres, 1 mayúscula y 1 número.</div>
+              <div style="text-align:right;"><button type="button" class="link-btn" data-toggle-pass="afi-pass" style="font-size:0.8rem;">Mostrar</button></div>
             </div>
             <div class="field">
-              <label for="afi-pass-confirm">Confirmar contraseña *</label>
-              <input type="password" id="afi-pass-confirm" required minlength="8" autocomplete="new-password" placeholder="Repite tu contraseña">
+              <label for="afi-pass2">Repetir contraseña *</label>
+              <input type="password" id="afi-pass2" required autocomplete="new-password">
             </div>
           </div>
           <div class="field">
@@ -1902,10 +2049,9 @@
       document.getElementById('form-self-affiliation').addEventListener('submit', async (e) => {
         e.preventDefault();
         const srvs = Array.from(body.querySelectorAll('input[name="afi-srv"]:checked')).map((i) => i.value);
-        const afiPass = String(document.getElementById('afi-pass')?.value || '').trim();
-        const afiPassConfirm = String(document.getElementById('afi-pass-confirm')?.value || '').trim();
-        if (afiPass !== afiPassConfirm) {
+        if (document.getElementById('afi-pass').value !== document.getElementById('afi-pass2').value) {
           showToast('Las contraseñas no coinciden.', true);
+          document.getElementById('afi-pass2').focus();
           return;
         }
         try {
@@ -1918,7 +2064,7 @@
             comuna: document.getElementById('afi-comuna').value,
             telefono: document.getElementById('afi-fono').value,
             correo: document.getElementById('afi-correo').value,
-            password: afiPass,
+            password: document.getElementById('afi-pass').value,
             planInicialId: document.getElementById('afi-plan').value,
             servicios: srvs.length > 0 ? srvs : ['alojamiento'],
             descripcion: document.getElementById('afi-desc').value,
@@ -1948,15 +2094,29 @@
         renderAuthModal();
       });
     });
+
+    // Mostrar/ocultar contraseña (todos los campos con data-toggle-pass del modal).
+    body.querySelectorAll('[data-toggle-pass]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const inp = document.getElementById(btn.getAttribute('data-toggle-pass'));
+        if (!inp) return;
+        const mostrar = inp.type === 'password';
+        inp.type = mostrar ? 'text' : 'password';
+        btn.textContent = mostrar ? 'Ocultar' : 'Mostrar';
+        btn.setAttribute('aria-pressed', String(mostrar));
+      });
+    });
   }
 
   /* ========================================================================
      MODAL TÉRMINOS Y CONDICIONES v1.0 (VIAJEROS 35 + PRESTADORES 29) (S2, S8)
      ======================================================================== */
-  async function openTermsModal(activePolicyKey = null, initialTab = 'viajeros') {
+  async function openTermsModal(activePolicyKey = null, initialTab = 'viajeros', options = {}) {
     const body = document.getElementById('terminos-modal-body');
     const legal = global.BioTourTerminos || null;
-    let currentTab = initialTab === 'prestadores' ? 'prestadores' : 'viajeros';
+    // onlyTab limita el modal a un solo público (p. ej. desde el carrito, sólo "viajeros").
+    const onlyTab = options.onlyTab === 'viajeros' || options.onlyTab === 'prestadores' ? options.onlyTab : null;
+    let currentTab = onlyTab || (initialTab === 'prestadores' ? 'prestadores' : 'viajeros');
 
     const renderTermsContent = () => {
       const doc = legal ? (currentTab === 'prestadores' ? legal.prestadores : legal.viajeros) : null;
@@ -1964,12 +2124,20 @@
 
       body.innerHTML = `
         <div class="terms-tabs-bar" role="tablist">
-          <button type="button" class="terms-tab-btn ${currentTab === 'viajeros' ? 'active' : ''}" data-terms-tab="viajeros">
+          ${
+            onlyTab === 'prestadores'
+              ? ''
+              : `<button type="button" class="terms-tab-btn ${currentTab === 'viajeros' ? 'active' : ''}" data-terms-tab="viajeros">
             Términos para Viajeros (${legal && legal.viajeros ? legal.viajeros.totalClausulas : 35} cláusulas)
-          </button>
-          <button type="button" class="terms-tab-btn ${currentTab === 'prestadores' ? 'active' : ''}" data-terms-tab="prestadores">
+          </button>`
+          }
+          ${
+            onlyTab === 'viajeros'
+              ? ''
+              : `<button type="button" class="terms-tab-btn ${currentTab === 'prestadores' ? 'active' : ''}" data-terms-tab="prestadores">
             Términos para Prestadores (${legal && legal.prestadores ? legal.prestadores.totalClausulas : 29} cláusulas)
-          </button>
+          </button>`
+          }
         </div>
 
         <div class="notice notice-info" style="margin-bottom:12px;">
@@ -2041,35 +2209,54 @@
      MODAL MIS RESERVAS DEL VIAJERO + SISTEMA COMPLETO DE CALIFICACIÓN (S4, S7)
      ======================================================================== */
   async function openMisReservasModal() {
-    const u = appState.currentUser;
-    const hideEmprendeCtas = Boolean(u && (u.rol === 'admin' || u.rol === 'emprendedor'));
-    const navEmprende = document.querySelector('[data-header-nav="emprende"]');
-    if (navEmprende) navEmprende.style.display = hideEmprendeCtas ? 'none' : '';
-    const footerAffBtn = document.getElementById('btn-footer-affiliate');
-    if (footerAffBtn) footerAffBtn.style.display = hideEmprendeCtas ? 'none' : '';
-    if (!u) {
+    if (!appState.currentUser) {
       openAuthModal('login', 'Inicia sesión para ver tus reservas.');
       return;
     }
+    const body = document.getElementById('mis-reservas-body');
+    await renderMisReservasInto(body);
+    openModal('modal-mis-reservas');
+  }
+
+  // Renderiza las reservas del viajero dentro de `body`. `rerender` refresca el mismo
+  // contenedor tras una acción, de modo que sirve igual para el pop-up y para el panel.
+  async function renderMisReservasInto(body, rerender) {
+    if (!body) return;
+    const reRender = rerender || (() => renderMisReservasInto(body, rerender));
+    const u = appState.currentUser;
+    if (!u) return;
     const [reservasAll, fichas, reviews] = await Promise.all([
       Store.getReservas({ clienteEmail: u.email }),
       Store.getFichas({ includePaused: true }),
       Store.getReviews()
     ]);
 
-    const body = document.getElementById('mis-reservas-body');
     const getFichaTitle = (fid) => {
       const f = fichas.find((x) => x.id === fid);
       return f ? f.titulo : fid;
     };
 
+    // Filtro por estado
+    const estadosFiltro = ['todas', 'Pendiente', 'Reservado', 'Completada', 'Cancelada'];
+    const filtroActivo = estadosFiltro.includes(appState.misResFilter) ? appState.misResFilter : 'todas';
+    const countEstado = (e) => (e === 'todas' ? reservasAll.length : reservasAll.filter((r) => r.estado === e).length);
+    const reservasFiltradas = filtroActivo === 'todas' ? reservasAll : reservasAll.filter((r) => r.estado === filtroActivo);
+    const pillsHtml = reservasAll.length === 0
+      ? ''
+      : `<div class="emp-subtabs" style="margin-bottom:12px; flex-wrap:wrap;">${estadosFiltro
+          .map((e) => `<button type="button" class="emp-subtab-pill ${filtroActivo === e ? 'active' : ''}" data-mis-res-filter="${e}">${e === 'todas' ? 'Todas' : escapeHtml(e)} (${countEstado(e)})</button>`)
+          .join('')}</div>`;
+
     body.innerHTML = `
       <p style="margin-top:0;">Historial asociado a <strong>${escapeHtml(u.nombre)}</strong> (${escapeHtml(u.email)})</p>
+      ${pillsHtml}
       ${
         reservasAll.length === 0
           ? '<div class="notice">Aún no registras reservas con esta cuenta.</div>'
+          : reservasFiltradas.length === 0
+          ? '<div class="notice">No hay reservas en esta bandeja.</div>'
           : `<div class="item-list">
-              ${reservasAll
+              ${reservasFiltradas
                 .map((r) => {
                   const existingRev = reviews.find((rv) => rv.reservaId === r.id);
                   const yaCalificada = Boolean(existingRev);
@@ -2088,7 +2275,6 @@
                       rateNote = `El plazo de ${ventanaResenaDias} días corridos para evaluar esta reserva ya venció.`;
                     }
                   }
-                  const totalPagado = r.totalTransferir || 0;
                   const addonsTxt = Array.isArray(r.serviciosAdicionales) && r.serviciosAdicionales.length > 0
                     ? ` · Adicionales: ${r.serviciosAdicionales.map((a) => a.nombre).join(', ')}`
                     : '';
@@ -2096,12 +2282,23 @@
                   const refundPrev = esCancelable ? Store.computeRefund(r) : null;
                   const polInfo = (Store.POLITICAS_CANCELACION || []).find((p) => p.key === r.politicaCancelacion);
                   const polLabel = polInfo ? polInfo.nombreCorto : (r.politicaCancelacion || 'Flexible');
+                  const reprogSolicitada = r.reprogramacion && r.reprogramacion.estado === 'solicitada';
                   const cancelBlock = esCancelable
                     ? `<div class="cancel-res-box" style="margin-top:8px; border-top:1px dashed #e0e0e0; padding-top:8px;">
                         <div class="field-hint" style="margin:0 0 6px;">
                           Política <strong>${escapeHtml(polLabel)}</strong>. Si cancelas ahora: <strong>${refundPrev.pct}% de devolución</strong> (${formatCLP(refundPrev.montoDevolucion)} sobre el total pagado) · <em>${escapeHtml(refundPrev.tramoLabel)}</em>.
                         </div>
-                        <button type="button" class="btn btn-outline btn-sm" data-cancel-res="${escapeHtml(r.id)}" data-cancel-pct="${refundPrev.pct}" data-cancel-monto="${refundPrev.montoDevolucion}">Cancelar reserva</button>
+                        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                          <button type="button" class="btn btn-outline btn-sm" data-cancel-res="${escapeHtml(r.id)}" data-cancel-pct="${refundPrev.pct}" data-cancel-monto="${refundPrev.montoDevolucion}">Cancelar reserva</button>
+                          ${reprogSolicitada
+                            ? ''
+                            : `<button type="button" class="btn btn-outline btn-sm" data-reschedule-res="${escapeHtml(r.id)}" data-res-fecha="${escapeHtml(r.fechaInicio)}">Solicitar reprogramación</button>`}
+                        </div>
+                        ${reprogSolicitada
+                          ? `<div class="field-hint" style="margin:8px 0 0;">⏳ Reprogramación solicitada para el <strong>${formatDateLabel(r.reprogramacion.fechaPropuesta)}</strong> — esperando respuesta del prestador. Tu reserva mantiene la fecha actual hasta que la acepte.</div>`
+                          : r.reprogramacion && r.reprogramacion.estado === 'rechazada'
+                          ? `<div class="field-hint" style="margin:8px 0 0;">La última solicitud de reprogramación no fue aceptada${r.reprogramacion.motivoRechazo ? ` (motivo: ${escapeHtml(r.reprogramacion.motivoRechazo)})` : ''}. Puedes proponer otra fecha.</div>`
+                          : ''}
                       </div>`
                     : (r.estado === 'Cancelada'
                       ? `<div class="cancel-res-box" style="margin-top:8px; border-top:1px dashed #e0e0e0; padding-top:8px;">
@@ -2129,8 +2326,7 @@
                         <span class="badge ${r.estado === 'Reservado' || r.estado === 'Completada' ? 'badge-ok' : r.estado === 'Pendiente' ? 'badge-warn' : 'badge-danger'}">${escapeHtml(r.estado)}</span>
                       </div>
                       <div style="font-size:0.9rem;">
-                        <strong>Total pagado (100%):</strong> ${formatCLP(totalPagado)} CLP ·
-                        <span class="field-hint">Sin saldo pendiente al llegar</span>
+                        <strong>Total:</strong> ${formatCLP(r.totalTransferir)} <span class="field-hint">· Pago en línea${r.estado === 'Pendiente' ? ' (por confirmar con el emprendedor)' : ''}</span>
                       </div>
                       ${cancelBlock}
                       ${
@@ -2209,6 +2405,22 @@
       }
     `;
 
+    // Filtros por estado
+    body.querySelectorAll('[data-mis-res-filter]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        appState.misResFilter = btn.getAttribute('data-mis-res-filter');
+        reRender();
+      });
+    });
+
+    // Ver mi comprobante (Voucher 1) subido por el viajero
+    body.querySelectorAll('[data-mi-voucher]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const res = reservasAll.find((r) => r.id === btn.getAttribute('data-mi-voucher'));
+        if (res && res.voucher1) openFilePreview(`Mi comprobante — ${res.codigo}`, res.voucher1);
+      });
+    });
+
     // Interactive star pickers for general rating (7.1)
     body.querySelectorAll('[data-star-picker-general]').forEach((picker) => {
       const resId = picker.getAttribute('data-star-picker-general');
@@ -2254,10 +2466,28 @@
           : `¿Cancelar esta reserva? Según la política y la anticipación, no corresponde devolución.`;
         if (!(await showConfirmDialog(msg, { okLabel: 'Sí, cancelar', danger: true }))) return;
         try {
-          await Store.cancelReservaByTraveler(resId, 'Cancelación solicitada por el viajero');
+          const { reserva } = await Store.cancelReservaByTraveler(resId, 'Cancelación solicitada por el viajero');
+          sincronizarConGoogle(reserva);
           await refreshNotificationBadge();
           showToast(monto > 0 ? `Reserva cancelada. Devolución de ${pct}% en gestión.` : 'Reserva cancelada.');
-          await openMisReservasModal();
+          await reRender();
+        } catch (err) {
+          showToast(err.message, true);
+        }
+      });
+    });
+
+    body.querySelectorAll('[data-reschedule-res]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const resId = btn.getAttribute('data-reschedule-res');
+        const res = reservasAll.find((r) => r.id === resId);
+        const result = await showRescheduleDialog(res);
+        if (result === null) return;
+        try {
+          await Store.requestReschedule(resId, result.fecha, result.motivo);
+          await refreshNotificationBadge();
+          showToast('Solicitud de reprogramación enviada al prestador.');
+          await reRender();
         } catch (err) {
           showToast(err.message, true);
         }
@@ -2290,14 +2520,150 @@
           });
           showToast('Evaluación enviada. Pasará por el filtro de moderación de BioTour antes de publicarse.');
           await refreshNotificationBadge();
-          await openMisReservasModal();
+          await reRender();
         } catch (err) {
           showToast(err.message, true);
         }
       });
     });
+  }
 
-    openModal('modal-mis-reservas');
+  /* ========================================================================
+     PANEL DEL VIAJERO (cuenta + reservas + movimientos)
+     ======================================================================== */
+  async function renderViajeroPanel() {
+    const u = appState.currentUser;
+    if (!u || u.rol !== 'viajero') { await switchRole('cliente'); return; }
+
+    const tabs = ['reservas', 'datos', 'movimientos'];
+    if (!tabs.includes(appState.viajeroTab)) appState.viajeroTab = 'reservas';
+
+    document.querySelectorAll('#viajero-tabs [data-viajero-tab]').forEach((b) => {
+      const key = b.getAttribute('data-viajero-tab');
+      b.classList.toggle('active', key === appState.viajeroTab);
+      b.onclick = () => { appState.viajeroTab = key; renderViajeroPanel(); };
+    });
+    const explorarBtn = document.getElementById('btn-viajero-explorar');
+    if (explorarBtn) explorarBtn.onclick = () => switchRole('cliente');
+
+    const content = document.getElementById('viajero-tab-content');
+    if (!content) return;
+
+    if (appState.viajeroTab === 'reservas') {
+      const rer = () => renderMisReservasInto(content, rer);
+      await rer();
+    } else if (appState.viajeroTab === 'datos') {
+      renderViajeroDatosTab(content, u);
+    } else {
+      await renderViajeroMovimientosTab(content, u);
+    }
+  }
+
+  function renderViajeroDatosTab(content, u) {
+    content.innerHTML = `
+      <div class="panel-card">
+        <h3 style="margin-top:0;">Mis datos</h3>
+        <p class="field-hint" style="margin-top:0;">Actualiza tu información de contacto. El correo es el identificador de tu cuenta y no se puede cambiar.</p>
+        <form id="form-viajero-datos" class="form-grid-2">
+          <div class="field"><label for="vj-nombre">Nombre completo *</label><input type="text" id="vj-nombre" required value="${escapeHtml(u.nombre || '')}"></div>
+          <div class="field"><label for="vj-fono">Teléfono / WhatsApp *</label><input type="tel" id="vj-fono" required value="${escapeHtml(u.telefono || '')}"></div>
+          <div class="field"><label for="vj-email">Correo electrónico</label><input type="email" id="vj-email" value="${escapeHtml(u.email || '')}" disabled></div>
+          <div style="grid-column:1 / -1;"><button type="submit" class="btn btn-forest btn-sm">Guardar cambios</button></div>
+        </form>
+      </div>
+      <div class="panel-card">
+        <h3 style="margin-top:0;">Cambiar contraseña</h3>
+        <p class="field-hint" style="margin-top:0;">Mínimo 8 caracteres, con al menos una mayúscula y un número.</p>
+        <form id="form-viajero-pass" class="form-grid-2">
+          <div class="field"><label for="vj-pass1">Nueva contraseña *</label><input type="password" id="vj-pass1" required></div>
+          <div class="field"><label for="vj-pass2">Repetir contraseña *</label><input type="password" id="vj-pass2" required></div>
+          <div style="grid-column:1 / -1;"><button type="submit" class="btn btn-outline btn-sm">Actualizar contraseña</button></div>
+        </form>
+      </div>
+    `;
+
+    document.getElementById('form-viajero-datos').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try {
+        const updated = await Store.updateUserProfile(u.email, {
+          nombre: document.getElementById('vj-nombre').value,
+          telefono: document.getElementById('vj-fono').value
+        });
+        appState.currentUser = { ...appState.currentUser, nombre: updated.nombre, telefono: updated.telefono };
+        saveSessionUser(appState.currentUser);
+        renderHeaderAuthCluster();
+        showToast('Datos actualizados.');
+        renderViajeroPanel();
+      } catch (err) { showToast(err.message, true); }
+    });
+
+    document.getElementById('form-viajero-pass').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const p1 = document.getElementById('vj-pass1').value;
+      const p2 = document.getElementById('vj-pass2').value;
+      if (p1 !== p2) { showToast('Las contraseñas no coinciden.', true); return; }
+      try {
+        await Store.resetPassword(u.email, p1);
+        showToast('Contraseña actualizada.');
+        e.target.reset();
+      } catch (err) { showToast(err.message, true); }
+    });
+  }
+
+  async function renderViajeroMovimientosTab(content, u) {
+    const [reservas, fichas, reviews] = await Promise.all([
+      Store.getReservas({ clienteEmail: u.email }),
+      Store.getFichas({ includePaused: true }),
+      Store.getReviews()
+    ]);
+    const fichaTitle = (fid) => { const f = fichas.find((x) => x.id === fid); return f ? f.titulo : fid; };
+    const myReviews = reviews.filter((rv) => (rv.clienteEmail || '').toLowerCase() === u.email.toLowerCase());
+
+    const eventos = [];
+    reservas.forEach((r) => {
+      const base = `${r.codigo} · ${fichaTitle(r.fichaId)}`;
+      if (r.createdAt) eventos.push({ fecha: r.createdAt, icon: '📝', titulo: 'Solicitud de reserva enviada', detalle: `${base} · Total ${formatCLP(r.totalTransferir)}` });
+      if (r.voucher2ConfirmedAt) eventos.push({ fecha: r.voucher2ConfirmedAt, icon: '✅', titulo: 'Pago final confirmado', detalle: base });
+      if (r.completedAt) eventos.push({ fecha: r.completedAt, icon: '🏁', titulo: 'Estadía/experiencia completada', detalle: base });
+      if (r.fechaRechazo) eventos.push({ fecha: r.fechaRechazo, icon: '⛔', titulo: 'Reserva rechazada por el prestador', detalle: `${base}${r.motivoRechazo ? ' · ' + r.motivoRechazo : ''}` });
+      if (r.fechaCancelacion) eventos.push({ fecha: r.fechaCancelacion, icon: '❌', titulo: `Reserva cancelada${r.canceladaPor === 'prestador' ? ' por el prestador' : ''}`, detalle: base });
+      if (r.refund && r.refund.procesadoEn) eventos.push({ fecha: r.refund.procesadoEn, icon: '💸', titulo: 'Reembolso recibido', detalle: `${base} · ${formatCLP(r.refund.monto)}` });
+      if (r.reprogramacion && r.reprogramacion.solicitadaEn) eventos.push({ fecha: r.reprogramacion.solicitadaEn, icon: '🔁', titulo: 'Reprogramación solicitada', detalle: `${base} → ${formatDateLabel(r.reprogramacion.fechaPropuesta)}` });
+      if (r.reprogramacion && r.reprogramacion.resueltaEn) eventos.push({ fecha: r.reprogramacion.resueltaEn, icon: r.reprogramacion.estado === 'aceptada' ? '🔁' : '🚫', titulo: r.reprogramacion.estado === 'aceptada' ? 'Reprogramación aceptada' : 'Reprogramación rechazada', detalle: base });
+    });
+    myReviews.forEach((rv) => {
+      const when = rv.createdAt || rv.fecha;
+      if (when) eventos.push({ fecha: when, icon: '⭐', titulo: 'Evaluación enviada', detalle: `${fichaTitle(rv.fichaId)} · ${rv.calificacion}★` });
+    });
+    eventos.sort((a, b) => new Date(b.fecha) - new Date(a.fecha));
+
+    const fmt = (iso) => {
+      const d = new Date(iso);
+      if (isNaN(d.getTime())) return '';
+      return d.toLocaleDateString('es-CL', { day: '2-digit', month: 'short', year: 'numeric' }) + ' · ' + d.toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' });
+    };
+
+    content.innerHTML = `
+      <div class="panel-card">
+        <h3 style="margin-top:0;">Historial de movimientos</h3>
+        <p class="field-hint" style="margin-top:0;">Solicitudes, pagos, cancelaciones, reembolsos, reprogramaciones y evaluaciones de tu cuenta.</p>
+        ${
+          eventos.length === 0
+            ? '<div class="notice">Aún no hay movimientos registrados en tu cuenta.</div>'
+            : `<div class="item-list">${eventos
+                .map(
+                  (ev) => `
+                  <div class="item-card" style="padding:10px 12px;">
+                    <div class="item-card-head">
+                      <div><strong>${ev.icon} ${escapeHtml(ev.titulo)}</strong><div class="field-hint">${escapeHtml(ev.detalle)}</div></div>
+                      <span class="field-hint" style="white-space:nowrap;">${escapeHtml(fmt(ev.fecha))}</span>
+                    </div>
+                  </div>`
+                )
+                .join('')}</div>`
+        }
+      </div>
+    `;
   }
 
   /* ========================================================================
@@ -2342,6 +2708,21 @@
     ).join('');
 
     syncPublicExperienceCategories();
+
+    const modos = [
+      { key: 'todos', label: 'Todos los emprendimientos' },
+      { key: 'registrado', label: 'Con reservas online' },
+      { key: 'vitrina', label: 'Solo vitrina (WhatsApp)' }
+    ];
+    const chipsModo = document.getElementById('chips-modo-operacion');
+    if (chipsModo) {
+      chipsModo.innerHTML = modos
+        .map(
+          (m) =>
+            `<button type="button" class="chip chip-cat ${appState.filters.modoOperacion === m.key ? 'active' : ''}" data-chip-modo="${m.key}">${escapeHtml(m.label)}</button>`
+        )
+        .join('');
+    }
 
     document.getElementById('filter-fecha-inicio').value = appState.filters.fechaInicio;
     document.getElementById('filter-fecha-fin').value = appState.filters.fechaFin;
@@ -2569,6 +2950,9 @@
         : appState.filters.chipSelected || 'Todas';
     document.querySelectorAll('[data-chip-cat]').forEach((btn) => {
       btn.classList.toggle('active', btn.getAttribute('data-chip-cat') === activeChipKey);
+    });
+    document.querySelectorAll('[data-chip-modo]').forEach((btn) => {
+      btn.classList.toggle('active', btn.getAttribute('data-chip-modo') === appState.filters.modoOperacion);
     });
     document.getElementById('filter-comuna-aloj').value = appState.filters.comuna;
     document.getElementById('filter-comuna-evento').value = appState.filters.comuna;
@@ -2901,6 +3285,7 @@
       ...appState.filters,
       comuna: 'Todas',
       categoria: 'Todas',
+      modoOperacion: 'todos',
       tipoEvento: 'Todos',
       personas: 0,
       presupuestoMax: 0,
@@ -3177,17 +3562,19 @@
     body.querySelector('[data-close-dc]').addEventListener('click', () => closeModal('modal-direct-contact'));
   }
 
+  // Ícono de WhatsApp (SVG inline) para botones de contacto.
+  function whatsappIconSvg() {
+    return '<svg class="wa-ico" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="vertical-align:-3px;margin-right:6px;"><path d="M.057 24l1.687-6.163a11.867 11.867 0 01-1.587-5.945C.16 5.335 5.495 0 12.05 0a11.82 11.82 0 018.413 3.488 11.82 11.82 0 013.48 8.414c-.003 6.557-5.338 11.892-11.893 11.892a11.9 11.9 0 01-5.688-1.448L.057 24zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884a9.82 9.82 0 001.517 5.248l-.999 3.648 3.971-1.043zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.074-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51l-.57-.01c-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414z"/></svg>';
+  }
+
   function renderDirectContactBlockHtml(fichaId) {
     return `
       <div class="direct-contact-box">
         <strong style="color:var(--verde-musgo); display:block;">¿Tienes dudas antes de reservar?</strong>
         <span class="field-hint">Te atendemos desde el canal oficial de BioTour para orientarte.</span>
         <div class="direct-contact-actions">
-          <button type="button" class="btn btn-whatsapp" data-direct-canal="WhatsApp" data-direct-ficha="${escapeHtml(fichaId)}">
-            WhatsApp BioTour
-          </button>
-          <button type="button" class="btn btn-outline" data-direct-canal="Teléfono" data-direct-ficha="${escapeHtml(fichaId)}">
-            Llamar a BioTour
+          <button type="button" class="btn btn-whatsapp btn-block" data-direct-canal="WhatsApp" data-direct-ficha="${escapeHtml(fichaId)}">
+            ${whatsappIconSvg()} BioTour
           </button>
         </div>
       </div>
@@ -3235,6 +3622,8 @@
       appState.filters.fechaFin && appState.filters.fechaFin > start
         ? appState.filters.fechaFin
         : isoOffset(3 + Math.max(1, ficha.minNoches || 1));
+    // Tamaño del grupo: hereda el "Huéspedes" del buscador; si no eligió, parte en 2.
+    const grupoInicial = Math.max(1, Number(appState.filters.personas) || 2);
 
     const unitSlotDraft = {};
     const unitPaxDraft = {};
@@ -3245,25 +3634,37 @@
       }
     });
 
-    appState.booking = {
-      fichaId,
-      step: 1,
-      fechaInicio: start,
-      fechaFin: end,
-      cartItems: [],
-      selectedAddons: [],
-      unitSlotDraft,
-      unitPaxDraft,
-      cuponCodigo: '',
-      cuponResult: null,
-      clienteNombre: (appState.currentUser && appState.currentUser.nombre) || '',
-      clienteEmail: (appState.currentUser && appState.currentUser.email) || '',
-      clienteTelefono: (appState.currentUser && appState.currentUser.telefono) || '',
-      notas: '',
-      aceptoTerminos: false,
-      expiraTransferenciaEn: null,
-      createdReserva: null
-    };
+    // Conserva el carrito si el usuario vuelve a la misma ficha con items ya agregados;
+    // sólo se reinicia al abrir un emprendimiento distinto o sin carrito previo.
+    const prev = appState.booking;
+    const keepCart =
+      prev && prev.fichaId === fichaId && Array.isArray(prev.cartItems) && prev.cartItems.length > 0;
+    if (keepCart) {
+      prev.step = 1;
+      prev.createdReserva = null;
+      if (!prev.grupoPersonas) prev.grupoPersonas = grupoInicial;
+    } else {
+      appState.booking = {
+        fichaId,
+        step: 1,
+        fechaInicio: start,
+        fechaFin: end,
+        grupoPersonas: grupoInicial,
+        cartItems: [],
+        selectedAddons: [],
+        unitSlotDraft,
+        unitPaxDraft,
+        cuponCodigo: '',
+        cuponResult: null,
+        clienteNombre: (appState.currentUser && appState.currentUser.nombre) || '',
+        clienteEmail: (appState.currentUser && appState.currentUser.email) || '',
+        clienteTelefono: (appState.currentUser && appState.currentUser.telefono) || '',
+        notas: '',
+        aceptoTerminos: false,
+        expiraTransferenciaEn: null,
+        createdReserva: null
+      };
+    }
 
     document.querySelectorAll('.role-view').forEach((v) => v.classList.remove('active'));
     document.getElementById('view-ficha-detalle').classList.add('active');
@@ -3463,12 +3864,13 @@
       return;
     }
 
-    const [emps, media, disp, couponsAll, reviewsAll] = await Promise.all([
+    const [emps, media, disp, couponsAll, reviewsAll, cupos] = await Promise.all([
       Store.getEmprendedores(),
       Store.getMediaByFicha(ficha.id, false),
       Store.getDisponibilidad(ficha.id),
       Store.getCoupons(),
-      Store.getReviews({ fichaId: ficha.id, onlyPublic: true })
+      Store.getReviews({ fichaId: ficha.id, onlyPublic: true }),
+      Store.getCupos(ficha.id)
     ]);
 
     const emp = emps.find((e) => e.id === ficha.emprendedorId);
@@ -3514,15 +3916,293 @@
     };
 
     const units = Array.isArray(ficha.unidades) ? ficha.unidades.filter((u) => u.activo !== false) : [];
+    const alojamientos = units.filter((u) => u.tipo === 'alojamiento');
+    const experiencias = units.filter((u) => u.tipo === 'experiencia');
+    const hasFechas = Boolean(b.fechaInicio && b.fechaFin && b.fechaFin > b.fechaInicio);
+    const nochesSel = hasFechas ? Store.daysBetween(b.fechaInicio, b.fechaFin) : 0;
     const addonsAll = Array.isArray(ficha.serviciosAdicionales)
       ? ficha.serviciosAdicionales.filter((a) => a.activo !== false)
       : [];
     const selectedUnitIds = new Set((b.cartItems || []).map((c) => c.unidadId));
+    // Patrón anexo: los servicios/experiencias y adicionales solo se ofrecen cuando el
+    // huésped ya eligió una cabaña (como "¿quieres agregar postre?" tras pedir el plato).
+    const tieneCabanaEnCarrito = (b.cartItems || []).some((c) => c.tipo === 'alojamiento');
+    // Sub-paso de la ficha: 'select' (calendario + cabañas) → 'anexo' (¿sumar algo?).
+    const hayAnexos = experiencias.length > 0 || compatAddons.length > 0;
+    // Si pierdo la cabaña o no hay anexos, el paso 'anexo' no tiene sentido: vuelve a 'select'.
+    if (b.fichaStep === 'anexo' && (!tieneCabanaEnCarrito || !hayAnexos)) b.fichaStep = 'select';
+    // El paso 'carrito' (checkout embebido) requiere algo en el carrito,
+    // salvo en la confirmación final (step 3), donde el carrito ya se vació tras crear la reserva.
+    const reservaConfirmada = b.step === 3 && b.createdReserva;
+    if (b.fichaStep === 'carrito' && !reservaConfirmada && (!Array.isArray(b.cartItems) || b.cartItems.length === 0)) b.fichaStep = 'select';
+    const fichaStep = b.fichaStep === 'anexo' ? 'anexo' : (b.fichaStep === 'carrito' ? 'carrito' : 'select');
+    // Solo los adicionales compatibles con las modalidades del carrito (los no disponibles no se muestran).
+    const compatAddons = addonsAll.filter((ad) => {
+      const compat = Array.isArray(ad.modalidadesCompatibles) ? ad.modalidadesCompatibles : [];
+      return selectedUnitIds.size > 0 && (compat.length === 0 || compat.some((uid) => selectedUnitIds.has(uid)));
+    });
     const avgPublic = reviewsAll.length > 0
       ? reviewsAll.reduce((acc, r) => acc + (Number(r.calificacion) || 0), 0) / reviewsAll.length
       : null;
     const ratingInfo = Store.getRatingRangeInfo(avgPublic, reviewsAll.length);
-    const stickyHtml = await buildPropertyCartAndCheckoutHtml(ficha, emp, disp, coupons, policy);
+
+    // El botón "Calificar" solo aparece si el viajero realmente participó: debe tener
+    // una reserva Completada para esta ficha, dentro de la ventana de evaluación y sin reseña previa.
+    let canRateThisFicha = false;
+    if (appState.currentUser) {
+      const [misReservas, misReviews] = await Promise.all([
+        Store.getReservas({ clienteEmail: appState.currentUser.email }),
+        Store.getReviews()
+      ]);
+      const ventanaResenaDias = (Store.REFUND_SLAS && Store.REFUND_SLAS.ventanaEvaluacionDias) || 30;
+      canRateThisFicha = misReservas.some((r) => {
+        if (r.fichaId !== ficha.id || r.estado !== 'Completada') return false;
+        const finIso = r.fechaFin || r.fechaInicio;
+        if (!finIso) return false;
+        const diasDesdeFin = Math.round((Date.now() - new Date(finIso + 'T23:59:59').getTime()) / 86400000);
+        if (diasDesdeFin < 0 || diasDesdeFin > ventanaResenaDias) return false;
+        return !misReviews.some((rv) => rv.reservaId === r.id);
+      });
+    }
+
+    const stickyHtml = await buildFichaCartSummaryHtml(ficha, emp);
+
+    // Checkout embebido en la ficha (paso 'carrito'): mismo componente que la antigua página de carrito.
+    let checkoutHtml = '';
+    if (fichaStep === 'carrito') {
+      if (!b.step || b.step < 1 || b.step > 3) b.step = 1;
+      checkoutHtml = await buildPropertyCartAndCheckoutHtml(ficha, emp, disp, coupons, policy);
+    }
+
+    // ¿Un alojamiento está libre en TODO el rango de fechas elegido?
+    function alojLibreEnRango(u) {
+      if (!hasFechas) return null; // sin fechas: desconocido
+      return Store.datesBetweenPublic
+        ? Store.datesBetweenPublic(b.fechaInicio, b.fechaFin).every((d) => cupos(u, d) > 0)
+        : cupos(u, b.fechaInicio) > 0;
+    }
+
+    // ¿Hace falta ofrecer combinaciones? Sí cuando hay fechas y grupo, pero NINGUNA
+    // cabaña que acomode al grupo por sí sola está libre en el rango.
+    const grupoFicha = Math.max(1, Number(b.grupoPersonas) || 2);
+    const hayCabanaDirecta =
+      hasFechas &&
+      alojamientos.some((u) => (Number(u.capacidad) || 1) >= grupoFicha && alojLibreEnRango(u) === true);
+    const mostrarCombos = hasFechas && alojamientos.length > 0 && !hayCabanaDirecta;
+
+    // Precio REAL por alojamiento (con temporada), para que el "total aprox." coincida
+    // con el carrito y con los combos. Se calcula una vez por render.
+    const preciosAloj = {};
+    if (hasFechas) {
+      await Promise.all(
+        alojamientos.map(async (u) => {
+          preciosAloj[u.id] = await Store.cotizarAlojamiento(ficha.id, [u.id], b.fechaInicio, b.fechaFin);
+        })
+      );
+    }
+
+    // Pinta una fila de unidad (alojamiento o experiencia) con botón inteligente.
+    function renderUnitRow(u) {
+      const cartEntry = b.cartItems.find((c) => c.unidadId === u.id);
+      const qty = cartEntry ? cartEntry.cantidad : 0;
+      const isExp = u.tipo === 'experiencia';
+      let slotVal = (cartEntry && cartEntry.bloqueHorario) || b.unitSlotDraft[u.id] || (u.bloquesHorarios && u.bloquesHorarios[0]) || '';
+      if (!cartEntry && isExp && b.fechaInicio && slotVal && cupos(u, b.fechaInicio, slotVal) === 0) {
+        slotVal = (u.bloquesHorarios || []).find((sl) => cupos(u, b.fechaInicio, sl) > 0) || slotVal;
+        b.unitSlotDraft[u.id] = slotVal;
+      }
+      const paxVal = (cartEntry && cartEntry.personas) || b.unitPaxDraft[u.id] || 2;
+
+      // --- Estado de disponibilidad para ALOJAMIENTOS (botón inteligente) ---
+      const libreRango = !isExp ? alojLibreEnRango(u) : null;
+      const precioTotalAprox = !isExp && hasFechas ? (preciosAloj[u.id] != null ? preciosAloj[u.id] : u.precioBase * nochesSel) : 0;
+      // ¿Cabe el grupo en esta cabaña?
+      const grupo = Math.max(1, Number(b.grupoPersonas) || 2);
+      const cabe = !isExp ? (Number(u.capacidad) || 1) >= grupo : true;
+
+      // Bloque de precio / estado bajo el título (solo alojamientos)
+      let estadoHtml = '';
+      if (!isExp) {
+        if (!cabe) {
+          // No acomoda al grupo: no es una opción válida, aunque esté libre.
+          estadoHtml = `<div class="unit-status unit-status-neutral" data-unit-small="${escapeHtml(u.id)}">
+              👥 No alcanza para ${grupo} personas (hasta ${u.capacidad}).
+              <span class="unit-busy-actions" data-combo-actions="${escapeHtml(u.id)}"></span>
+            </div>`;
+        } else if (!hasFechas) {
+          estadoHtml = `<div class="unit-status unit-status-neutral">Elige fechas para ver el precio total y la disponibilidad.</div>`;
+        } else if (libreRango) {
+          estadoHtml = `<div class="unit-status unit-status-ok">✅ Libre · ${nochesSel} noche(s) · <strong>${formatCLP(precioTotalAprox)}</strong> total aprox.</div>`;
+        } else {
+          estadoHtml = `<div class="unit-status unit-status-busy" data-unit-busy="${escapeHtml(u.id)}">
+              ⚠️ Ocupado en esas fechas.
+              <span class="unit-busy-actions" data-busy-actions="${escapeHtml(u.id)}">Buscando alternativas…</span>
+            </div>`;
+        }
+      }
+
+      // --- Botón / control derecho ---
+      let controlsHtml;
+      if (!opMode.canUseBookings) {
+        controlsHtml = `<div class="unit-controls"><span class="badge badge-cielo">${escapeHtml(t('onlyInquiry'))}</span></div>`;
+      } else if (qty > 0) {
+        controlsHtml = `<div class="unit-controls">
+            <div class="unit-qty-stepper">
+              <button type="button" data-unit-dec="${escapeHtml(u.id)}" aria-label="Disminuir">&minus;</button>
+              <span>${qty}</span>
+              <button type="button" data-unit-inc="${escapeHtml(u.id)}" aria-label="Aumentar">+</button>
+            </div>
+          </div>`;
+      } else if (!isExp && !cabe) {
+        // No acomoda al grupo → no se puede agregar.
+        controlsHtml = `<div class="unit-controls">
+            <button type="button" class="btn btn-sm" disabled style="opacity:.55; cursor:not-allowed;">No alcanza</button>
+          </div>`;
+      } else if (!isExp && !hasFechas) {
+        // Alojamiento sin fechas → invitar a elegirlas
+        controlsHtml = `<div class="unit-controls">
+            <button type="button" class="btn btn-outline btn-sm" data-unit-check-dates="${escapeHtml(u.id)}">Ver disponibilidad</button>
+          </div>`;
+      } else if (!isExp && hasFechas && !libreRango) {
+        // Alojamiento ocupado → el botón no agrega; las alternativas van en estadoHtml
+        controlsHtml = `<div class="unit-controls">
+            <button type="button" class="btn btn-sm" disabled style="opacity:.55; cursor:not-allowed;">No disponible</button>
+          </div>`;
+      } else {
+        // Libre (o experiencia) → agregar
+        controlsHtml = `<div class="unit-controls">
+            <button type="button" class="btn btn-primary btn-sm" data-unit-add="${escapeHtml(u.id)}">+ Agregar</button>
+          </div>`;
+      }
+
+      return `
+        <div class="unit-row ${qty > 0 ? 'in-cart' : ''}">
+          <div class="unit-info">
+            <div class="unit-title-line">
+              <strong>${escapeHtml(u.nombre)}</strong>
+              <span class="badge ${isExp ? 'badge-cielo' : 'badge-bosque'}">${isExp ? 'Experiencia' : 'Hospedaje'}</span>
+              <span class="badge badge-comuna">Hasta ${u.capacidad} pers.</span>
+            </div>
+            ${u.descripcion ? `<div class="field-hint">${escapeHtml(u.descripcion)}</div>` : ''}
+            <div style="margin-top:4px; font-weight:700; color:var(--verde-musgo);">
+              ${formatCLP(u.precioBase)} ${u.porPersona ? '/ persona' : isExp ? '/ servicio' : '/ noche'}
+            </div>
+            ${estadoHtml}
+            ${
+              opMode.canUseBookings && isExp && ((Array.isArray(u.bloquesHorarios) && u.bloquesHorarios.length > 0) || u.porPersona)
+                ? `<div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;">
+                    ${
+                      u.porPersona
+                        ? `<label style="font-size:0.84rem; display:inline-flex; align-items:center; gap:4px;">
+                            Personas:
+                            <input type="number" min="1" max="${u.capacidad}" value="${paxVal}" data-unit-pax="${escapeHtml(u.id)}" style="width:68px; min-height:38px; padding:4px 6px; border-radius:8px; border:1px solid #b8c29c;">
+                          </label>`
+                        : ''
+                    }
+                  </div>`
+                : ''
+            }
+            ${
+              opMode.canUseBookings && isExp && Array.isArray(u.bloquesHorarios) && u.bloquesHorarios.length > 0
+                ? `<div class="rsv-horas" role="group" aria-label="Horario ${escapeHtml(u.nombre)}">
+                    ${u.bloquesHorarios
+                      .map((sl) => {
+                        const h = parseSlotToInputs(sl);
+                        const n = b.fechaInicio ? cupos(u, b.fechaInicio, sl) : Store.cuposDe(u, sl);
+                        const que = u.porPersona ? (n === 1 ? 'cupo' : 'cupos') : (n === 1 ? 'disponible' : 'disponibles');
+                        const texto = !b.fechaInicio ? `${n} ${que}` : n === 0 ? 'Agotado' : `${n === 1 ? 'Queda' : 'Quedan'} ${n} ${que}`;
+                        return `<button type="button" class="rsv-hora ${slotVal === sl ? 'activa' : ''}" data-unit-slot="${escapeHtml(u.id)}" data-slot="${escapeHtml(sl)}" aria-pressed="${slotVal === sl}" ${n === 0 ? 'disabled' : ''}>
+                          <b>${escapeHtml(h.inicio ? `${h.inicio}–${h.fin}` : sl)}</b>
+                          <small>${escapeHtml(h.inicio ? h.nombre : '')}</small>
+                          <small>${texto}</small>
+                        </button>`;
+                      })
+                      .join('')}
+                  </div>`
+                : ''
+            }
+          </div>
+          ${controlsHtml}
+        </div>
+      `;
+    }
+
+    // En vitrina (sin reservas online) el cliente consulta directo por WhatsApp al emprendedor.
+    const esVitrina = !opMode.canUseBookings;
+    const waEmpDigits = String((emp && (emp.whatsapp || emp.telefono)) || '56982004410').replace(/\D/g, '');
+    const waEmpMsg = encodeURIComponent(`Hola, vi ${ficha.titulo} en BioTour y me gustaría consultar disponibilidad y tarifas.`);
+
+    // HTML de la lista de cabañas (combos + unidades + botón Continuar). Va en la
+    // columna DERECHA durante el paso 'select', reemplazando al antiguo carrito.
+    const cabanasListHtml = alojamientos.length > 0
+      ? `
+        <div class="cabanas-pick-head">
+          <h3>🏠 Elige tu cabaña</h3>
+          <span class="field-hint">${hasFechas ? `${nochesSel} noche(s) · para ${grupoFicha} pers.` : 'Elige fechas para ver precios.'}</span>
+        </div>
+        ${mostrarCombos && !esVitrina ? `<div id="ficha-combos" class="combos-box"><div class="combos-loading">Buscando opciones para ${grupoFicha} personas…</div></div>` : ''}
+        <div class="units-list">
+          ${alojamientos.map((u) => renderUnitRow(u)).join('')}
+        </div>
+        ${
+          esVitrina
+            ? `<a href="https://wa.me/${escapeHtml(waEmpDigits)}?text=${waEmpMsg}" target="_blank" rel="noopener noreferrer" class="btn btn-whatsapp btn-block" style="margin-top:12px;">
+                ${whatsappIconSvg()} Consultar por WhatsApp
+              </a>
+              <p class="field-hint" style="margin-top:8px;">Este emprendimiento gestiona sus reservas directamente. Escríbele para consultar disponibilidad y tarifas.</p>`
+            : tieneCabanaEnCarrito
+              ? `<div class="step-nav step-nav-end" style="margin-top:12px;">
+                  <button type="button" class="btn btn-primary btn-block" id="ficha-goto-anexo">${hayAnexos ? 'Continuar &rarr;' : 'Ir al carrito &rarr;'}</button>
+                </div>`
+              : `<p class="field-hint" style="margin-top:10px;">Elige una cabaña para continuar con tu reserva.</p>`
+        }`
+      : '';
+
+    // Paso "anexo": se muestra en la columna derecha, manteniendo el calendario a la izquierda.
+    const anexoHtml = (opMode.canUseBookings && tieneCabanaEnCarrito && hayAnexos)
+      ? `
+        <div class="annex-box">
+          <div class="step-nav step-nav-top">
+            <button type="button" class="btn btn-outline btn-sm" id="ficha-anexo-back">&larr; Volver a las cabañas</button>
+          </div>
+          <div class="annex-head">
+            <h3>✨ ¿Quieres sumar algo a tu estadía?</h3>
+            <span class="field-hint">Complementos opcionales para tu reserva. Agrégalos ahora o resérvalos después.</span>
+          </div>
+          ${
+            experiencias.length > 0
+              ? `<div class="units-list" style="margin-bottom:${compatAddons.length > 0 ? '12px' : '0'};">
+                  ${experiencias.map((u) => renderUnitRow(u)).join('')}
+                </div>`
+              : ''
+          }
+          ${
+            compatAddons.length > 0
+              ? `<div class="addons-list">
+                  ${compatAddons
+                    .map((ad) => {
+                      const checked = (b.selectedAddons || []).includes(ad.id);
+                      return `
+                        <label class="addon-check-row ${checked ? 'selected' : ''}">
+                          <input type="checkbox" data-addon-toggle="${escapeHtml(ad.id)}" ${checked ? 'checked' : ''}>
+                          <div class="addon-check-info">
+                            <strong>${escapeHtml(ad.nombre)}</strong>
+                            ${ad.descripcion ? `<div class="field-hint">${escapeHtml(ad.descripcion)}</div>` : ''}
+                          </div>
+                          <strong class="addon-check-price">+ ${formatCLP(ad.precio)}${ad.porPersona ? ' / pers.' : ''}</strong>
+                        </label>
+                      `;
+                    })
+                    .join('')}
+                </div>`
+              : ''
+          }
+          <div class="step-nav step-nav-end" style="margin-top:14px;">
+            <button type="button" class="btn btn-outline" id="ficha-anexo-back2">&larr; Volver</button>
+            <button type="button" class="btn btn-primary" id="ficha-anexo-cart">Continuar al carrito &rarr;</button>
+          </div>
+        </div>`
+      : '';
 
     const container = document.getElementById('view-ficha-detalle');
     container.innerHTML = `
@@ -3576,116 +4256,64 @@
 
         <div class="ficha-detail-layout">
           <div class="ficha-detail-main">
-            <!-- S3: Opciones y Unidades disponibles (Booking-style, sin carditis) -->
-            <section style="margin-bottom:6px;">
-              <h3 style="margin-bottom:12px;">${escapeHtml(t('optionsTitle'))}</h3>
-              <div class="units-list">
-                ${units
-                  .map((u) => {
-                    const cartEntry = b.cartItems.find((c) => c.unidadId === u.id);
-                    const qty = cartEntry ? cartEntry.cantidad : 0;
-                    const isExp = u.tipo === 'experiencia';
-                    const slotVal = (cartEntry && cartEntry.bloqueHorario) || b.unitSlotDraft[u.id] || (u.bloquesHorarios && u.bloquesHorarios[0]) || '';
-                    const paxVal = (cartEntry && cartEntry.personas) || b.unitPaxDraft[u.id] || 2;
-                    return `
-                      <div class="unit-row ${qty > 0 ? 'in-cart' : ''}">
-                        <div class="unit-info">
-                          <div class="unit-title-line">
-                            <strong>${escapeHtml(u.nombre)}</strong>
-                            <span class="badge ${isExp ? 'badge-cielo' : 'badge-bosque'}">${isExp ? 'Experiencia' : 'Hospedaje'}</span>
-                            <span class="badge badge-comuna">Hasta ${u.capacidad} pers.</span>
-                          </div>
-                          ${u.descripcion ? `<div class="field-hint">${escapeHtml(u.descripcion)}</div>` : ''}
-                          <div style="margin-top:4px; font-weight:700; color:var(--verde-musgo);">
-                            ${formatCLP(u.precioBase)} ${u.porPersona ? '/ persona' : isExp ? '/ servicio' : '/ noche'}
-                          </div>
-                          ${
-                            opMode.canUseBookings && isExp && ((Array.isArray(u.bloquesHorarios) && u.bloquesHorarios.length > 0) || u.porPersona)
-                              ? `<div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;">
-                                  ${
-                                    Array.isArray(u.bloquesHorarios) && u.bloquesHorarios.length > 0
-                                      ? `<select data-unit-slot="${escapeHtml(u.id)}" aria-label="Horario ${escapeHtml(u.nombre)}" style="min-height:38px; padding:4px 8px; border-radius:8px; border:1px solid #b8c29c; font-size:0.86rem;">
-                                          ${u.bloquesHorarios
-                                            .map((sl) => `<option value="${escapeHtml(sl)}" ${slotVal === sl ? 'selected' : ''}>${escapeHtml(sl)}</option>`)
-                                            .join('')}
-                                        </select>`
-                                      : ''
-                                  }
-                                  ${
-                                    u.porPersona
-                                      ? `<label style="font-size:0.84rem; display:inline-flex; align-items:center; gap:4px;">
-                                          Personas:
-                                          <input type="number" min="1" max="${u.capacidad}" value="${paxVal}" data-unit-pax="${escapeHtml(u.id)}" style="width:68px; min-height:38px; padding:4px 6px; border-radius:8px; border:1px solid #b8c29c;">
-                                        </label>`
-                                      : ''
-                                  }
-                                </div>`
-                              : ''
-                          }
-                        </div>
-                        ${
-                          opMode.canUseBookings
-                            ? `<div class="unit-controls">
-                                ${
-                                  qty === 0
-                                    ? `<button type="button" class="btn btn-primary btn-sm" data-unit-add="${escapeHtml(u.id)}">+ Agregar</button>`
-                                    : `<div class="unit-qty-stepper">
-                                        <button type="button" data-unit-dec="${escapeHtml(u.id)}" aria-label="Disminuir">&minus;</button>
-                                        <span>${qty}</span>
-                                        <button type="button" data-unit-inc="${escapeHtml(u.id)}" aria-label="Aumentar">+</button>
-                                      </div>`
-                                }
-                              </div>`
-                            : `<div class="unit-controls"><span class="badge badge-cielo">${escapeHtml(t('onlyInquiry'))}</span></div>`
-                        }
+            <!-- S3: Secciones separadas — Alojamientos (por noche) vs Servicios/Experiencias (por bloque) -->
+            ${
+              alojamientos.length > 0
+                ? `<section class="units-section" style="margin-bottom:10px;">
+                    <div class="units-section-head">
+                      <h3>🏠 Alojamientos</h3>
+                      <span class="field-hint">${hasFechas ? `${nochesSel} noche(s) seleccionada(s)` : 'Elige tus fechas para ver disponibilidad.'}</span>
+                    </div>
+                    <div class="dates-bar" id="ficha-dates-bar">
+                      <div class="dates-bar-cal-head">
+                        <strong>📅 Elige tus fechas</strong>
+                        ${hasFechas ? `<button type="button" class="btn btn-outline btn-xs" id="ficha-dates-clear">Limpiar</button>` : ''}
                       </div>
-                    `;
-                  })
-                  .join('')}
+                      <div class="dates-bar-body">
+                        <div class="dates-bar-cal">
+                          <div id="ficha-calendario"></div>
+                          <p class="dates-bar-legend">
+                            <span class="legend-dot legend-free"></span> Disponible
+                            <span class="legend-dot legend-busy"></span> No disponible
+                            <span class="legend-dot legend-checkout"></span> Solo salida
+                          </p>
+                        </div>
+                        <div class="dates-bar-aside">
+                          <div class="dates-picker-panel">
+                            <div class="dates-picker-field">
+                              <label for="ficha-in-inicio">Ingreso</label>
+                              <input type="date" id="ficha-in-inicio" value="${escapeHtml(b.fechaInicio || '')}" min="${escapeHtml(isoOffset(0))}">
+                            </div>
+                            <div class="dates-picker-field">
+                              <label for="ficha-in-fin">Salida</label>
+                              <input type="date" id="ficha-in-fin" value="${escapeHtml(b.fechaFin || '')}" min="${escapeHtml(b.fechaInicio || isoOffset(0))}">
+                            </div>
+                            <div class="dates-picker-field">
+                              <label for="ficha-in-pax">¿Cuántas personas?</label>
+                              <div class="pax-stepper">
+                                <button type="button" id="ficha-pax-dec" aria-label="Menos personas">&minus;</button>
+                                <input type="number" id="ficha-in-pax" min="1" max="30" value="${Math.max(1, Number(b.grupoPersonas) || 2)}">
+                                <button type="button" id="ficha-pax-inc" aria-label="Más personas">+</button>
+                              </div>
+                            </div>
+                          </div>
+                          <div id="ficha-dates-aviso"></div>
+                        </div>
+                      </div>
+                    </div>
+                  </section>`
+                : ''
+            }
+
+            <!-- Secciones informativas en pestañas (evita el scroll largo) -->
+            <div class="info-tabs" id="ficha-info-tabs">
+              <div class="info-tabs-bar" role="tablist" aria-label="Información del emprendimiento">
+                <button type="button" class="info-tab is-active" role="tab" aria-selected="true" data-info-tab="sobre">Sobre el lugar</button>
+                <button type="button" class="info-tab" role="tab" aria-selected="false" data-info-tab="eval">Evaluaciones${reviewsAll.length > 0 ? ` (${reviewsAll.length})` : ''}</button>
+                ${ficha.googleReviews && Number(ficha.googleReviews.totalResenas || 0) > 0 ? `<button type="button" class="info-tab" role="tab" aria-selected="false" data-info-tab="google">Google</button>` : ''}
               </div>
 
-              ${
-                opMode.canUseBookings && addonsAll.length > 0
-                  ? `<div class="addons-section-box" style="margin-top:16px;">
-                      <h4 style="margin:0 0 4px;">Servicios adicionales opcionales</h4>
-                      <p class="field-hint" style="margin:0 0 10px;">
-                        ${
-                          selectedUnitIds.size === 0
-                            ? 'Agrega primero una modalidad al carrito para habilitar los servicios adicionales compatibles y calcular automáticamente el total.'
-                            : 'Marca los servicios adicionales compatibles con tu modalidad seleccionada. Se suman automáticamente al total.'
-                        }
-                      </p>
-                      <div class="addons-list">
-                        ${addonsAll
-                          .map((ad) => {
-                            const compat = Array.isArray(ad.modalidadesCompatibles) ? ad.modalidadesCompatibles : [];
-                            const isCompat = selectedUnitIds.size > 0 && (compat.length === 0 || compat.some((uid) => selectedUnitIds.has(uid)));
-                            const checked = isCompat && (b.selectedAddons || []).includes(ad.id);
-                            const compatNames = compat
-                              .map((uid) => {
-                                const u = (ficha.unidades || []).find((x) => x.id === uid);
-                                return u ? u.nombre : null;
-                              })
-                              .filter(Boolean);
-                            return `
-                              <label class="addon-check-row ${checked ? 'selected' : ''} ${!isCompat ? 'disabled' : ''}">
-                                <input type="checkbox" data-addon-toggle="${escapeHtml(ad.id)}" ${checked ? 'checked' : ''} ${!isCompat ? 'disabled' : ''}>
-                                <div class="addon-check-info">
-                                  <strong>${escapeHtml(ad.nombre)}</strong>
-                                  ${ad.descripcion ? `<div class="field-hint">${escapeHtml(ad.descripcion)}</div>` : ''}
-                                  ${compatNames.length > 0 ? `<div class="field-hint" style="font-size:0.78rem;">Compatible con: ${escapeHtml(compatNames.join(', '))}</div>` : ''}
-                                </div>
-                                <strong class="addon-check-price">+ ${formatCLP(ad.precio)}${ad.porPersona ? ' / pers.' : ''}</strong>
-                              </label>
-                            `;
-                          })
-                          .join('')}
-                      </div>
-                    </div>`
-                  : ''
-              }
-            </section>
-
+            <div class="info-tabpane is-active" data-info-pane="sobre">
             <div class="panel-card" style="margin-bottom:0;">
               <h3>Sobre este emprendimiento</h3>
               <p style="margin:0 0 12px;">${escapeHtml(ficha.descripcion)}</p>
@@ -3718,18 +4346,21 @@
                   </div>
                 </details>
               </div>
-              <h4 style="margin:14px 0 8px;">Servicios y accesibilidad</h4>
+              <h4 style="margin:14px 0 4px;">Lo que ofrece este lugar</h4>
+              <p class="field-hint" style="margin:0 0 8px; font-size:0.82rem;">Servicios y accesibilidad incluidos (informativo). Para reservar, usa las secciones de arriba.</p>
               <div class="service-tags">
                 ${(ficha.servicios || []).map((s) => `<span class="service-tag">${escapeHtml(s)}</span>`).join('')}
                 ${(ficha.accesibilidad || []).map((a) => `<span class="service-tag">${escapeHtml(a)}</span>`).join('')}
               </div>
             </div>
+            </div><!-- /pane sobre -->
 
+            <div class="info-tabpane" data-info-pane="eval">
             <!-- S4 + S7: Evaluaciones verificadas BioTour -->
             <div class="panel-card" style="margin-bottom:0;">
               <div class="item-card-head" style="margin-bottom:12px;">
                 <h3 style="margin:0;">Evaluaciones verificadas BioTour</h3>
-                <button type="button" class="btn btn-outline btn-sm" id="btn-open-rate-from-ficha">${(ficha.modalidades || []).includes('alojamiento') ? 'Calificar estadía' : 'Calificar experiencia'}</button>
+                ${canRateThisFicha ? `<button type="button" class="btn btn-outline btn-sm" id="btn-open-rate-from-ficha">${(ficha.modalidades || []).includes('alojamiento') ? 'Calificar estadía' : 'Calificar experiencia'}</button>` : ''}
               </div>
               ${
                 ratingInfo.sinEvaluaciones
@@ -3832,7 +4463,9 @@
                     })()
               }
             </div>
+            </div><!-- /pane eval -->
 
+            <div class="info-tabpane" data-info-pane="google">
             ${
               ficha.googleReviews && ficha.googleReviews.conectado && ficha.googleReviews.promedio != null && !ficha.googleReviews.pendienteVerificacion
                 ? `<div class="panel-card google-reviews-card" style="margin-bottom:0;">
@@ -3869,14 +4502,22 @@
                     }
                     <p class="field-hint" style="margin:6px 0 0; font-size:0.82rem;">La ubicación exacta y cómo llegar se comparten al confirmar tu reserva.</p>
                   </div>`
-                : ''
+                : '<p class="field-hint">Este emprendimiento aún no tiene reseñas de Google vinculadas.</p>'
             }
+            </div><!-- /pane google -->
+            </div><!-- /info-tabs -->
           </div>
 
-          <aside class="booking-sticky-col" aria-label="Carrito del Emprendimiento y Reserva">
-            <div class="booking-sticky-card" id="sticky-booking-card">
-              ${stickyHtml}
-            </div>
+          <aside class="booking-sticky-col" aria-label="Selección y reserva">
+            ${
+              fichaStep === 'carrito'
+                ? `<div class="booking-sticky-card ficha-checkout-card" id="sticky-booking-card">${checkoutHtml}</div>`
+                : fichaStep === 'anexo' && anexoHtml
+                  ? `<div class="booking-sticky-card annex-sticky-card">${anexoHtml}</div>`
+                  : cabanasListHtml
+                    ? `<div class="booking-sticky-card cabanas-pick-card">${cabanasListHtml}</div>`
+                    : `<div class="booking-sticky-card" id="sticky-booking-card">${stickyHtml}</div>`
+            }
             ${renderDirectContactBlockHtml(ficha.id)}
           </aside>
         </div>
@@ -3922,16 +4563,55 @@
       openGalleryFullscreen(ficha.id, 0, 'todas');
     });
 
+    // --- Navegación por pasos de la ficha: select → anexo → carrito (checkout embebido) ---
+    const goAnexo = () => { b.fichaStep = 'anexo'; renderFichaDetailView().then(() => window.scrollTo({ top: 0, behavior: 'smooth' })); };
+    const backToSelect = () => { b.fichaStep = 'select'; renderFichaDetailView().then(() => window.scrollTo({ top: 0, behavior: 'smooth' })); };
+    const goCarrito = () => { b.fichaStep = 'carrito'; b.step = 1; renderFichaDetailView().then(() => window.scrollTo({ top: 0, behavior: 'smooth' })); };
+    const btnGotoAnexo = document.getElementById('ficha-goto-anexo');
+    if (btnGotoAnexo) btnGotoAnexo.addEventListener('click', () => {
+      // Con anexos → paso anexo; sin anexos → directo al checkout embebido.
+      const hayAnexosAhora = (ficha.unidades || []).some((u) => u.tipo === 'experiencia') ||
+        (Array.isArray(ficha.serviciosAdicionales) && ficha.serviciosAdicionales.some((a) => a.activo !== false));
+      if (hayAnexosAhora) goAnexo(); else goCarrito();
+    });
+    const btnAnexoBack = document.getElementById('ficha-anexo-back');
+    if (btnAnexoBack) btnAnexoBack.addEventListener('click', backToSelect);
+    const btnAnexoBack2 = document.getElementById('ficha-anexo-back2');
+    if (btnAnexoBack2) btnAnexoBack2.addEventListener('click', backToSelect);
+    const btnAnexoCart = document.getElementById('ficha-anexo-cart');
+    if (btnAnexoCart) btnAnexoCart.addEventListener('click', goCarrito);
+
+    // --- Checkout embebido en la ficha (paso 'carrito') ---
+    if (fichaStep === 'carrito') {
+      bindStickyBookingEvents(container, ficha, emp, disp, renderFichaDetailView, cupos);
+    }
+
+    // --- Pestañas de secciones informativas (Sobre / Evaluaciones / Google) ---
+    const infoTabs = document.getElementById('ficha-info-tabs');
+    if (infoTabs) {
+      const tabBtns = infoTabs.querySelectorAll('[data-info-tab]');
+      const panes = infoTabs.querySelectorAll('[data-info-pane]');
+      tabBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const key = btn.getAttribute('data-info-tab');
+          tabBtns.forEach((b2) => {
+            const on = b2 === btn;
+            b2.classList.toggle('is-active', on);
+            b2.setAttribute('aria-selected', on ? 'true' : 'false');
+          });
+          panes.forEach((p) => p.classList.toggle('is-active', p.getAttribute('data-info-pane') === key));
+        });
+      });
+    }
+
     // Multi-unit handlers
     container.querySelectorAll('[data-unit-slot]').forEach((sel) => {
-      sel.addEventListener('change', () => {
+      sel.addEventListener('click', () => {
         const uid = sel.getAttribute('data-unit-slot');
-        b.unitSlotDraft[uid] = sel.value;
+        b.unitSlotDraft[uid] = sel.getAttribute('data-slot');
         const entry = b.cartItems.find((c) => c.unidadId === uid);
-        if (entry) {
-          entry.bloqueHorario = sel.value;
-          renderFichaDetailView();
-        }
+        if (entry) entry.bloqueHorario = b.unitSlotDraft[uid];
+        renderFichaDetailView();
       });
     });
 
@@ -3970,6 +4650,227 @@
       btn.addEventListener('click', () => handleQtyChange(btn.getAttribute('data-unit-dec'), -1));
     });
 
+    // --- Calendario visual de la sección Alojamientos (marca y bloquea días ocupados) ---
+    const calHost = document.getElementById('ficha-calendario');
+    if (calHost && window.BioTourCalendario) {
+      // Un día está "ocupado" si NINGÚN alojamiento del recinto tiene cupo ese día.
+      const ocupadaFicha = (fecha) => {
+        if (alojamientos.length === 0) return false;
+        return !alojamientos.some((u) => cupos(u, fecha) > 0);
+      };
+      if (!b.calVistaFicha || b.calVistaFicha.fichaId !== ficha.id) {
+        b.calVistaFicha = { fichaId: ficha.id, mes: (b.fechaInicio || isoOffset(0)).slice(0, 7), completo: true };
+      }
+      const avisoHost = document.getElementById('ficha-dates-aviso');
+      window.BioTourCalendario.montar(calHost, {
+        rango: true,
+        inicio: b.fechaInicio || '',
+        fin: b.fechaFin || '',
+        ocupada: ocupadaFicha,
+        vista: b.calVistaFicha,
+        onElegir: (ini, fin) => {
+          b.fechaInicio = ini;
+          b.fechaFin = fin;
+          renderFichaDetailView();
+        },
+        onEstado: (est) => {
+          if (!avisoHost) return;
+          // Aviso solo cuando estás eligiendo salida y un día ocupado corta la estadía.
+          if (est.eligiendoSalida && est.tope) {
+            const toTope = Store.datesBetweenPublic(est.inicio, est.tope);
+            const nochesPosibles = Math.max(1, toTope.length); // noches entre llegada y el tope
+            const salidaMax = est.tope; // puedes salir como máximo el día ocupado (checkout)
+            avisoHost.innerHTML = `
+              <div class="dates-aviso-card">
+                <div class="dates-aviso-title">⚠️ Tope el ${formatDateLabel(est.tope)}</div>
+                <p class="dates-aviso-text">
+                  Salida máx. <strong>${formatDateLabel(salidaMax)}</strong> (${nochesPosibles} noche${nochesPosibles === 1 ? '' : 's'}). Esa noche no hay cupo.
+                </p>
+                ${
+                  est.proximaLibre
+                    ? `<button type="button" class="link-inline" data-aviso-desde="${escapeHtml(est.proximaLibre)}">¿Más noches? Empieza el ${formatDateLabel(est.proximaLibre)} →</button>`
+                    : ''
+                }
+              </div>`;
+            const btnDesde = avisoHost.querySelector('[data-aviso-desde]');
+            if (btnDesde) {
+              btnDesde.addEventListener('click', () => {
+                b.fechaInicio = btnDesde.getAttribute('data-aviso-desde');
+                b.fechaFin = '';
+                renderFichaDetailView();
+              });
+            }
+          } else {
+            avisoHost.innerHTML = '';
+          }
+        }
+      });
+    }
+    const btnClearDates = document.getElementById('ficha-dates-clear');
+    if (btnClearDates) {
+      btnClearDates.addEventListener('click', () => {
+        b.fechaInicio = '';
+        b.fechaFin = '';
+        renderFichaDetailView();
+      });
+    }
+
+    // --- Panel lateral: inputs de fecha + personas, sincronizados con el calendario ---
+    const inpInicio = document.getElementById('ficha-in-inicio');
+    const inpFin = document.getElementById('ficha-in-fin');
+    const inpPax = document.getElementById('ficha-in-pax');
+    if (inpInicio) {
+      inpInicio.addEventListener('change', () => {
+        const v = inpInicio.value;
+        if (!v) { b.fechaInicio = ''; b.fechaFin = ''; return renderFichaDetailView(); }
+        b.fechaInicio = v;
+        if (b.fechaFin && b.fechaFin <= v) b.fechaFin = ''; // salida inválida → se limpia
+        b.calVistaFicha = { ...(b.calVistaFicha || {}), mes: v.slice(0, 7) };
+        renderFichaDetailView();
+      });
+    }
+    if (inpFin) {
+      inpFin.addEventListener('change', () => {
+        const v = inpFin.value;
+        if (!v) { b.fechaFin = ''; return renderFichaDetailView(); }
+        if (!b.fechaInicio) { b.fechaInicio = v; b.fechaFin = ''; return renderFichaDetailView(); }
+        if (v <= b.fechaInicio) { showToast('La salida debe ser posterior a la llegada.'); inpFin.value = b.fechaFin || ''; return; }
+        b.fechaFin = v;
+        renderFichaDetailView();
+      });
+    }
+    const setPax = (val) => {
+      const n = Math.min(30, Math.max(1, Number(val) || 2));
+      b.grupoPersonas = n;
+      renderFichaDetailView();
+    };
+    if (inpPax) inpPax.addEventListener('change', () => setPax(inpPax.value));
+    const paxDec = document.getElementById('ficha-pax-dec');
+    const paxInc = document.getElementById('ficha-pax-inc');
+    if (paxDec) paxDec.addEventListener('click', () => setPax((Number(b.grupoPersonas) || 2) - 1));
+    if (paxInc) paxInc.addEventListener('click', () => setPax((Number(b.grupoPersonas) || 2) + 1));
+
+    // --- Bloque de combinaciones por capacidad (cuando no hay una cabaña directa libre) ---
+    const combosHost = document.getElementById('ficha-combos');
+    if (combosHost) {
+      (async () => {
+        const grupo = Math.max(1, Number(b.grupoPersonas) || 2);
+        const opciones = await Store.combinacionesPara(ficha.id, b.fechaInicio, b.fechaFin, grupo, { maxOpciones: 3 });
+        if (!opciones.length) {
+          // Nada acomoda al grupo en estas fechas: ofrecer cambiar fecha o reducir grupo.
+          combosHost.innerHTML = `
+            <div class="combos-head">
+              <strong>Sin opción para ${grupo} personas en estas fechas</strong>
+              <span class="field-hint">No hay cabañas (solas ni combinadas) que acomoden a ${grupo} personas en el rango elegido. Prueba otras fechas o ajusta el grupo.</span>
+            </div>`;
+          return;
+        }
+        const nochesTxt = opciones[0].noches;
+        const cards = opciones
+          .map((op, idx) => {
+            const nombres = op.unidades.map((x) => escapeHtml(x.nombre)).join(' + ');
+            const etiqueta =
+              op.tipo === 'sola'
+                ? `Una sola cabaña · hasta ${op.capacidadTotal} pers.`
+                : `${op.unidades.length} cabañas juntas · hasta ${op.capacidadTotal} pers.`;
+            const best = idx === 0 ? `<span class="combo-badge-best">🥇 Mejor precio</span>` : '';
+            return `
+              <div class="combo-card ${idx === 0 ? 'is-best' : ''}">
+                <div class="combo-card-info">
+                  <div class="combo-card-title">${nombres} ${best}</div>
+                  <div class="combo-card-tag">${etiqueta}</div>
+                  <div class="combo-card-price"><strong>${formatCLP(op.precioTotal)}</strong> total · ${nochesTxt} noche(s)</div>
+                </div>
+                <button type="button" class="btn btn-primary btn-sm" data-combo-add="${idx}">+ Agregar</button>
+              </div>`;
+          })
+          .join('');
+        combosHost.innerHTML = `
+          <div class="combos-head">
+            <strong>Opciones para ${grupo} personas</strong>
+            <span class="field-hint">No hay una sola cabaña del tamaño justo libre en estas fechas. Estas combinaciones sí los acomodan, ordenadas por precio total:</span>
+          </div>
+          <div class="combos-grid">${cards}</div>`;
+        combosHost.querySelectorAll('[data-combo-add]').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            const op = opciones[Number(btn.getAttribute('data-combo-add'))];
+            if (!op) return;
+            await Store.trackUnitClick(ficha.id);
+            op.unidades.forEach((parte) => {
+              const unitDef = (ficha.unidades || []).find((x) => x.id === parte.id);
+              if (unitDef) updateCartQuantity(ficha, unitDef, 1);
+            });
+            b.step = 1;
+            showToast('Agregamos la opción a tu carrito.');
+            renderFichaDetailView();
+          });
+        });
+      })();
+    }
+
+    // --- "Ver disponibilidad": lleva al usuario al calendario ---
+    container.querySelectorAll('[data-unit-check-dates]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const bar = document.getElementById('ficha-dates-bar');
+        if (bar) {
+          bar.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          bar.classList.add('dates-bar-pulse');
+          setTimeout(() => bar.classList.remove('dates-bar-pulse'), 1600);
+        }
+      });
+    });
+
+    // --- Alojamiento ocupado: busca y pinta alternativas (sin callejón sin salida) ---
+    container.querySelectorAll('[data-busy-actions]').forEach(async (span) => {
+      const uid = span.getAttribute('data-busy-actions');
+      const unit = (ficha.unidades || []).find((u) => u.id === uid);
+      if (!unit) return;
+      const noches = b.fechaInicio && b.fechaFin ? Store.daysBetween(b.fechaInicio, b.fechaFin) : 1;
+      const [proxima, alterna] = await Promise.all([
+        Store.proximaFechaLibre(ficha.id, uid, b.fechaInicio, noches),
+        Store.unidadAlternativaLibre(ficha.id, uid, b.fechaInicio, b.fechaFin, unit.capacidad || 1, 'alojamiento')
+      ]);
+      const partes = [];
+      if (proxima) {
+        partes.push(
+          `<button type="button" class="link-inline" data-use-dates="${escapeHtml(proxima.fechaInicio)}|${escapeHtml(proxima.fechaFin)}">📅 Libre ${formatDateLabel(proxima.fechaInicio)} → ${formatDateLabel(proxima.fechaFin)} · usar estas fechas</button>`
+        );
+      }
+      if (alterna) {
+        partes.push(
+          `<button type="button" class="link-inline" data-goto-unit="${escapeHtml(alterna.id)}">🏠 ${escapeHtml(alterna.nombre)} sí está libre</button>`
+        );
+      }
+      partes.push(
+        `<button type="button" class="link-inline" data-notify-unit="${escapeHtml(uid)}">🔔 Avísame cuando se libere</button>`
+      );
+      span.innerHTML = `<span class="unit-alt-list">${partes.join('')}</span>`;
+
+      // Handlers de las alternativas recién pintadas
+      span.querySelectorAll('[data-use-dates]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const [ini, fin] = btn.getAttribute('data-use-dates').split('|');
+          b.fechaInicio = ini;
+          b.fechaFin = fin;
+          renderFichaDetailView();
+        });
+      });
+      span.querySelectorAll('[data-goto-unit]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const bar = document.getElementById('ficha-dates-bar');
+          if (bar) bar.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          showToast(`${alterna.nombre} está libre en esas fechas. Agrégala desde la lista.`);
+        });
+      });
+      span.querySelectorAll('[data-notify-unit]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          btn.disabled = true;
+          btn.textContent = '✅ Te avisaremos si se libera';
+          showToast('Listo: te avisaremos por correo si se libera esta cabaña en tus fechas.');
+        });
+      });
+    });
+
     container.querySelectorAll('[data-addon-toggle]').forEach((chk) => {
       chk.addEventListener('change', () => {
         const aid = chk.getAttribute('data-addon-toggle');
@@ -3983,117 +4884,321 @@
       });
     });
 
-    document.getElementById('btn-open-rate-from-ficha').addEventListener('click', () => {
-      if (!appState.currentUser) {
-        openAuthModal('login', 'Inicia sesión como Viajero con tu reserva confirmada para calificar.');
-      } else {
-        openMisReservasModal();
-      }
-    });
+    const btnRateFromFicha = document.getElementById('btn-open-rate-from-ficha');
+    if (btnRateFromFicha) {
+      btnRateFromFicha.addEventListener('click', () => {
+        if (!appState.currentUser) {
+          openAuthModal('login', 'Inicia sesión como Viajero con tu reserva confirmada para calificar.');
+        } else {
+          openMisReservasModal();
+        }
+      });
+    }
 
-    bindStickyBookingEvents(container, ficha, emp, disp);
+    bindFichaCartSummaryEvents(container, ficha);
     bindDirectContactButtons(container);
     updateFloatingCartButton(ficha, emp);
   }
 
   async function updateFloatingCartButton(fichaArg, empArg) {
-    const btn = document.getElementById('floating-cart-btn');
-    if (!btn) return;
-    const isFichaActive = document.getElementById('view-ficha-detalle').classList.contains('active');
+    const wrap = document.getElementById('header-cart');
+    if (!wrap) return;
+    const setExpanded = (v) => {
+      const t = document.getElementById('header-cart-btn');
+      if (t) t.setAttribute('aria-expanded', v ? 'true' : 'false');
+    };
+    // El carrito se muestra en todo el contexto de viajero (catálogo, ficha y página de carrito),
+    // incluso vacío (badge 0). Se oculta sólo en paneles de emprendedor/admin.
+    const isClientContext =
+      appState.activeRole === 'cliente' ||
+      document.getElementById('view-ficha-detalle').classList.contains('active') ||
+      document.getElementById('view-carrito').classList.contains('active');
+    if (!isClientContext) {
+      wrap.hidden = true;
+      wrap.classList.remove('open');
+      setExpanded(false);
+      return;
+    }
+
     const b = appState.booking;
-    if (!isFichaActive || !b || !b.fichaId || !Array.isArray(b.cartItems) || b.cartItems.length === 0) {
-      btn.hidden = true;
-      return;
+    const badgeEl = document.getElementById('header-cart-badge');
+    const dd = document.getElementById('header-cart-dropdown');
+
+    // ¿Hay un carrito con items en un emprendimiento con reservas online?
+    let ficha = null;
+    let pricing = null;
+    let itemCount = 0;
+    let hasItems = false;
+    if (b && b.fichaId && Array.isArray(b.cartItems) && b.cartItems.length > 0) {
+      ficha = fichaArg || (await Store.getFichaById(b.fichaId));
+      if (ficha) {
+        const emps = empArg ? [empArg] : await Store.getEmprendedores();
+        const emp = empArg || emps.find((e) => e.id === ficha.emprendedorId);
+        const opMode = global.BioTourFormalizacion ? global.BioTourFormalizacion.getOperatingMode(emp) : { canUseBookings: true };
+        if (opMode.canUseBookings) {
+          pricing = Store.calculateCartPricing(ficha, b.cartItems, b.fechaInicio, b.fechaFin, b.selectedAddons || []);
+          itemCount = b.cartItems.reduce((acc, it) => acc + (Number(it.cantidad) || 1), 0) + (b.selectedAddons ? b.selectedAddons.length : 0);
+          hasItems = true;
+        }
+      }
     }
-    const ficha = fichaArg || (await Store.getFichaById(b.fichaId));
-    if (!ficha) {
-      btn.hidden = true;
-      return;
+
+    if (badgeEl) badgeEl.textContent = hasItems ? itemCount : 0;
+
+    if (dd) {
+      if (hasItems) {
+        // Items del carrito con botón de quitar (unidades y servicios adicionales).
+        const unidadesHtml = (pricing.items || [])
+          .map(
+            (it) => `
+              <div class="hc-item">
+                <div class="hc-item-info">
+                  <span class="hc-item-name">${it.cantidad}× ${escapeHtml(it.nombre)}</span>
+                  <span class="hc-item-sub">${it.tipo === 'alojamiento' ? `${it.noches} noche(s)` : escapeHtml(it.bloqueHorario || 'Experiencia')}</span>
+                </div>
+                <span class="hc-item-price">${formatCLP(it.subtotal)}</span>
+                <button type="button" class="hc-item-x" data-hc-remove-unit="${escapeHtml(it.unidadId)}" aria-label="Quitar ${escapeHtml(it.nombre)}">&times;</button>
+              </div>`
+          )
+          .join('');
+        const addonsHtml = (pricing.serviciosAdicionales || [])
+          .map(
+            (ad) => `
+              <div class="hc-item hc-item-addon">
+                <div class="hc-item-info">
+                  <span class="hc-item-name">+ ${escapeHtml(ad.nombre)}</span>
+                  <span class="hc-item-sub">${ad.porPersona ? `${ad.cantidad} pers.` : 'Servicio adicional'}</span>
+                </div>
+                <span class="hc-item-price">${formatCLP(ad.subtotal)}</span>
+                <button type="button" class="hc-item-x" data-hc-remove-addon="${escapeHtml(ad.id)}" aria-label="Quitar ${escapeHtml(ad.nombre)}">&times;</button>
+              </div>`
+          )
+          .join('');
+        dd.innerHTML = `
+          <div class="hc-head">
+            <strong>Tu carrito</strong>
+            <span class="hc-sub">${escapeHtml(ficha.titulo)} · ${escapeHtml(ficha.comuna)}</span>
+          </div>
+          <div class="hc-items">${unidadesHtml}${addonsHtml}</div>
+          <div class="hc-total"><span>Total</span><strong>${formatCLP(pricing.precioBruto || 0)}</strong></div>
+          <button type="button" class="btn btn-primary hc-pay" id="header-cart-pay">Ir al carrito &rarr;</button>
+        `;
+        // Quitar una unidad o un adicional directamente desde el carrito desplegable.
+        const refrescarTrasQuitar = () => {
+          const fichaActiva = document.getElementById('view-ficha-detalle').classList.contains('active');
+          const carritoActivo = document.getElementById('view-carrito').classList.contains('active');
+          if (fichaActiva) renderFichaDetailView();
+          else if (carritoActivo) renderCarritoPage();
+          else updateFloatingCartButton();
+        };
+        dd.querySelectorAll('[data-hc-remove-unit]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const uid = btn.getAttribute('data-hc-remove-unit');
+            b.cartItems = (b.cartItems || []).filter((c) => c.unidadId !== uid);
+            pruneIncompatibleAddons(ficha);
+            refrescarTrasQuitar();
+          });
+        });
+        dd.querySelectorAll('[data-hc-remove-addon]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const aid = btn.getAttribute('data-hc-remove-addon');
+            b.selectedAddons = (b.selectedAddons || []).filter((x) => x !== aid);
+            refrescarTrasQuitar();
+          });
+        });
+        const payBtn = document.getElementById('header-cart-pay');
+        if (payBtn) {
+          payBtn.addEventListener('click', async () => {
+            wrap.classList.remove('open');
+            setExpanded(false);
+            // Lleva a la ficha del emprendimiento con el checkout embebido (calendario + reserva),
+            // en vez de a una página de carrito aparte.
+            b.fichaStep = 'carrito';
+            b.step = 1;
+            await openFichaDetail(b.fichaId);
+          });
+        }
+      } else {
+        dd.innerHTML = `
+          <div class="hc-head"><strong>Tu carrito</strong></div>
+          <div class="header-cart-empty">Tu carrito está vacío.<br>Agrega hospedajes o experiencias para reservar.</div>
+          <button type="button" class="btn btn-outline hc-pay" id="header-cart-explore">Explorar destinos</button>
+        `;
+        const exBtn = document.getElementById('header-cart-explore');
+        if (exBtn) {
+          exBtn.addEventListener('click', async () => {
+            wrap.classList.remove('open');
+            setExpanded(false);
+            await goToCatalog();
+            const catEl = document.getElementById('catalogo-experiencias');
+            if (catEl) catEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          });
+        }
+      }
     }
-    const emps = empArg ? [empArg] : await Store.getEmprendedores();
-    const emp = empArg || emps.find((e) => e.id === ficha.emprendedorId);
-    const opMode = global.BioTourFormalizacion ? global.BioTourFormalizacion.getOperatingMode(emp) : { canUseBookings: true };
-    if (!opMode.canUseBookings) {
-      btn.hidden = true;
-      return;
-    }
-    const pricing = Store.calculateCartPricing(ficha, b.cartItems, b.fechaInicio, b.fechaFin, b.selectedAddons || []);
-    const itemCount = b.cartItems.reduce((acc, it) => acc + (Number(it.cantidad) || 1), 0) + (pricing.serviciosAdicionales ? pricing.serviciosAdicionales.length : 0);
-    const descFloat = b.cuponResult && b.cuponResult.valid ? b.cuponResult.descuento : 0;
-    const baseFloat = Math.max(0, (pricing.precioBruto || 0) - descFloat);
-    const recFloat = b.metodoPago === 'kushki' || b.metodoPago === 'mercadopago' ? Math.round(baseFloat * 0.02) : 0;
-    const countEl = document.getElementById('floating-cart-count');
-    const totalEl = document.getElementById('floating-cart-total');
-    const ctaEl = btn.querySelector('.floating-cart-cta');
-    if (countEl) countEl.textContent = `${itemCount} ${itemCount === 1 ? t('cartServiceOne') : t('cartServiceMany')}`;
-    if (totalEl) totalEl.textContent = formatCLP(baseFloat + recFloat);
-    if (ctaEl) ctaEl.textContent = t('cartPayCta');
-    btn.hidden = false;
+    wrap.hidden = false;
   }
 
-  async function openBookingCartModal(preserveStep = false) {
+  // Navega al catálogo (vista cliente) sin perder el carrito. Opcional: fija la modalidad.
+  async function goToCatalog(modalidad) {
+    if (modalidad) appState.filters.modalidad = modalidad;
+    appState.filters.fromAssistant = false;
+    appState.activeRole = 'cliente';
+    document.querySelectorAll('.role-view').forEach((v) => v.classList.remove('active'));
+    document.getElementById('view-cliente').classList.add('active');
+    await renderClientCatalog();
+    updateFloatingCartButton();
+  }
+
+  // Compatibilidad: el antiguo pop-up de checkout ahora es la página de carrito.
+  async function openBookingCartModal() {
+    await openCarritoPage();
+  }
+
+  // Resumen compacto del carrito que se muestra en la ficha (el checkout completo vive en la página de carrito).
+  async function buildFichaCartSummaryHtml(ficha, emp) {
+    const Formalizacion = global.BioTourFormalizacion;
+    const opMode = Formalizacion ? Formalizacion.getOperatingMode(emp) : { esEmpresa: true, canUseBookings: true };
+
+    if (!opMode.canUseBookings) {
+      const waMsg = encodeURIComponent(`Hola, vi ${ficha.titulo} en BioTour y me gustaría consultar disponibilidad y tarifas.`);
+      const waDigits = String((emp && (emp.whatsapp || emp.telefono)) || '56982004410').replace(/\D/g, '');
+      return `
+        <div class="vitrina-only-card">
+          <span class="badge badge-cielo" style="margin-bottom:8px;">${escapeHtml(t('vitrinaBadge'))}</span>
+          <h3 style="margin:4px 0 8px;">${escapeHtml(t('vitrinaHeading'))}</h3>
+          <p class="field-hint" style="margin:0 0 12px;">${escapeHtml(opMode.legalNotice)}</p>
+          <a href="https://wa.me/${escapeHtml(waDigits)}?text=${waMsg}" target="_blank" rel="noopener noreferrer" class="btn btn-whatsapp" style="width:100%;">
+            ${escapeHtml(t('askWhatsApp'))}
+          </a>
+        </div>
+      `;
+    }
+
+    const b = appState.booking;
+    const cartPricing = Store.calculateCartPricing(ficha, b.cartItems, b.fechaInicio, b.fechaFin, b.selectedAddons || []);
+    const itemCount = (b.cartItems || []).reduce((acc, it) => acc + (Number(it.cantidad) || 1), 0) + ((b.selectedAddons || []).length);
+
+    if (!cartPricing.items.length) {
+      return `
+        <div>
+          <h3 style="margin:0 0 8px;">Carrito del Emprendimiento</h3>
+          <p class="field-hint" style="margin:0;">Agrega una o más unidades (y servicios adicionales) para iniciar tu reserva. Luego podrás revisar y pagar en la página de carrito.</p>
+        </div>
+      `;
+    }
+
+    return `
+      <div>
+        <h3 style="margin:0 0 8px;">Carrito del Emprendimiento</h3>
+        <div class="cart-items-list">
+          ${cartPricing.items
+            .map(
+              (it) => `
+              <div class="cart-item-row">
+                <div>
+                  <strong>${it.cantidad}× ${escapeHtml(it.nombre)}</strong>
+                  <div class="field-hint">${it.tipo === 'alojamiento' ? `${it.noches} noche(s)` : escapeHtml(it.bloqueHorario || 'Experiencia')}</div>
+                </div>
+                <strong>${formatCLP(it.subtotal)}</strong>
+              </div>
+            `
+            )
+            .join('')}
+          ${(cartPricing.serviciosAdicionales || [])
+            .map(
+              (ad) => `
+              <div class="cart-item-row" style="background:#f5f9f2;">
+                <div><strong>+ ${escapeHtml(ad.nombre)}</strong></div>
+                <strong>${formatCLP(ad.subtotal)}</strong>
+              </div>
+            `
+            )
+            .join('')}
+        </div>
+        <div class="payment-split-box">
+          <div class="payment-split-row" style="border:0;">
+            <span>Total estimado (${itemCount} ${itemCount === 1 ? 'servicio' : 'servicios'})</span>
+            <strong style="color:var(--verde-musgo);">${formatCLP(cartPricing.precioBruto || 0)}</strong>
+          </div>
+        </div>
+        <button type="button" class="btn btn-primary btn-block" id="btn-goto-carrito">Ir al carrito &rarr;</button>
+      </div>
+    `;
+  }
+
+  function bindFichaCartSummaryEvents(container, _ficha) {
+    const gotoBtn = container.querySelector('#btn-goto-carrito');
+    if (gotoBtn) gotoBtn.addEventListener('click', () => openCarritoPage());
+  }
+
+  // Navegación a la página de carrito (reemplaza el antiguo pop-up de checkout).
+  async function openCarritoPage() {
     const b = appState.booking;
     if (!b || !b.fichaId || !Array.isArray(b.cartItems) || b.cartItems.length === 0) {
       showToast('Agrega al menos un hospedaje o experiencia al carrito primero.', true);
       return;
     }
-    if (!appState.currentUser || appState.currentUser.rol !== 'viajero') {
-      appState.pendingAuthRedirect = {
-        fichaId: b.fichaId,
-        openCartDrawer: true,
-        bookingDraft: JSON.parse(JSON.stringify(b))
-      };
-      const note = !appState.currentUser
-        ? 'Inicia sesión como Viajero para continuar con el resumen y pago de tu reserva.'
-        : 'Para reservar debes iniciar sesión con una cuenta de Viajero (tu sesión actual es de ' + appState.currentUser.rol + ').';
-      openAuthModal('login', note);
+    // Hay unidades nuevas en el carrito: la reserva anterior ya terminó.
+    b.createdReserva = null;
+    b.step = 1;
+    document.querySelectorAll('.role-view').forEach((v) => v.classList.remove('active'));
+    document.getElementById('view-carrito').classList.add('active');
+    await renderCarritoPage();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  async function renderCarritoPage() {
+    const view = document.getElementById('view-carrito');
+    if (!view) return;
+    // Mantiene el contador del menú al día al quitar o agregar unidades
+    updateFloatingCartButton();
+    const b = appState.booking;
+    const emptyHtml = `
+      <div class="container" style="padding:36px 0;">
+        <div class="panel-card" style="text-align:center; max-width:560px; margin:0 auto;">
+          <h2 style="margin-top:0;">Tu carrito está vacío</h2>
+          <p class="field-hint">Explora destinos y agrega hospedajes o experiencias para iniciar tu reserva.</p>
+          <button type="button" class="btn btn-primary" id="btn-carrito-explorar">Explorar destinos</button>
+        </div>
+      </div>`;
+    const reservaLista = Boolean(b && b.step === 3 && b.createdReserva);
+    if (!b || !b.fichaId || !Array.isArray(b.cartItems) || (b.cartItems.length === 0 && !reservaLista)) {
+      view.innerHTML = emptyHtml;
+      const ex = document.getElementById('btn-carrito-explorar');
+      if (ex) ex.addEventListener('click', () => switchRole('cliente'));
       return;
     }
     const ficha = await Store.getFichaById(b.fichaId);
-    if (!ficha) return;
-    const [emps, disp, couponsAll] = await Promise.all([
+    if (!ficha) {
+      view.innerHTML = emptyHtml;
+      const ex = document.getElementById('btn-carrito-explorar');
+      if (ex) ex.addEventListener('click', () => switchRole('cliente'));
+      return;
+    }
+    const [emps, disp, couponsAll, cupos] = await Promise.all([
       Store.getEmprendedores(),
       Store.getDisponibilidad(ficha.id),
-      Store.getCoupons()
+      Store.getCoupons(),
+      Store.getCupos(ficha.id)
     ]);
     const emp = emps.find((e) => e.id === ficha.emprendedorId);
     const coupons = couponsAll.filter((c) => c.activo && (c.alcance === 'global' || c.fichaId === ficha.id));
     const policy = Store.getCancellationPolicyInfo(ficha.politicaCancelacion);
-    if (!preserveStep && b.step < 2) {
-      let datesValid = Boolean(b.fechaInicio);
-      if (datesValid && b.cartItems.some((c) => c.tipo === 'alojamiento')) {
-        if (!b.fechaFin || b.fechaFin <= b.fechaInicio) {
-          datesValid = false;
-          showToast('Selecciona una fecha de salida posterior al ingreso para continuar.', true);
-        } else {
-          const chk = Store.calculateCartPricing(ficha, b.cartItems, b.fechaInicio, b.fechaFin, b.selectedAddons || []);
-          if (chk.noches < (ficha.minNoches || 1)) {
-            datesValid = false;
-            showToast(`Este recinto requiere un mínimo de ${ficha.minNoches} noche(s).`, true);
-          }
-        }
-      } else if (!datesValid) {
-        showToast('Selecciona la fecha de ingreso antes de pasar al pago.', true);
-      }
-      if (datesValid) {
-        b.step = 2;
-        b.clienteNombre = b.clienteNombre || appState.currentUser.nombre || '';
-        b.clienteEmail = b.clienteEmail || appState.currentUser.email || '';
-        b.clienteTelefono = b.clienteTelefono || appState.currentUser.telefono || '';
-        b.expiraTransferenciaEn = Date.now() + Store.TRANSFER_HOLD_MINUTES * 60 * 1000;
-      }
-    }
-    const subEl = document.getElementById('booking-cart-subtitle');
-    if (subEl) subEl.textContent = `${ficha.titulo} · ${ficha.comuna}`;
-    const bodyEl = document.getElementById('booking-cart-body');
-    if (!bodyEl) return;
-    const stickyCard = document.getElementById('sticky-booking-card');
-    if (stickyCard) {
-      stickyCard.innerHTML = '<div class="notice" style="margin:0;">Resumen de reserva abierto en ventana emergente.</div>';
-    }
-    bodyEl.innerHTML = await buildPropertyCartAndCheckoutHtml(ficha, emp, disp, coupons, policy);
-    bindStickyBookingEvents(bodyEl, ficha, emp, disp);
-    openModal('modal-booking-cart');
+    const checkoutHtml = await buildPropertyCartAndCheckoutHtml(ficha, emp, disp, coupons, policy);
+    view.innerHTML = `
+      <div class="container carrito-page">
+        <button type="button" class="btn btn-outline btn-sm" id="btn-carrito-back">&larr; Volver al emprendimiento</button>
+        <h1 class="carrito-page-title">${escapeHtml(ficha.titulo)}</h1>
+        <p class="field-hint carrito-page-sub">${escapeHtml(ficha.comuna)} · ${escapeHtml(emp ? emp.nombreComercial : '')}</p>
+        <div class="carrito-page-card">
+          <div class="booking-sticky-card" id="sticky-booking-card">${checkoutHtml}</div>
+        </div>
+      </div>
+    `;
+    const back = document.getElementById('btn-carrito-back');
+    if (back) back.addEventListener('click', () => openFichaDetail(b.fichaId));
+    bindStickyBookingEvents(view, ficha, emp, disp, renderCarritoPage, cupos);
   }
 
   async function buildPropertyCartAndCheckoutHtml(ficha, emp, _disp, coupons, policy) {
@@ -4117,7 +5222,7 @@
     }
 
     const b = appState.booking;
-    if (!b.metodoPago) b.metodoPago = 'transferencia';
+    if (!b.metodoPago) b.metodoPago = 'kushki';
     const cartPricing = Store.calculateCartPricing(ficha, b.cartItems, b.fechaInicio, b.fechaFin, b.selectedAddons || []);
 
     if (cartPricing.precioBruto <= 0) {
@@ -4134,46 +5239,30 @@
     }
 
     const descuento = b.cuponResult && b.cuponResult.valid ? b.cuponResult.descuento : 0;
-    const montoBaseConIva = Math.max(0, cartPricing.precioBruto - descuento);
-    const ivaIncluido = montoBaseConIva - Math.round(montoBaseConIva / 1.19);
-    const recargoPasarela = b.metodoPago === 'kushki' || b.metodoPago === 'mercadopago' ? Math.round(montoBaseConIva * 0.02) : 0;
-    const total = montoBaseConIva + recargoPasarela;
+    const montoNeto = Math.max(0, cartPricing.precioBruto - descuento);
+    const payBreak = Payments
+      ? Payments.calculatePaymentBreakdown(montoNeto, b.metodoPago)
+      : { montoNeto, iva: Math.round(montoNeto * 0.19), comisionPasarela: Math.round(montoNeto * 0.02), montoTotal: Math.round(montoNeto * 1.21), etiquetaValidacion: 'Validación inmediata en línea' };
+    const total = payBreak.montoTotal;
     const hasAloj = cartPricing.items.some((i) => i.tipo === 'alojamiento');
     const isOnlyExp = cartPricing.items.length > 0 && !hasAloj;
-    const pctAnticipo = 100;
-    const anticipo50 = total;
-    const saldo50 = 0;
-    const lblVoucher1 = 'Total a pagar al reservar (100%)';
-
-    const stepperHtml = `
-      <div class="stepper" style="margin-bottom:14px;">
-        <div class="step-pill ${b.step === 1 ? 'active' : b.step > 1 ? 'done' : ''}">1. Carrito</div>
-        <div class="step-pill ${b.step === 2 ? 'active' : b.step > 2 ? 'done' : ''}">2. Pago</div>
-        <div class="step-pill ${b.step === 3 ? 'active' : ''}">3. Solicitud</div>
-      </div>
-    `;
+    const pctAnticipo = isOnlyExp && Number(ficha.porcentajeAnticipoExperiencia) === 100 ? 100 : 50;
+    const anticipo50 = pctAnticipo === 100 ? total : Math.round(total * 0.5);
+    const saldo50 = Math.max(0, total - anticipo50);
+    const lblVoucher1 = pctAnticipo === 100 ? '100% pago al reservar (Voucher 1)' : '50% anticipo ahora (Voucher 1)';
+    const lblVoucher2 = pctAnticipo === 100 ? 'Saldo al llegar al recinto' : '50% al llegar al recinto (Voucher 2)';
 
     const fichaHasAloj = Array.isArray(ficha.modalidades) && ficha.modalidades.includes('alojamiento');
 
     if (b.step === 1) {
       return `
         <div>
-          <h3 style="margin:0 0 8px;">Carrito del Emprendimiento</h3>
-          ${stepperHtml}
-          <div class="form-grid-2">
-            <div class="field">
-              <label for="bk-inicio">${hasAloj || (b.cartItems.length === 0 && fichaHasAloj) ? 'Fecha ingreso' : 'Fecha'}</label>
-              <input type="date" id="bk-inicio" value="${escapeHtml(b.fechaInicio)}">
-            </div>
-            ${
-              hasAloj || (b.cartItems.length === 0 && fichaHasAloj)
-                ? `<div class="field">
-                    <label for="bk-fin">Fecha salida</label>
-                    <input type="date" id="bk-fin" value="${escapeHtml(b.fechaFin)}">
-                  </div>`
-                : ''
-            }
+          <div class="step-nav step-nav-top">
+            <button type="button" class="btn btn-outline btn-sm" id="btn-checkout-back">&larr; Volver</button>
           </div>
+          <h3 style="margin:0 0 8px;">Carrito</h3>
+          <input type="hidden" id="bk-inicio" value="${escapeHtml(b.fechaInicio)}">
+          ${hasAloj || (b.cartItems.length === 0 && fichaHasAloj) ? `<input type="hidden" id="bk-fin" value="${escapeHtml(b.fechaFin)}">` : ''}
 
           ${
             cartPricing.items.length === 0
@@ -4203,7 +5292,10 @@
                           <strong>+ ${escapeHtml(ad.nombre)}</strong>
                           <div class="field-hint">${ad.porPersona ? `${ad.cantidad} pers.` : 'Servicio adicional'}</div>
                         </div>
-                        <strong>${formatCLP(ad.subtotal)}</strong>
+                        <div style="display:flex; align-items:center; gap:6px;">
+                          <strong>${formatCLP(ad.subtotal)}</strong>
+                          <button type="button" class="btn btn-outline btn-xs" data-addon-remove="${escapeHtml(ad.id)}" aria-label="Quitar">&times;</button>
+                        </div>
                       </div>
                     `
                     )
@@ -4225,22 +5317,39 @@
           </div>
 
           <div class="payment-split-box">
-            <div class="payment-split-row">
-              <span>Total reserva</span>
-              <strong>${formatCLP(total)} CLP</strong>
-            </div>
             ${
               descuento > 0
-                ? `<div class="payment-split-row" style="color:var(--exito);">
+                ? `<div class="payment-split-row">
+                    <span>Precio base</span>
+                    <strong>${formatCLP(cartPricing.precioBruto)} CLP</strong>
+                  </div>
+                  <div class="payment-split-row" style="color:var(--exito);">
                     <span>Descuento aplicado</span>
                     <strong>- ${formatCLP(descuento)}</strong>
                   </div>`
                 : ''
             }
-            <div class="payment-split-row" style="border-top:1px solid var(--borde); padding-top:6px; margin-top:4px;">
-              <span><strong>${lblVoucher1}</strong></span>
-              <strong style="color:var(--verde-musgo); font-size:1.05rem;">${formatCLP(anticipo50)} CLP</strong>
+            <div class="payment-split-row">
+              <span>Subtotal</span>
+              <strong>${formatCLP(payBreak.montoNeto)} CLP</strong>
             </div>
+            <div class="payment-split-row">
+              <span>IVA (19%)</span>
+              <strong>${formatCLP(payBreak.iva)} CLP</strong>
+            </div>
+            ${
+              payBreak.comisionPasarela > 0
+                ? `<div class="payment-split-row">
+                    <span>Comisión de la pasarela (2%)</span>
+                    <strong>${formatCLP(payBreak.comisionPasarela)} CLP</strong>
+                  </div>`
+                : ''
+            }
+            <div class="payment-split-row" style="border-top:1px solid var(--borde); padding-top:6px; margin-top:4px;">
+              <span><strong>Total a pagar en línea</strong></span>
+              <strong style="color:var(--verde-musgo);">${formatCLP(total)} CLP</strong>
+            </div>
+            <div class="field-hint" style="margin-top:4px;">El pago se realiza en línea al confirmar, directo al emprendedor.</div>
           </div>
 
           <button type="button" class="btn btn-primary btn-block" id="btn-goto-step2" ${cartPricing.items.length === 0 ? 'disabled' : ''}>
@@ -4251,85 +5360,40 @@
     }
 
     if (b.step === 2) {
-      const remSec = b.expiraTransferenciaEn ? Math.max(0, Math.floor((b.expiraTransferenciaEn - Date.now()) / 1000)) : 900;
-      const expired = remSec <= 0;
-      const mins = String(Math.floor(remSec / 60)).padStart(2, '0');
-      const secs = String(remSec % 60).padStart(2, '0');
-
-      const isOnlinePay = b.metodoPago === 'kushki' || b.metodoPago === 'mercadopago';
       return `
         <div>
-          <h3 style="margin:0 0 8px;">${isOnlinePay ? 'Pago en línea (100%)' : 'Pago total y Comprobante'}</h3>
-          ${stepperHtml}
-
-          ${
-            isOnlinePay
-              ? ''
-              : `<div class="countdown-box">
-                  <div>
-                    <strong>Tiempo para transferir el pago:</strong>
-                    <div style="font-size:0.82rem;">Sin comprobante de transferencia la fecha no queda reservada.</div>
-                  </div>
-                  <span class="countdown-clock" id="checkout-countdown-clock">${mins}:${secs}</span>
-                </div>`
-          }
-
-          ${
-            !isOnlinePay && expired
-              ? `<div class="notice notice-warn">
-                  El tiempo de 15 minutos expiró. Reinicia tu reserva para confirmar disponibilidad.
-                  <div style="margin-top:8px;">
-                    <button type="button" class="btn btn-primary btn-sm" id="btn-reset-15m">Reiniciar 15:00</button>
-                  </div>
-                </div>`
-              : ''
-          }
-
-          <div class="field" style="margin-bottom:10px;">
-            <label for="bk-metodo-pago">Método de pago</label>
-            <select id="bk-metodo-pago">
-              <option value="transferencia" ${b.metodoPago === 'transferencia' ? 'selected' : ''}>Transferencia bancaria directa (0% recargo · IVA incluido)</option>
-              <option value="kushki" ${b.metodoPago === 'kushki' ? 'selected' : ''}>Pasarela Kushki (+2% comisión de pasarela)</option>
-              <option value="mercadopago" ${b.metodoPago === 'mercadopago' ? 'selected' : ''}>Mercado Pago (+2% comisión de pasarela)</option>
-            </select>
-          </div>
+          <h3 style="margin:0 0 8px;">Pago en línea</h3>
 
           <div class="payment-split-box">
             <div class="payment-split-row">
-              <span>Tarifa total (incluye IVA 19%: ${formatCLP(ivaIncluido)}):</span>
-              <strong>${formatCLP(montoBaseConIva)} CLP</strong>
+              <span>Subtotal</span>
+              <strong>${formatCLP(payBreak.montoNeto)} CLP</strong>
+            </div>
+            <div class="payment-split-row">
+              <span>IVA (19%)</span>
+              <strong>${formatCLP(payBreak.iva)} CLP</strong>
             </div>
             ${
-              recargoPasarela > 0
+              payBreak.comisionPasarela > 0
                 ? `<div class="payment-split-row">
-                    <span>Recargo pasarela de pago (2%):</span>
-                    <strong>+ ${formatCLP(recargoPasarela)} CLP</strong>
+                    <span>Comisión de la pasarela (2%)</span>
+                    <strong>${formatCLP(payBreak.comisionPasarela)} CLP</strong>
                   </div>`
                 : ''
             }
-            <div class="payment-split-row">
-              <span><strong>${lblVoucher1}:</strong></span>
-              <strong style="font-size:1.1rem; color:var(--verde-musgo);">${formatCLP(anticipo50)} CLP</strong>
+            <div class="payment-split-row" style="border-top:1px solid var(--borde); padding-top:6px; margin-top:4px;">
+              <span><strong>Total a pagar:</strong></span>
+              <strong style="font-size:1.15rem; color:var(--verde-musgo);">${formatCLP(total)} CLP</strong>
             </div>
             <div class="field-hint" style="margin-top:4px;">Política de Cancelación: <strong>${escapeHtml(policy.nombre)}</strong> — ${escapeHtml(policy.resumen)}</div>
           </div>
 
-          ${
-            b.metodoPago === 'kushki' || b.metodoPago === 'mercadopago'
-              ? `<div class="notice notice-info" style="margin-bottom:12px;">
-                  <strong>Pasarela ${b.metodoPago === 'kushki' ? 'Kushki' : 'Mercado Pago'} (Simulación de pago inmediato):</strong>
-                  No necesitas subir comprobante bancario. Al confirmar se simulará el pago en línea con validación inmediata (+2% comisión de pasarela incluida).
-                </div>`
-              : `<div class="bank-card" style="padding:12px 14px; font-size:0.88rem;">
-                  <strong style="display:block; margin-bottom:4px;">Cuenta del recinto (${escapeHtml(emp.nombreComercial)})</strong>
-                  <div><strong>Banco:</strong> ${escapeHtml(emp.banco.institucion)} (${escapeHtml(emp.banco.tipoCuenta)})</div>
-                  <div><strong>Cuenta:</strong> ${escapeHtml(emp.banco.numero)} · <strong>RUT:</strong> ${escapeHtml(emp.banco.rut)}</div>
-                  <div><strong>Titular:</strong> ${escapeHtml(emp.banco.titular)}</div>
-                  <div><strong>Correo:</strong> ${escapeHtml(emp.banco.correoComprobante)}</div>
-                </div>`
-          }
+          <div class="notice" style="border:1px solid var(--borde); border-radius:10px; padding:12px 14px; margin-bottom:12px;">
+            <strong style="display:block; margin-bottom:2px;">Pago en línea (directo al emprendedor)</strong>
+            <p class="field-hint" style="margin:0;">El cobro se realiza con tarjeta o débito y va directo a la cuenta de <strong>${escapeHtml(emp.nombreComercial)}</strong>. BioTour no recibe ni administra estos fondos.</p>
+          </div>
 
-          <form id="form-voucher1">
+          <form id="form-pago-online">
             <div class="field">
               <label for="bk-nombre">Nombre completo *</label>
               <input type="text" id="bk-nombre" required value="${escapeHtml(b.clienteNombre)}">
@@ -4346,14 +5410,6 @@
               <label for="bk-notas">Comentarios (opcional)</label>
               <input type="text" id="bk-notas" value="${escapeHtml(b.notas)}" placeholder="Ej: Llegamos a las 16:00">
             </div>
-            ${
-              b.metodoPago === 'kushki' || b.metodoPago === 'mercadopago'
-                ? ''
-                : `<div class="field">
-                    <label for="bk-voucher-file">Comprobante de pago total (100%) *</label>
-                    <input type="file" id="bk-voucher-file" accept="image/*,application/pdf" required ${expired ? 'disabled' : ''}>
-                  </div>`
-            }
 
             <label class="terms-check-row">
               <input type="checkbox" id="bk-accept-terms" ${b.aceptoTerminos ? 'checked' : ''} required>
@@ -4362,11 +5418,21 @@
               </span>
             </label>
 
-            <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;">
+            <div style="margin-top:12px;">
+              <strong style="display:block; margin-bottom:6px; font-size:0.9rem;">Elige tu medio de pago</strong>
+              <p class="field-hint" id="pay-terms-hint" style="margin:0 0 8px; ${b.aceptoTerminos ? 'display:none;' : ''}">Acepta los Términos y Condiciones para habilitar los medios de pago.</p>
+              <div class="pay-logos-row">
+                <button type="button" class="btn-pay-logo" data-pay-gateway="mercadopago" aria-label="Pagar con Mercado Pago" ${b.aceptoTerminos ? '' : 'disabled'}>
+                  <img src="assets/pay/mercadopago.webp" alt="Mercado Pago" loading="lazy">
+                </button>
+                <button type="button" class="btn-pay-logo" data-pay-gateway="kushki" aria-label="Pagar con Kushki" ${b.aceptoTerminos ? '' : 'disabled'}>
+                  <img src="assets/pay/kushki.png" alt="Kushki" loading="lazy">
+                </button>
+              </div>
+            </div>
+
+            <div style="margin-top:12px;">
               <button type="button" class="btn btn-outline btn-sm" id="btn-back-step1">Volver al carrito</button>
-              <button type="submit" class="btn btn-primary" style="flex:1;" ${expired && b.metodoPago === 'transferencia' ? 'disabled' : ''}>
-                ${b.metodoPago === 'kushki' ? 'Pagar ahora con Kushki' : b.metodoPago === 'mercadopago' ? 'Pagar ahora con Mercado Pago' : 'Enviar solicitud y comprobante'}
-              </button>
             </div>
           </form>
         </div>
@@ -4375,26 +5441,23 @@
 
     if (b.step === 3 && b.createdReserva) {
       const r = b.createdReserva;
-      const isOnlineConfirmed = r.metodoPago === 'kushki' || r.metodoPago === 'mercadopago';
       return `
         <div>
-          <h3 style="margin:0 0 8px;">${isOnlineConfirmed ? 'Reserva confirmada' : 'Solicitud enviada'}</h3>
-          ${stepperHtml}
+          <h3 style="margin:0 0 8px;">Reserva confirmada</h3>
           <div style="text-align:center; padding:6px 0 12px;">
-            <span class="badge ${isOnlineConfirmed ? 'badge-ok' : 'badge-warn'}" style="padding:7px 14px;">${isOnlineConfirmed ? 'Pago en línea validado · Confirmada' : 'Pendiente de confirmación PYME'}</span>
+            <span class="badge badge-ok" style="padding:7px 14px;">Pago recibido</span>
             <h3 style="font-size:1.6rem; margin:12px 0 6px;">${escapeHtml(r.codigo)}</h3>
             <p style="margin:0; font-size:0.92rem;">
-              ${
-                isOnlineConfirmed
-                  ? `Tu pago en línea (100%) en <strong>${escapeHtml(emp.nombreComercial)}</strong> fue validado inmediatamente. ¡Te esperamos!`
-                  : `Tu comprobante de pago fue enviado a <strong>${escapeHtml(emp.nombreComercial)}</strong>. Al validar el pago, la reserva quedará confirmada.`
-              }
+              <strong>${escapeHtml(emp.nombreComercial)}</strong> ya tiene tu reserva y las fechas quedaron bloqueadas en su calendario.
             </p>
           </div>
           <div class="summary-box" style="padding:12px 14px; font-size:0.9rem;">
             <div class="summary-row"><span>Recinto</span><strong>${escapeHtml(ficha.titulo)}</strong></div>
             <div class="summary-row"><span>Unidades</span><strong>${escapeHtml(r.tarifaTipo)}</strong></div>
-            <div class="summary-row total"><span>Total pagado (100%)</span><span>${formatCLP(r.totalTransferir)} CLP</span></div>
+            <div class="summary-row"><span>Fechas</span><strong>${formatCompactDateRange(r.fechaInicio, r.fechaFin)}</strong></div>
+            <div class="summary-row"><span>${r.saldoPendiente50 === 0 ? 'Pago 100% al reservar (Voucher 1)' : '50% Anticipo (Voucher 1)'}</span><strong>${formatCLP(r.montoAnticipo50)}</strong></div>
+            ${r.saldoPendiente50 > 0 ? `<div class="summary-row"><span>50% al llegar (Voucher 2)</span><strong>${formatCLP(r.saldoPendiente50)}</strong></div>` : '<div class="summary-row"><span>Saldo al llegar</span><strong>$0 (Pagado 100%)</strong></div>'}
+            <div class="summary-row total"><span>Total reserva</span><span>${formatCLP(r.totalTransferir)} CLP</span></div>
           </div>
           <div style="display:flex; flex-direction:column; gap:8px;">
             <button type="button" class="btn btn-forest btn-block" id="btn-close-done">Volver al catálogo</button>
@@ -4407,32 +5470,40 @@
     return '';
   }
 
-  function bindStickyBookingEvents(container, ficha, _emp, disp) {
+  function bindStickyBookingEvents(container, ficha, _emp, disp, rerender, cupos) {
     const b = appState.booking;
-    const card = container.querySelector('#sticky-booking-card') || container;
+    const reRender = rerender || renderCarritoPage;
+    const embebidoEnFicha = reRender === renderFichaDetailView;
+    const card = container.querySelector('#sticky-booking-card');
     if (!card) return;
 
-    const refreshBookingViews = async () => {
-      await renderFichaDetailView();
-      const cartModal = document.getElementById('modal-booking-cart');
-      if (cartModal && cartModal.classList.contains('open')) {
-        await openBookingCartModal(true);
+    // "Volver" del checkout: en la ficha vuelve al paso anexo/select; si no, a la ficha.
+    const btnCheckoutBack = document.getElementById('btn-checkout-back');
+    if (btnCheckoutBack) btnCheckoutBack.addEventListener('click', () => {
+      const tieneCab = (b.cartItems || []).some((c) => c.tipo === 'alojamiento');
+      const hayAnexos = (ficha.unidades || []).some((u) => u.tipo === 'experiencia') ||
+        (Array.isArray(ficha.serviciosAdicionales) && ficha.serviciosAdicionales.some((a) => a.activo !== false));
+      b.fichaStep = (tieneCab && hayAnexos) ? 'anexo' : 'select';
+      if (embebidoEnFicha) {
+        reRender().then(() => window.scrollTo({ top: 0, behavior: 'smooth' }));
+      } else {
+        openFichaDetail(ficha.id);
       }
-    };
+    });
 
     if (b.step === 1) {
       const syncDates = () => {
-        const ini = card.querySelector('#bk-inicio');
-        const fin = card.querySelector('#bk-fin');
-        const cup = card.querySelector('#bk-cupon');
+        const ini = document.getElementById('bk-inicio');
+        const fin = document.getElementById('bk-fin');
+        const cup = document.getElementById('bk-cupon');
         if (ini) b.fechaInicio = ini.value;
         if (fin) b.fechaFin = fin.value;
         if (cup) b.cuponCodigo = cup.value.trim().toUpperCase();
       };
 
-      ['#bk-inicio', '#bk-fin'].forEach((sel) => {
-        const el = card.querySelector(sel);
-        if (el) el.addEventListener('change', () => { syncDates(); refreshBookingViews(); });
+      ['bk-inicio', 'bk-fin'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener('change', () => { syncDates(); reRender(); });
       });
 
       card.querySelectorAll('[data-cart-remove]').forEach((btn) => {
@@ -4440,8 +5511,51 @@
           const uid = btn.getAttribute('data-cart-remove');
           b.cartItems = b.cartItems.filter((c) => c.unidadId !== uid);
           pruneIncompatibleAddons(ficha);
-          refreshBookingViews();
+          reRender();
         });
+      });
+
+      // Quitar un servicio adicional del carrito.
+      card.querySelectorAll('[data-addon-remove]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const aid = btn.getAttribute('data-addon-remove');
+          b.selectedAddons = (b.selectedAddons || []).filter((x) => x !== aid);
+          reRender();
+        });
+      });
+
+      // Calendario: un día está ocupado si no queda cupo para lo que hay en el carrito.
+      const unidades = (ficha.unidades || []).filter((u) => u.activa !== false && u.activo !== false);
+      const rango = b.cartItems.length
+        ? b.cartItems.some((c) => c.tipo === 'alojamiento')
+        : Array.isArray(ficha.modalidades) && ficha.modalidades.includes('alojamiento');
+      const hayPara = (u, fecha, pide) =>
+        (u.tipo === 'experiencia' && u.bloquesHorarios && u.bloquesHorarios.length ? u.bloquesHorarios : [null])
+          .some((sl) => cupos(u, fecha, sl) >= pide);
+      const ocupada = (fecha) => {
+        if (b.cartItems.length) {
+          return b.cartItems.some((c) => {
+            const u = unidades.find((x) => x.id === c.unidadId);
+            return u && !hayPara(u, fecha, u.porPersona ? (c.personas || 1) * (c.cantidad || 1) : c.cantidad || 1);
+          });
+        }
+        const candidatas = unidades.filter((u) => (u.tipo === 'alojamiento') === rango);
+        return candidatas.length > 0 && !candidatas.some((u) => hayPara(u, fecha, 1));
+      };
+      if (!b.calVista || b.calVista.fichaId !== ficha.id) b.calVista = { fichaId: ficha.id };
+      // El calendario solo se monta si existe el contenedor (la página de carrito ya no lo muestra).
+      const bkCalHost = container.querySelector('#bk-calendario');
+      if (cupos && bkCalHost && window.BioTourCalendario) window.BioTourCalendario.montar(bkCalHost, {
+        rango,
+        inicio: b.fechaInicio,
+        fin: rango ? b.fechaFin : '',
+        ocupada,
+        vista: b.calVista,
+        onElegir: (ini, fin) => {
+          b.fechaInicio = ini;
+          b.fechaFin = fin;
+          reRender();
+        }
       });
 
       const applyCouponNow = async (code) => {
@@ -4456,17 +5570,17 @@
           b.clienteEmail,
           pNow.alojamientoSubtotal > 0 ? 'alojamiento' : 'evento_dia'
         );
-        await refreshBookingViews();
+        reRender();
       };
 
       card.querySelectorAll('[data-try-coupon]').forEach((btn) => {
         btn.addEventListener('click', () => applyCouponNow(btn.getAttribute('data-try-coupon')));
       });
 
-      const applyBtn = card.querySelector('#btn-apply-coupon');
+      const applyBtn = document.getElementById('btn-apply-coupon');
       if (applyBtn) applyBtn.addEventListener('click', () => applyCouponNow(null));
 
-      const nextBtn = card.querySelector('#btn-goto-step2');
+      const nextBtn = document.getElementById('btn-goto-step2');
       if (nextBtn) {
         nextBtn.addEventListener('click', async () => {
           syncDates();
@@ -4479,14 +5593,20 @@
             return;
           }
           const hasAloj = b.cartItems.some((c) => c.tipo === 'alojamiento');
-          if (hasAloj) {
-            if (!b.fechaFin || b.fechaFin <= b.fechaInicio) {
-              showToast('La fecha de salida debe ser posterior al ingreso.', true);
+          for (const c of b.cartItems) {
+            const u = (ficha.unidades || []).find((x) => x.id === c.unidadId);
+            if (!u) continue;
+            const pide = u.porPersona ? (c.personas || 1) * (c.cantidad || 1) : c.cantidad || 1;
+            const quedan = cupos ? cupos(u, b.fechaInicio, c.bloqueHorario) : pide;
+            if (pide > quedan) {
+              showToast(`"${c.nombre}": quedan ${quedan} para esa fecha u horario.`, true);
               return;
             }
-            const chk = Store.calculateCartPricing(ficha, b.cartItems, b.fechaInicio, b.fechaFin, b.selectedAddons || []);
-            if (chk.noches < (ficha.minNoches || 1)) {
-              showToast(`Este recinto requiere un mínimo de ${ficha.minNoches} noche(s).`, true);
+          }
+          if (hasAloj) {
+            // Se permite reservar desde 1 noche: basta con que la salida sea posterior al ingreso.
+            if (!b.fechaFin || b.fechaFin <= b.fechaInicio) {
+              showToast('La fecha de salida debe ser posterior al ingreso.', true);
               return;
             }
           }
@@ -4509,142 +5629,161 @@
           b.clienteTelefono = b.clienteTelefono || appState.currentUser.telefono;
           b.expiraTransferenciaEn = Date.now() + Store.TRANSFER_HOLD_MINUTES * 60 * 1000;
           b.step = 2;
-          await refreshBookingViews();
+          await reRender();
         });
       }
       return;
     }
 
     if (b.step === 2) {
-      if (!b.expiraTransferenciaEn) {
-        b.expiraTransferenciaEn = Date.now() + Store.TRANSFER_HOLD_MINUTES * 60 * 1000;
-      }
-
-      stopCheckoutTimer();
-      const tickClock = () => {
-        if (!b.expiraTransferenciaEn) return;
-        const rem = Math.max(0, Math.floor((b.expiraTransferenciaEn - Date.now()) / 1000));
-        const mins = String(Math.floor(rem / 60)).padStart(2, '0');
-        const secs = String(rem % 60).padStart(2, '0');
-        document.querySelectorAll('#checkout-countdown-clock').forEach((clockEl) => {
-          clockEl.textContent = `${mins}:${secs}`;
-        });
-        if (rem <= 0) {
-          stopCheckoutTimer();
-          refreshBookingViews();
-        }
-      };
-      checkoutTimerHandle = setInterval(tickClock, 1000);
-
-      const reset15Btn = card.querySelector('#btn-reset-15m');
-      if (reset15Btn) {
-        reset15Btn.addEventListener('click', () => {
-          b.expiraTransferenciaEn = Date.now() + Store.TRANSFER_HOLD_MINUTES * 60 * 1000;
-          refreshBookingViews();
-        });
-      }
-
-      const termsBtn = card.querySelector('#btn-open-terms-inline');
-      if (termsBtn) {
-        termsBtn.addEventListener('click', (e) => {
-          e.preventDefault();
-          openTermsModal(ficha.politicaCancelacion);
-        });
-      }
-
       const syncStep2 = () => {
-        const n = card.querySelector('#bk-nombre');
-        const e = card.querySelector('#bk-email');
-        const f = card.querySelector('#bk-fono');
-        const nt = card.querySelector('#bk-notas');
-        const tm = card.querySelector('#bk-accept-terms');
-        const mp = card.querySelector('#bk-metodo-pago');
+        const n = document.getElementById('bk-nombre');
+        const e = document.getElementById('bk-email');
+        const f = document.getElementById('bk-fono');
+        const nt = document.getElementById('bk-notas');
+        const tm = document.getElementById('bk-accept-terms');
         if (n) b.clienteNombre = n.value;
         if (e) b.clienteEmail = e.value;
         if (f) b.clienteTelefono = f.value;
         if (nt) b.notas = nt.value;
         if (tm) b.aceptoTerminos = tm.checked;
-        if (mp) b.metodoPago = mp.value;
       };
 
-      const payMethodSel = card.querySelector('#bk-metodo-pago');
-      if (payMethodSel) {
-        payMethodSel.addEventListener('change', () => {
-          syncStep2();
-          refreshBookingViews();
+      // Al pinchar "Términos y Condiciones" se abre el pop-up con la información completa.
+      const termsBtn = document.getElementById('btn-open-terms-inline');
+      if (termsBtn) {
+        termsBtn.addEventListener('click', (e) => {
+          e.preventDefault();
+          openTermsModal(ficha.politicaCancelacion, 'viajeros', { onlyTab: 'viajeros' });
         });
       }
 
-      const backBtn = card.querySelector('#btn-back-step1');
+      // #4: los medios de pago sólo se habilitan si están aceptados los T&C.
+      const payButtons = Array.from(container.querySelectorAll('[data-pay-gateway]'));
+      const payHint = document.getElementById('pay-terms-hint');
+      const syncPayEnabled = () => {
+        const ok = Boolean(b.aceptoTerminos);
+        payButtons.forEach((pb) => { pb.disabled = !ok; });
+        if (payHint) payHint.style.display = ok ? 'none' : '';
+      };
+      const termsCheck = document.getElementById('bk-accept-terms');
+      if (termsCheck) {
+        termsCheck.addEventListener('change', () => {
+          b.aceptoTerminos = termsCheck.checked;
+          syncPayEnabled();
+        });
+      }
+      syncPayEnabled();
+
+      const backBtn = document.getElementById('btn-back-step1');
       if (backBtn) {
         backBtn.addEventListener('click', () => {
           stopCheckoutTimer();
           syncStep2();
           b.step = 1;
-          refreshBookingViews();
+          reRender();
         });
       }
 
-      const form = card.querySelector('#form-voucher1');
-      if (form) {
-        form.addEventListener('submit', async (ev) => {
-          ev.preventDefault();
+      // #6: al elegir un medio de pago se muestra el aviso "próximamente" como pop-up.
+      // La pasarela cobra directo al emprendedor; cuando se configuren los endpoints en
+      // BioTourPayments.GATEWAY_CONFIG, aquí se iniciará el checkout real.
+      payButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
           syncStep2();
-          const fileInput = card.querySelector('#bk-voucher-file');
-          const file = fileInput && fileInput.files && fileInput.files[0];
-          try {
-            const created = await Store.createReserva(
-              {
-                fichaId: ficha.id,
-                items: b.cartItems,
-                serviciosAdicionales: b.selectedAddons || [],
-                clienteNombre: b.clienteNombre,
-                clienteEmail: b.clienteEmail,
-                clienteTelefono: b.clienteTelefono,
-                fechaInicio: b.fechaInicio,
-                fechaFin: b.fechaFin,
-                cuponCodigo: b.cuponResult && b.cuponResult.valid ? b.cuponResult.coupon.codigo : null,
-                metodoPago: b.metodoPago || 'transferencia',
-                notas: b.notas,
-                aceptoTerminos: b.aceptoTerminos,
-                expiraTransferenciaEn: b.expiraTransferenciaEn
-              },
-              file
-            );
-            stopCheckoutTimer();
-            if (global.BioTourSupabase && global.BioTourSupabase.isConfigured() && global.BioTourSupabase.getSession()) {
-              await global.BioTourSupabase.syncReservaPago(created, b.metodoPago || 'transferencia');
-            }
-            b.createdReserva = created;
-            b.step = 3;
-            showToast(`Solicitud ${created.codigo} registrada.`);
-            await refreshNotificationBadge();
-            await refreshBookingViews();
-          } catch (err) {
-            showToast(err.message || 'Error al registrar reserva.', true);
+          if (!b.aceptoTerminos) {
+            showToast('Debes aceptar los Términos y Condiciones antes de pagar.', true);
+            syncPayEnabled();
+            return;
           }
+          const metodo = btn.getAttribute('data-pay-gateway');
+          b.metodoPago = metodo;
+          const label = metodo === 'mercadopago' ? 'Mercado Pago' : 'Kushki / Webpay';
+          const cfg = (global.BioTourPayments && global.BioTourPayments.GATEWAY_CONFIG) || {};
+          const endpoint = metodo === 'mercadopago' ? cfg.mercadoPagoEndpoint : cfg.kushkiEndpoint;
+          if (!endpoint) {
+            if (esEntornoLocal()) pagarEnPrueba(ficha, label, reRender);
+            else openPagoProximamenteModal(label);
+            return;
+          }
+          // TODO(pasarela): iniciar aquí el checkout real de ${label} con el cobro dirigido
+          // a la cuenta del emprendedor; al confirmar el pago, crear la reserva y avanzar a b.step = 3.
         });
-      }
+      });
+
       return;
     }
 
     if (b.step === 3) {
-      const doneBtn = card.querySelector('#btn-close-done');
-      if (doneBtn) {
-        doneBtn.addEventListener('click', () => {
-          closeModal('modal-booking-cart');
-          closeFichaDetail();
-        });
-      }
+      const doneBtn = document.getElementById('btn-close-done');
+      if (doneBtn) doneBtn.addEventListener('click', closeFichaDetail);
 
-      const myBtn = card.querySelector('#btn-view-my-bookings-after');
-      if (myBtn) {
-        myBtn.addEventListener('click', () => {
-          closeModal('modal-booking-cart');
-          openMisReservasModal();
-        });
-      }
+      const myBtn = document.getElementById('btn-view-my-bookings-after');
+      if (myBtn) myBtn.addEventListener('click', openMisReservasModal);
     }
+  }
+
+  // Solo en el equipo de desarrollo: permite recorrer la reserva completa sin dinero real.
+  function esEntornoLocal() {
+    return ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname);
+  }
+
+  async function pagarEnPrueba(ficha, label, reRender) {
+    const form = document.getElementById('form-pago-online');
+    if (form && !form.reportValidity()) return;
+    const b = appState.booking;
+    const aprobado = await showConfirmDialog(
+      `Pago de prueba (solo en este equipo). ${label} aún no está conectado: no se cobrará dinero. ¿Simular que el pago fue aprobado?`,
+      { okLabel: 'Aprobar pago de prueba', cancelLabel: 'Simular rechazo' }
+    );
+    if (!aprobado) {
+      showToast('Pago rechazado (prueba). Tu carrito sigue intacto y no se bloqueó ninguna fecha.', true);
+      return;
+    }
+    await confirmarReservaPagada(ficha, reRender);
+  }
+
+  // Crea la reserva una vez aprobado el pago. La pasarela real debe llamar a esta misma función.
+  async function confirmarReservaPagada(ficha, reRender) {
+    const b = appState.booking;
+    try {
+      const reserva = await Store.createReserva({
+        fichaId: ficha.id,
+        items: b.cartItems,
+        serviciosAdicionales: b.selectedAddons || [],
+        clienteNombre: b.clienteNombre,
+        clienteEmail: b.clienteEmail,
+        clienteTelefono: b.clienteTelefono,
+        fechaInicio: b.fechaInicio,
+        fechaFin: b.fechaFin,
+        notas: b.notas,
+        cuponCodigo: b.cuponResult && b.cuponResult.valid ? b.cuponCodigo : '',
+        metodoPago: b.metodoPago,
+        aceptoTerminos: b.aceptoTerminos
+      }, null);
+      stopCheckoutTimer();
+      Object.assign(b, {
+        step: 3, createdReserva: reserva, cartItems: [], selectedAddons: [], cuponCodigo: '', cuponResult: null,
+        notas: '', aceptoTerminos: false, fechaInicio: '', fechaFin: ''
+      });
+      await reRender();
+      window.scrollTo({ top: 0 });
+      await refreshNotificationBadge();
+      sincronizarConGoogle(reserva);
+    } catch (err) {
+      showToast(err.message, true);
+    }
+  }
+
+  // #6: pop-up "próximamente" al elegir medio de pago.
+  function openPagoProximamenteModal(label) {
+    const titleEl = document.getElementById('pago-prox-title');
+    const bodyEl = document.getElementById('pago-prox-body');
+    if (titleEl) titleEl.textContent = 'Pago en línea · Próximamente';
+    if (bodyEl) {
+      bodyEl.textContent = `El pago con ${label} se habilitará muy pronto. Estamos finalizando la integración de la pasarela para que el cobro vaya directo al emprendedor.`;
+    }
+    openModal('modal-pago-proximamente');
   }
 
   /* ========================================================================
@@ -4912,6 +6051,25 @@
     }
   }
 
+  // Cambios de fecha y devoluciones que esperan una acción del emprendedor.
+  function reservasPorResolver(reservas) {
+    return {
+      reprogramaciones: reservas.filter((r) => ['Pendiente', 'Reservado'].includes(r.estado) && r.reprogramacion && r.reprogramacion.estado === 'solicitada'),
+      reembolsos: reservas.filter((r) => r.estado === 'Cancelada' && r.refund && r.refund.estado === 'pendiente')
+    };
+  }
+
+  // Fecha límite para transferir una devolución (días hábiles, sin contar feriados).
+  function limiteReembolso(solicitadaEn) {
+    const d = new Date(solicitadaEn);
+    let faltan = Store.REFUND_SLAS.reembolsoDiasHabiles;
+    while (faltan > 0) {
+      d.setDate(d.getDate() + 1);
+      if (d.getDay() !== 0 && d.getDay() !== 6) faltan -= 1;
+    }
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+
   function classifyEmpReservas(reservas) {
     const todayIso = isoOffset(0);
     const pendientes = [];
@@ -4950,8 +6108,14 @@
       ? (Array.isArray(targetUnit.bloquesHorarios) && targetUnit.bloquesHorarios.length > 0 ? targetUnit.bloquesHorarios : ['Día completo'])
       : (Array.isArray(ficha.bloquesHorarios) && ficha.bloquesHorarios.length > 0 ? ficha.bloquesHorarios : ['Día completo']);
     const hasCustomSlots = rawSlots.some((s) => s !== 'Día completo');
-    const calendarSlots = hasCustomSlots ? ['Día completo', ...rawSlots.filter((s) => s !== 'Día completo')] : ['Día completo'];
-    const defaultSlot = calendarSlots.includes(prefillSlot || appState.calSlot) ? prefillSlot || appState.calSlot : 'Día completo';
+    const calendarSlots = hasCustomSlots ? rawSlots.filter((s) => s !== 'Día completo') : ['Día completo'];
+    const defaultSlot = calendarSlots.includes(prefillSlot || appState.calSlot) ? prefillSlot || appState.calSlot : calendarSlots[0];
+    const cantidadFieldHtml = (u) => {
+      if (!u) return '';
+      const total = Store.cuposDe(u, null);
+      if (total <= 1) return '<input type="hidden" id="quick-manual-qty" value="1">';
+      return `<div class="field"><label for="quick-manual-qty">${u.porPersona ? 'Número de personas' : 'Cantidad de unidades'} *</label><input type="number" id="quick-manual-qty" min="1" step="1" required value="1"></div>`;
+    };
     const defaultDate = prefillDate || appState.calSelectedDate || isoOffset(2);
 
     titleEl.textContent = '+ Reserva teléfono / WhatsApp';
@@ -4961,8 +6125,8 @@
         : (Array.isArray(ficha.bloquesHorarios) && ficha.bloquesHorarios.length > 0 ? ficha.bloquesHorarios : ['Día completo']);
       const hasCustom = slotsRaw.some((s) => s !== 'Día completo');
       if (!hasCustom) return '';
-      const opts = ['Día completo', ...slotsRaw.filter((s) => s !== 'Día completo')];
-      const active = opts.includes(selSlot) ? selSlot : 'Día completo';
+      const opts = slotsRaw.filter((s) => s !== 'Día completo');
+      const active = opts.includes(selSlot) ? selSlot : opts[0];
       return `<div class="field"><label for="quick-manual-slot">Bloque horario</label><select id="quick-manual-slot">${opts.map((sl) => `<option value="${escapeHtml(sl)}" ${active === sl ? 'selected' : ''}>${escapeHtml(sl)}</option>`).join('')}</select></div>`;
     };
 
@@ -4975,8 +6139,9 @@
         }
         <div class="field"><label for="quick-manual-date">Fecha</label><input type="date" id="quick-manual-date" required value="${escapeHtml(defaultDate)}"></div>
         <div id="quick-manual-slot-wrap">${buildSlotFieldHtml(targetUnit, defaultSlot)}</div>
+        <div id="quick-manual-qty-wrap">${cantidadFieldHtml(targetUnit)}</div>
         <div class="field"><label for="quick-manual-note">Nombre o nota *</label><input type="text" id="quick-manual-note" required placeholder="Ej: Familia Muñoz"></div>
-        <button type="submit" class="btn btn-primary btn-block">Bloquear fecha</button>
+        <button type="submit" class="btn btn-primary btn-block">Anotar reserva</button>
       </form>
     `;
     openModal('modal-emp-quick-action');
@@ -4985,7 +6150,8 @@
       unitSelectEl.addEventListener('change', () => {
         const nextU = units.find((u) => u.id === unitSelectEl.value) || null;
         const wrap = document.getElementById('quick-manual-slot-wrap');
-        if (wrap) wrap.innerHTML = buildSlotFieldHtml(nextU, 'Día completo');
+        if (wrap) wrap.innerHTML = buildSlotFieldHtml(nextU, null);
+        document.getElementById('quick-manual-qty-wrap').innerHTML = cantidadFieldHtml(nextU);
       });
     }
     document.getElementById('form-emp-quick-manual').addEventListener('submit', async (e) => {
@@ -4998,10 +6164,11 @@
           document.getElementById('quick-manual-date').value,
           document.getElementById('quick-manual-note').value,
           slotEl ? slotEl.value : 'Día completo',
-          unitEl ? unitEl.value : targetUnitId
+          unitEl ? unitEl.value : targetUnitId,
+          (document.getElementById('quick-manual-qty') || {}).value || 1
         );
         closeModal('modal-emp-quick-action');
-        showToast('Bloqueo registrado.');
+        showToast('Reserva anotada.');
         await renderEmprendedorPanel();
       } catch (err) {
         showToast(err.message, true);
@@ -5108,18 +6275,31 @@
     return _gcalReadyPromise;
   }
 
-  // Empuja una reserva confirmada a Google Calendar (best-effort, no bloquea el flujo).
-  async function pushReservaToGoogle(empId, reserva) {
+  // Deja el Google Calendar del emprendedor igual a la reserva: crea o mueve el evento si está
+  // confirmada, lo quita si se canceló, y actualiza el feed iCal. No bloquea el flujo.
+  async function sincronizarConGoogle(reserva, { avisar = false } = {}) {
+    const G = global.BioTourGoogleCalendar;
+    const empId = reserva.emprendedorId;
     try {
-      if (!global.BioTourGoogleCalendar || !(await gcalReady())) return;
-      const st = await global.BioTourGoogleCalendar.getStatus(empId);
+      if (!G || !(await gcalReady())) return;
+      const st = await G.getStatus(empId);
       if (!st || !st.connected) return;
-      const ev = global.BioTourGoogleCalendar.reservaToEvent(reserva);
-      await global.BioTourGoogleCalendar.pushEvent(empId, ev, reserva.id);
-      showToast('Evento sincronizado con Google Calendar.');
+      if (reserva.estado === 'Reservado' || reserva.estado === 'Completada') {
+        await G.pushEvent(empId, G.reservaToEvent(reserva), reserva.id);
+      } else {
+        await G.deleteEvent(empId, reserva.id);
+      }
+      await publicarIcal(empId, reserva.fichaId);
+      if (avisar) showToast('Google Calendar actualizado.');
     } catch (err) {
-      showToast('Reserva aprobada. No se pudo sincronizar con Google: ' + err.message, true);
+      if (avisar) showToast('El cambio se guardó, pero no se pudo actualizar Google Calendar: ' + err.message, true);
     }
+  }
+
+  async function publicarIcal(empId, fichaId) {
+    const G = global.BioTourGoogleCalendar;
+    const reservas = await Store.getReservas({ emprendedorId: empId });
+    await G.publishIcal(empId, G.buildIcalEvents(reservas, await Store.getDisponibilidadIcal(fichaId)));
   }
 
   // Muestra el resultado del consentimiento OAuth al volver desde Google.
@@ -5174,7 +6354,10 @@
 
     renderEmpTodayRail(emp, ficha, reservasEmp, caps);
 
-    const pendingResCount = reservasEmp.filter((r) => r.estado === 'Pendiente').length;
+    const porResolver = reservasPorResolver(reservasEmp);
+    const pendingResCount = new Set([
+      ...reservasEmp.filter((r) => r.estado === 'Pendiente'), ...porResolver.reprogramaciones, ...porResolver.reembolsos
+    ]).size;
     const resBadge = document.getElementById('badge-emp-res');
     if (resBadge) {
       resBadge.textContent = String(pendingResCount);
@@ -5185,7 +6368,23 @@
     if (resTabBtn) resTabBtn.style.display = opMode.canUseBookings ? '' : 'none';
     if (!opMode.canUseBookings && appState.empTab === 'reservas') appState.empTab = 'calendario';
 
-    if (appState.empTab === 'cupones') appState.empTab = 'suscripcion';
+    // Contador de reseñas publicadas sin respuesta del emprendedor
+    const revBadge = document.getElementById('badge-emp-rev');
+    if (revBadge && ficha) {
+      const publicas = await Store.getReviews({ fichaId: ficha.id, onlyPublic: true });
+      const sinResponder = publicas.filter((rv) => !(rv.respuestaEmprendedor && rv.respuestaEmprendedor.texto)).length;
+      revBadge.textContent = String(sinResponder);
+      revBadge.style.display = sinResponder > 0 ? 'inline-flex' : 'none';
+    }
+    // Aviso en "Mi Plan" cuando la suscripción requiere acción (por vencer, en gracia, suspendida…)
+    const planBadge = document.getElementById('badge-emp-plan');
+    if (planBadge) {
+      const subEmp = (await Store.getSubscriptions()).find((s) => s.emprendedorId === emp.id);
+      const est = subEmp ? subEmp.estadoCalculado : caps.estadoSub;
+      planBadge.style.display = ['Por vencer', 'En gracia', 'Vencida', 'Suspendida por pago', 'Rechazada'].includes(est) ? 'inline-flex' : 'none';
+    }
+
+    if (appState.empTab === 'cupones') appState.empTab = 'marketing';
     document.querySelectorAll('[data-emp-tab]').forEach((btn) => {
       btn.classList.toggle('active', btn.getAttribute('data-emp-tab') === appState.empTab);
     });
@@ -5199,10 +6398,15 @@
       await renderEmpOfertaTab(container, emp, ficha, caps);
     } else if (appState.empTab === 'ficha') {
       await renderEmpFichaMediaTab(container, emp, ficha, caps);
-    } else if (appState.empTab === 'suscripcion') {
-      container.innerHTML = `<div id="emp-sub-section"></div><div id="emp-cup-section"></div>`;
-      await renderEmpSuscripcionTab(document.getElementById('emp-sub-section'), emp, caps);
+    } else if (appState.empTab === 'resenas') {
+      await renderEmpResenasTab(container, emp, ficha, caps);
+    } else if (appState.empTab === 'marketing') {
+      container.innerHTML = `<div id="emp-sub-section"></div><div id="emp-cartola-section"></div><div id="emp-cup-section"></div>`;
+      await renderEmpSuscripcionTab(document.getElementById('emp-sub-section'), emp, caps, 'marketing');
+      await renderEmpCartola(document.getElementById('emp-cartola-section'), emp);
       await renderEmpCuponesTab(document.getElementById('emp-cup-section'), emp, ficha, caps);
+    } else if (appState.empTab === 'suscripcion') {
+      await renderEmpSuscripcionTab(container, emp, caps, 'plan');
     } else if (appState.empTab === 'configuracion') {
       await renderEmpConfiguracionTab(container, emp, ficha, caps);
     }
@@ -5278,6 +6482,16 @@
     return { nombre: clean || 'Turno', inicio: '10:00', fin: '13:00' };
   }
 
+  // Reservas anotadas y cupos de la ficha que se está viendo en el calendario del emprendedor.
+  let calAnotaciones = [];
+  let calCupos = () => 0;
+
+  function renderAnotacionesHtml(lista) {
+    return lista
+      .map((a) => `<div class="day-slot-simple"><div><span class="badge badge-comuna">Tel/WA · ${a.cantidad}</span><span class="day-slot-note">${escapeHtml(a.nota)}</span></div><button type="button" class="btn btn-outline btn-xs" data-anot-del="${escapeHtml(a.id)}" aria-label="Quitar anotación de ${escapeHtml(a.nota)}">Quitar</button></div>`)
+      .join('');
+  }
+
   function getDaySnapshot(isoDate, ficha, disp, reservasEmp, activeUnit = null) {
     const rawSlots = activeUnit
       ? (Array.isArray(activeUnit.bloquesHorarios) && activeUnit.bloquesHorarios.length > 0 ? activeUnit.bloquesHorarios : ['Día completo'])
@@ -5285,21 +6499,32 @@
     const customSlots = rawSlots.filter((s) => s !== 'Día completo');
     const unitIdKey = activeUnit ? activeUnit.id : null;
     const allReservas = filterReservasForUnit(getReservationsForDate(reservasEmp, isoDate), activeUnit);
-    const activeReservas = allReservas.filter((r) => r.estado === 'Pendiente' || r.estado === 'Reservado');
+    const vigentes = allReservas.filter((r) => r.estado === 'Pendiente' || r.estado === 'Reservado');
+    // El día de salida la unidad ya queda libre para otro ingreso: se muestra, pero no ocupa.
+    const esSalida = (r) => r.modalidad === 'alojamiento' && r.fechaFin === isoDate && r.fechaInicio < isoDate;
+    const salidas = vigentes.filter(esSalida);
+    const activeReservas = vigentes.filter((r) => !esSalida(r));
     const pendingReservas = activeReservas.filter((r) => r.estado === 'Pendiente');
     const baseKey = Store.makeAvailabilityKey(isoDate, null, unitIdKey);
-    const wholeDayDisp = disp[baseKey] || (unitIdKey ? null : disp[isoDate]) || null;
+    // Un cierre de todo el emprendimiento también cierra cada unidad (igual que para el viajero).
+    const esManual = (key) => Boolean(disp[key] && disp[key].estado === 'manual');
+    const cierreGeneral = Boolean(unitIdKey) && !esManual(baseKey) && esManual(isoDate);
+    const wholeDayDisp = cierreGeneral ? disp[isoDate] : disp[baseKey] || null;
     const isWholeDayManual = Boolean(wholeDayDisp && wholeDayDisp.estado === 'manual');
     const fullDayReservas = activeReservas.filter(
       (r) => (activeUnit ? activeUnit.tipo !== 'experiencia' : r.modalidad === 'alojamiento') || !r.bloqueHorario || r.bloqueHorario === 'Día completo'
     );
     const stockTotal = activeUnit ? Math.max(1, Number(activeUnit.stock) || 1) : 1;
     const stockUsado = activeUnit && activeUnit.tipo !== 'experiencia' ? getUnitReservedQtyForDate(fullDayReservas, activeUnit) : fullDayReservas.length;
-    const stockLibre = Math.max(0, stockTotal - stockUsado);
+    const anotaciones = activeUnit ? calAnotaciones.filter((a) => a.unidadId === activeUnit.id && a.fecha === isoDate) : [];
+    const anotDia = anotaciones.filter((a) => !a.bloqueHorario);
+    const stockLibre = Math.max(0, stockTotal - stockUsado - anotDia.reduce((n, a) => n + a.cantidad, 0));
 
     const slotStates = customSlots.map((slot) => {
       const key = Store.makeAvailabilityKey(isoDate, slot, unitIdKey);
-      const entry = disp[key] || null;
+      const claveGeneral = Store.makeAvailabilityKey(isoDate, slot, null);
+      const general = Boolean(unitIdKey) && !disp[key] && esManual(claveGeneral);
+      const entry = disp[key] || (general ? disp[claveGeneral] : null);
       const slotReservas = activeReservas.filter((r) => {
         if (Array.isArray(r.items) && r.items.length > 0 && activeUnit) {
           return r.items.some((it) => (it.unitId === activeUnit.id || it.nombre === activeUnit.nombre) && it.bloqueHorario === slot);
@@ -5312,7 +6537,10 @@
       else if (entry && entry.estado === 'pendiente') status = 'pendiente';
       else if (entry && entry.estado === 'ocupado') status = 'ocupado';
       else if ((entry && entry.estado === 'manual') || isWholeDayManual) status = 'manual';
-      return { slot, status, dispEntry: entry, blockedByWholeDay: !entry && isWholeDayManual, reservas: slotReservas };
+      const anot = anotaciones.filter((a) => a.bloqueHorario === slot);
+      const quedan = activeUnit ? calCupos(activeUnit, isoDate, slot) : 0;
+      if (status === 'libre' && anot.length > 0 && quedan === 0) status = 'manual';
+      return { slot, status, general, dispEntry: entry, blockedByWholeDay: !entry && isWholeDayManual, reservas: slotReservas, anot, quedan };
     });
 
     const manualCount = (isWholeDayManual ? 1 : 0) + slotStates.filter((s) => s.dispEntry && s.dispEntry.estado === 'manual').length;
@@ -5323,10 +6551,14 @@
       unit: activeUnit,
       customSlots,
       activeReservas,
+      salidas,
       pendingReservas,
       fullDayReservas,
       wholeDayDisp,
       isWholeDayManual,
+      cierreGeneral,
+      anotDia,
+      anotCount: anotaciones.length,
       slotStates,
       manualCount,
       freeSlotsCount,
@@ -5371,6 +6603,9 @@
     const showFullDayBand = !isExp || !hasCustomSlots || snap.fullDayReservas.length > 0 || snap.isWholeDayManual;
     const unitAttr = unit ? `data-slot-unit-id="${escapeHtml(unit.id)}"` : '';
     const rows = [];
+    const reabrirBtn = snap.cierreGeneral
+      ? `<button type="button" class="btn btn-outline btn-xs" data-day-reopen="${escapeHtml(snap.isoDate)}">Reabrir todo el emprendimiento</button>`
+      : `<button type="button" class="btn btn-outline btn-xs" data-day-reopen="${escapeHtml(snap.isoDate)}" ${unitAttr}>Reabrir día</button>`;
 
     if (showFullDayBand) {
       let bodyHtml = '';
@@ -5385,10 +6620,20 @@
         }`;
       } else if (snap.isWholeDayManual) {
         bandCls = 'manual';
-        bodyHtml = `<div class="day-slot-simple"><div><span class="badge badge-rechazado">Cerrado manual</span><span class="day-slot-note">${escapeHtml(snap.wholeDayDisp.nota || '')}</span></div><button type="button" class="btn btn-outline btn-xs" data-slot-toggle-date="${escapeHtml(snap.isoDate)}" data-slot-toggle-name="Día completo" ${unitAttr}>Liberar</button></div>`;
+        bodyHtml = `<div class="day-slot-simple"><div><span class="badge badge-rechazado">Cerrado manual</span><span class="day-slot-note">${escapeHtml(snap.wholeDayDisp.nota || '')}</span></div>${reabrirBtn}</div>`;
       } else {
         bodyHtml = `<div class="day-slot-simple"><span class="day-slot-free-text">Disponible${stockInfo}</span><div class="day-slot-mini-actions"><button type="button" class="btn btn-outline btn-xs" data-slot-toggle-date="${escapeHtml(snap.isoDate)}" data-slot-toggle-name="Día completo" ${unitAttr}>Bloquear</button><button type="button" class="btn btn-outline btn-xs" data-slot-manual-date="${escapeHtml(snap.isoDate)}" data-slot-manual-name="Día completo" ${unitAttr}>+ Tel/WA</button></div></div>`;
       }
+      if (snap.anotDia.length > 0 && !snap.isWholeDayManual) {
+        if (snap.fullDayReservas.length === 0) {
+          bandCls = snap.stockLibre > 0 ? 'parcial' : 'manual';
+          bodyHtml = snap.stockLibre > 0
+            ? `<div class="day-slot-simple"><span class="day-slot-free-text">Quedan ${snap.stockLibre} de ${snap.stockTotal}</span><button type="button" class="btn btn-outline btn-xs" data-slot-manual-date="${escapeHtml(snap.isoDate)}" data-slot-manual-name="Día completo" ${unitAttr}>+ Tel/WA</button></div>`
+            : '';
+        }
+        bodyHtml = renderAnotacionesHtml(snap.anotDia) + bodyHtml;
+      }
+      bodyHtml = snap.salidas.map((r) => `<div class="day-slot-note">Sale este día: <strong>${escapeHtml(r.clienteNombre)}</strong> (${escapeHtml(r.codigo)})</div>`).join('') + bodyHtml;
       rows.push(`<div class="day-slot-row status-${bandCls}"><div class="day-slot-time"><strong>${isExp ? 'Día completo' : 'Hospedaje / Por noche'}</strong></div><div class="day-slot-content">${bodyHtml}</div></div>`);
     }
 
@@ -5399,11 +6644,17 @@
       } else if (st.status === 'manual') {
         bodyHtml = `<div class="day-slot-simple"><div><span class="badge badge-rechazado">Bloqueado</span><span class="day-slot-note">${escapeHtml((st.dispEntry && st.dispEntry.nota) || '')}</span></div>${
           st.blockedByWholeDay
-            ? `<button type="button" class="btn btn-outline btn-xs" data-day-reopen="${escapeHtml(snap.isoDate)}" ${unitAttr}>Reabrir día</button>`
-            : `<button type="button" class="btn btn-outline btn-xs" data-slot-toggle-date="${escapeHtml(snap.isoDate)}" data-slot-toggle-name="${escapeHtml(st.slot)}" ${unitAttr}>Liberar</button>`
+            ? reabrirBtn
+            : `<button type="button" class="btn btn-outline btn-xs" data-slot-toggle-date="${escapeHtml(snap.isoDate)}" data-slot-toggle-name="${escapeHtml(st.slot)}" ${st.general ? '' : unitAttr}>Liberar</button>`
         }</div>`;
       } else {
         bodyHtml = `<div class="day-slot-simple"><span class="day-slot-free-text">Turno disponible</span><div class="day-slot-mini-actions"><button type="button" class="btn btn-outline btn-xs" data-slot-toggle-date="${escapeHtml(snap.isoDate)}" data-slot-toggle-name="${escapeHtml(st.slot)}" ${unitAttr}>Bloquear</button><button type="button" class="btn btn-outline btn-xs" data-slot-manual-date="${escapeHtml(snap.isoDate)}" data-slot-manual-name="${escapeHtml(st.slot)}" ${unitAttr}>+ Tel/WA</button></div></div>`;
+      }
+      if (unit && !(st.dispEntry && st.dispEntry.estado === 'manual') && !st.blockedByWholeDay && (st.anot.length > 0 || st.reservas.length > 0)) {
+        const libre = st.quedan > 0
+          ? `<div class="day-slot-simple"><span class="day-slot-free-text">Quedan ${st.quedan} de ${Store.cuposDe(unit, st.slot)} cupos</span><div class="day-slot-mini-actions">${st.reservas.length === 0 ? `<button type="button" class="btn btn-outline btn-xs" data-slot-toggle-date="${escapeHtml(snap.isoDate)}" data-slot-toggle-name="${escapeHtml(st.slot)}" ${unitAttr}>Bloquear</button>` : ''}<button type="button" class="btn btn-outline btn-xs" data-slot-manual-date="${escapeHtml(snap.isoDate)}" data-slot-manual-name="${escapeHtml(st.slot)}" ${unitAttr}>+ Tel/WA</button></div></div>`
+          : '<span class="day-slot-free-text">Sin cupos</span>';
+        bodyHtml = (st.reservas.length > 0 ? `<div class="day-booking-stack">${st.reservas.map(renderAgendaBookingMiniRow).join('')}</div>` : '') + renderAnotacionesHtml(st.anot) + libre;
       }
       rows.push(`<div class="day-slot-row status-${st.status}"><div class="day-slot-time"><strong>${escapeHtml(st.slot)}</strong></div><div class="day-slot-content">${bodyHtml}</div></div>`);
     });
@@ -5436,7 +6687,7 @@
           `;
         })
         .join('');
-      const totalRes = getReservationsForDate(reservasEmp, isoDate).filter((r) => r.estado === 'Pendiente' || r.estado === 'Reservado').length;
+      const totalRes = getReservationsForDate(reservasEmp, isoDate).filter((r) => (r.estado === 'Pendiente' || r.estado === 'Reservado') && r.stayRole !== 'Check-out hoy').length;
       return `
         <div class="day-agenda-panel" id="emp-day-agenda">
           <div class="day-agenda-head">
@@ -5456,7 +6707,7 @@
     const snap = getDaySnapshot(isoDate, ficha, disp, reservasEmp, activeUnit);
     const unitAttr = activeUnit ? `data-slot-unit-id="${escapeHtml(activeUnit.id)}"` : '';
     const dayActionBtn = snap.isWholeDayManual
-      ? `<button type="button" class="btn btn-outline btn-xs" data-day-reopen="${escapeHtml(snap.isoDate)}" ${unitAttr}>Reabrir día</button>`
+      ? `<button type="button" class="btn btn-outline btn-xs" data-day-reopen="${escapeHtml(snap.isoDate)}" ${snap.cierreGeneral ? '' : unitAttr}>${snap.cierreGeneral ? 'Reabrir todo el emprendimiento' : 'Reabrir día'}</button>`
       : `<button type="button" class="btn btn-outline btn-xs" data-day-close="${escapeHtml(snap.isoDate)}" ${unitAttr}>Cerrar día completo</button>`;
 
     return `
@@ -5464,7 +6715,7 @@
         <div class="day-agenda-head">
           <div>
             <h4 class="day-agenda-title">${escapeHtml(formatCalDateHuman(snap.isoDate))}${activeUnit ? ` — ${escapeHtml(activeUnit.nombre)}` : ''}</h4>
-            <p class="day-agenda-summary">${snap.activeReservas.length} reserva(s) · ${snap.manualCount} bloqueo(s)${activeUnit && activeUnit.tipo !== 'experiencia' ? ` · Stock ${snap.stockLibre}/${snap.stockTotal}` : ''}</p>
+            <p class="day-agenda-summary">${snap.activeReservas.length} reserva(s) · ${snap.manualCount} bloqueo(s)${snap.anotCount ? ` · ${snap.anotCount} anotada(s)` : ''}${activeUnit && activeUnit.tipo !== 'experiencia' ? ` · Stock ${snap.stockLibre}/${snap.stockTotal}` : ''}</p>
           </div>
           <div class="day-agenda-head-actions">
             <button type="button" class="btn btn-primary btn-xs" data-slot-manual-date="${escapeHtml(snap.isoDate)}" data-slot-manual-name="${escapeHtml(snap.customSlots.length > 0 ? snap.customSlots[0] : 'Día completo')}" ${unitAttr}>+ Anotar tel/WA</button>
@@ -5477,13 +6728,21 @@
   }
 
   async function renderEmpCalendarTab(container, emp, ficha, reservasEmpArg, caps) {
+    // Con señal débil la consulta a Google Calendar puede tardar: mostrar que está cargando
+    if (!container.querySelector('.cal-grid, .cal-agenda, .gcal-connect-card')) {
+      container.innerHTML = '<div class="panel-tab-loading" role="status">Cargando calendario…</div>';
+    }
     const disp = await Store.getDisponibilidad(ficha.id);
+    calAnotaciones = await Store.getAnotaciones(ficha.id);
+    calCupos = await Store.getCupos(ficha.id);
     const reservasEmp = reservasEmpArg || (await Store.getReservas({ emprendedorId: emp.id }));
     const gcalBackendReady = await gcalReady();
     let gcalRealStatus = null;
     if (gcalBackendReady) {
       try { gcalRealStatus = await global.BioTourGoogleCalendar.getStatus(emp.id); } catch (_) { gcalRealStatus = null; }
     }
+    // Si mientras esperábamos el usuario cambió de pestaña o de emprendimiento, no pisar la vista actual
+    if (appState.empTab !== 'calendario' || appState.empId !== emp.id) return;
     const units = Array.isArray(ficha.unidades) ? ficha.unidades : [];
     if (appState.calUnitId !== 'all' && !units.some((u) => u.id === appState.calUnitId)) {
       appState.calUnitId = 'all';
@@ -5562,7 +6821,7 @@
           <div class="gcal-horarios-head">
             <div>
               <strong>Horarios personalizados — ${escapeHtml(activeUnit.nombre)}</strong>
-              <div class="field-hint" style="margin:0;">Define turnos por horario (ej. tinajas, rafting, piscina) o déjalo por noche/día completo.</div>
+              <div class="field-hint" style="margin:0;">Define cada turno con su hora de inicio, término y cupos, o déjalo por noche/día completo.</div>
             </div>
             <button type="button" class="btn btn-outline btn-xs" id="btn-close-horarios-editor">Cerrar</button>
           </div>
@@ -5574,11 +6833,12 @@
           <div class="gcal-slot-edit-list" id="gcal-slot-edit-list">
             ${parsedRows
               .map(
-                (row) => `
+                (row, idx) => `
                 <div class="gcal-slot-edit-row">
                   <input type="text" class="gcal-slot-name" value="${escapeHtml(row.nombre)}" placeholder="Nombre (ej: Atardecer)">
                   <input type="time" class="gcal-slot-start" value="${escapeHtml(row.inicio)}">
                   <input type="time" class="gcal-slot-end" value="${escapeHtml(row.fin)}">
+                  <input type="number" min="1" class="gcal-slot-cupos" aria-label="Cupos" title="Cupos" value="${(activeUnit.cuposHorario && activeUnit.cuposHorario[currentSlots[idx]]) || Store.cuposDe(activeUnit, null)}">
                   <button type="button" class="btn btn-outline btn-xs gcal-slot-del">✕</button>
                 </div>
               `
@@ -5612,6 +6872,7 @@
           let anyPending = false;
           let anyOccupied = false;
           let anyManual = false;
+          let anyAnot = false;
           let totalDayRes = 0;
           units.forEach((u, idx) => {
             const uSnap = getDaySnapshot(iso, ficha, disp, reservasEmp, u);
@@ -5619,13 +6880,16 @@
             if (uSnap.pendingReservas.length > 0) anyPending = true;
             if (uSnap.activeReservas.length > 0) anyOccupied = true;
             if (uSnap.manualCount > 0) anyManual = true;
-            if (uSnap.activeReservas.length > 0 || uSnap.manualCount > 0) {
+            if (uSnap.anotCount > 0) anyAnot = true;
+            if (uSnap.activeReservas.length > 0 || uSnap.manualCount > 0 || uSnap.anotCount > 0) {
               const shortName = u.nombre.length > 13 ? `${u.nombre.slice(0, 12)}…` : u.nombre;
               const statusTxt = uSnap.pendingReservas.length > 0
                 ? 'Pend.'
                 : uSnap.activeReservas.length > 0
                 ? `${uSnap.activeReservas.length}r`
-                : 'Bloq.';
+                : uSnap.manualCount > 0
+                ? 'Bloq.'
+                : 'Tel/WA';
               pills.push(`<span class="gcal-mini-pill" style="background:${getUnitCalColor(idx)};">${escapeHtml(shortName)} · ${statusTxt}</span>`);
             }
           });
@@ -5633,6 +6897,7 @@
           if (anyPending) { cls = 'pendiente'; tag = 'Pend.'; }
           else if (anyOccupied) { cls = 'parcial'; tag = 'Activo'; }
           else if (anyManual) { cls = 'manual'; tag = 'Bloq.'; }
+          else if (anyAnot) { cls = 'parcial'; tag = 'Tel/WA'; }
           if (pills.length > 0) {
             miniEventsHtml = `<span class="gcal-mini-events">${pills.slice(0, 2).join('')}${pills.length > 2 ? `<span class="gcal-mini-pill" style="background:#555;">+${pills.length - 2} más</span>` : ''}</span>`;
           }
@@ -5646,11 +6911,12 @@
             else if (totalPend > 0) { cls = 'pendiente'; tag = 'Pend.'; }
             else if (activeUnit && activeUnit.tipo !== 'experiencia' && snap.stockTotal > 1) {
               if (snap.stockLibre === 0) { cls = 'ocupado'; tag = 'Lleno'; }
-              else if (snap.stockUsado > 0) { cls = 'parcial'; tag = `${snap.stockLibre}/${snap.stockTotal} lib.`; }
+              else if (snap.stockLibre < snap.stockTotal) { cls = 'parcial'; tag = `${snap.stockLibre}/${snap.stockTotal} lib.`; }
               else { cls = 'libre'; tag = `${snap.stockTotal}/${snap.stockTotal} lib.`; }
             }
             else if (totalRes > 0 && hasCustomSlots && snap.freeSlotsCount > 0) { cls = 'parcial'; tag = `${snap.freeSlotsCount} libre`; }
             else if (totalRes > 0) { cls = 'ocupado'; tag = 'Reserv.'; }
+            else if (snap.anotCount > 0) { cls = hasCustomSlots || snap.stockLibre > 0 ? 'parcial' : 'ocupado'; tag = 'Tel/WA'; }
             if (hasCustomSlots) {
               slotBarsHtml = `<span class="cal-slot-bars" aria-hidden="true">${snap.slotStates.map((st) => `<span class="cal-slot-bar-seg seg-${st.status}"></span>`).join('')}</span>`;
             }
@@ -5691,12 +6957,12 @@
         if (!activeUnit && units.length > 0) {
           const hasAny = units.some((u) => {
             const s = getDaySnapshot(dIso, ficha, disp, reservasEmp, u);
-            return s.activeReservas.length > 0 || s.manualCount > 0;
+            return s.activeReservas.length > 0 || s.manualCount > 0 || s.anotCount > 0;
           });
           if (hasAny) dateSet.add(dIso);
         } else {
           const snapCheck = getDaySnapshot(dIso, ficha, disp, reservasEmp, activeUnit);
-          if (snapCheck.activeReservas.length > 0 || snapCheck.manualCount > 0) dateSet.add(dIso);
+          if (snapCheck.activeReservas.length > 0 || snapCheck.manualCount > 0 || snapCheck.anotCount > 0) dateSet.add(dIso);
         }
       }
       const sortedDates = Array.from(dateSet).sort();
@@ -5719,7 +6985,7 @@
           <div>
             <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
               <h3 style="margin:0;">Sincronización con Google Calendar</h3>
-              <span class="badge ${gcal.conectado ? 'badge-ok' : 'badge-warn'}">${gcal.conectado ? (gcal._real ? '✓ Conectado (Push + iCal)' : '✓ Conectado (Bidireccional)') : 'Sin conectar'}</span>
+              <span class="badge ${gcal.conectado && gcal._real ? 'badge-ok' : 'badge-warn'}">${gcal.conectado ? (gcal._real ? '✓ Conectado (BioTour → Google)' : 'Demostración (sin cuenta real)') : 'Sin conectar'}</span>
               <span class="badge badge-bosque">Incluido en ${escapeHtml(caps.plan.nombre)}</span>
             </div>
             <p class="field-hint" style="margin:4px 0 0;">
@@ -5821,14 +7087,24 @@
         try {
           if (gcalBackendReady && gcal.conectado) {
             // 1) Publica la disponibilidad (solo fechas) para el feed iCal.
-            const icalEvents = global.BioTourGoogleCalendar.buildIcalEvents(reservasEmp, disp);
-            await global.BioTourGoogleCalendar.publishIcal(emp.id, icalEvents);
+            await publicarIcal(emp.id, ficha.id);
             // 2) Empuja a Google los eventos de reservas confirmadas futuras.
             const futuras = reservasEmp.filter((r) => (r.estado === 'Reservado' || r.estado === 'Completada') && (r.fechaFin || r.fechaInicio) >= todayIso);
+            let fallidas = 0;
             for (const r of futuras) {
-              try { await global.BioTourGoogleCalendar.pushEvent(emp.id, global.BioTourGoogleCalendar.reservaToEvent(r), r.id); } catch (_) { /* best-effort */ }
+              try { await global.BioTourGoogleCalendar.pushEvent(emp.id, global.BioTourGoogleCalendar.reservaToEvent(r), r.id); } catch (_) { fallidas += 1; }
             }
-            showToast(`Sincronizado: ${futuras.length} evento(s) en Google y feed iCal actualizado.`);
+            // 3) Quita los eventos de reservas canceladas que hubieran quedado.
+            const canceladas = reservasEmp.filter((r) => r.estado === 'Cancelada' && (r.fechaFin || r.fechaInicio) >= todayIso);
+            for (const r of canceladas) {
+              try { await global.BioTourGoogleCalendar.deleteEvent(emp.id, r.id); } catch (_) { fallidas += 1; }
+            }
+            showToast(
+              fallidas > 0
+                ? `Google Calendar rechazó ${fallidas} de ${futuras.length + canceladas.length} cambio(s). Intenta de nuevo o vuelve a conectar la cuenta.`
+                : `Sincronizado: ${futuras.length} evento(s) en Google y feed iCal actualizado.`,
+              fallidas > 0
+            );
           } else {
             await Store.syncGoogleCalendarNow(emp.id);
             showToast('Google Calendar sincronizado (modo simulado).');
@@ -5856,7 +7132,7 @@
     const goSubBtn = document.getElementById('btn-cal-go-sub');
     if (goSubBtn) goSubBtn.addEventListener('click', () => { appState.empTab = 'suscripcion'; renderEmprendedorPanel(); });
     const copyIcalBtn = document.getElementById('btn-copy-ical-feed');
-    if (copyIcalBtn) copyIcalBtn.addEventListener('click', (e) => {
+    if (copyIcalBtn) copyIcalBtn.addEventListener('click', async (e) => {
       e.preventDefault();
       e.stopPropagation();
       if (gcalBackendReady && gcal.conectado) {
@@ -5864,7 +7140,7 @@
         copyToClipboard(copyIcalBtn.getAttribute('data-ical-url'), 'Enlace iCal copiado.');
       } else {
         // Sin backend: descarga un .ics real generado en el navegador.
-        const icalEvents = global.BioTourGoogleCalendar.buildIcalEvents(reservasEmp, disp);
+        const icalEvents = global.BioTourGoogleCalendar.buildIcalEvents(reservasEmp, await Store.getDisponibilidadIcal(ficha.id));
         global.BioTourGoogleCalendar.downloadIcs(icalEvents, emp.id);
         showToast('Archivo .ics descargado con tu disponibilidad.');
       }
@@ -5902,6 +7178,7 @@
           <input type="text" class="gcal-slot-name" value="${escapeHtml(nombre)}" placeholder="Nombre">
           <input type="time" class="gcal-slot-start" value="${escapeHtml(inicio)}">
           <input type="time" class="gcal-slot-end" value="${escapeHtml(fin)}">
+          <input type="number" min="1" class="gcal-slot-cupos" aria-label="Cupos" title="Cupos" value="${Store.cuposDe(activeUnit, null)}">
           <button type="button" class="btn btn-outline btn-xs gcal-slot-del">✕</button>
         `;
         listEl.appendChild(div);
@@ -5931,16 +7208,19 @@
         saveHorBtn.addEventListener('click', async () => {
           try {
             const rows = Array.from(listEl.querySelectorAll('.gcal-slot-edit-row'));
+            const cupos = {};
             const slots = rows
               .map((row) => {
                 const n = (row.querySelector('.gcal-slot-name').value || '').trim();
                 const s = (row.querySelector('.gcal-slot-start').value || '').trim();
                 const e = (row.querySelector('.gcal-slot-end').value || '').trim();
                 if (!s || !e) return '';
-                return n ? `${n} (${s}–${e})` : `${s}–${e}`;
+                const label = n ? `${n} (${s}–${e})` : `${s}–${e}`;
+                cupos[label] = row.querySelector('.gcal-slot-cupos').value;
+                return label;
               })
               .filter(Boolean);
-            await Store.updateUnitHorarios(ficha.id, activeUnit.id, slots);
+            await Store.updateUnitHorarios(ficha.id, activeUnit.id, slots, cupos);
             appState.calShowHorariosEditor = false;
             appState.calSlot = 'Día completo';
             showToast(slots.length > 0 ? `Horarios de "${activeUnit.nombre}" guardados.` : `"${activeUnit.nombre}" quedó por noche / día completo.`);
@@ -5971,11 +7251,14 @@
         await renderEmprendedorPanel();
       } catch (err) { showToast(err.message, true); }
     }));
+    container.querySelectorAll('[data-anot-del]').forEach((b) => b.addEventListener('click', async () => {
+      try { await Store.removeAnotacion(b.getAttribute('data-anot-del')); showToast('Anotación quitada.'); await renderEmprendedorPanel(); } catch (err) { showToast(err.message, true); }
+    }));
     container.querySelectorAll('[data-slot-manual-date]').forEach((b) => b.addEventListener('click', () => openEmpQuickManualModal(emp, ficha, b.getAttribute('data-slot-manual-date'), b.getAttribute('data-slot-manual-name'), b.getAttribute('data-slot-unit-id') || null)));
     container.querySelectorAll('[data-day-close]').forEach((b) => b.addEventListener('click', async () => { try { await Store.blockFullDay(ficha.id, b.getAttribute('data-day-close'), 'Día cerrado completo', b.getAttribute('data-slot-unit-id') || null); showToast('Día cerrado.'); await renderEmprendedorPanel(); } catch (err) { showToast(err.message, true); } }));
     container.querySelectorAll('[data-day-reopen]').forEach((b) => b.addEventListener('click', async () => { try { await Store.reopenFullDay(ficha.id, b.getAttribute('data-day-reopen'), b.getAttribute('data-slot-unit-id') || null); showToast('Día reabierto.'); await renderEmprendedorPanel(); } catch (err) { showToast(err.message, true); } }));
     container.querySelectorAll('[data-cal-view-v1]').forEach((b) => b.addEventListener('click', () => { const r = reservasEmp.find((x) => x.id === b.getAttribute('data-cal-view-v1')); if (r && r.voucher1) openFilePreview(`Comprobante — ${r.codigo}`, r.voucher1); }));
-    container.querySelectorAll('[data-cal-approve]').forEach((b) => b.addEventListener('click', async () => { try { const updated = await Store.approveVoucher1(b.getAttribute('data-cal-approve'), b.getAttribute('data-cal-amount')); showToast('Pago aprobado -> Reservado.'); pushReservaToGoogle(emp.id, updated); await renderEmprendedorPanel(); } catch (err) { showToast(err.message, true); } }));
+    container.querySelectorAll('[data-cal-approve]').forEach((b) => b.addEventListener('click', async () => { try { const updated = await Store.approveVoucher1(b.getAttribute('data-cal-approve'), b.getAttribute('data-cal-amount')); showToast('Pago aprobado -> Reservado.'); sincronizarConGoogle(updated, { avisar: true }); await renderEmprendedorPanel(); } catch (err) { showToast(err.message, true); } }));
     container.querySelectorAll('[data-cal-reject]').forEach((b) => b.addEventListener('click', async () => {
       const motivo = await showRejectReservaDialog({ clienteNombre: b.getAttribute('data-cal-name'), codigo: b.getAttribute('data-cal-code') });
       if (motivo === null) return;
@@ -5999,8 +7282,22 @@
     ];
     if (!tabs.some((tItem) => tItem.key === appState.empResFilter)) appState.empResFilter = 'pendientes';
 
+    const { reprogramaciones, reembolsos } = reservasPorResolver(reservas);
+    const bandejaDe = (r) => (tabs.find((tItem) => tItem.list.includes(r)) || tabs[0]).key;
+    const limite = reembolsos.map((r) => limiteReembolso(r.refund.solicitadaEn)).sort()[0];
+    const vencido = limite && limite < isoOffset(0);
+    const avisosHtml = [
+      reprogramaciones.length
+        ? `<div class="emp-aviso"><span><strong>${reprogramaciones.length}</strong> solicitud(es) de cambio de fecha por responder.</span><button type="button" class="btn btn-outline btn-xs" data-emp-ir-a="${bandejaDe(reprogramaciones[0])}">Ver solicitudes</button></div>`
+        : '',
+      reembolsos.length
+        ? `<div class="emp-aviso${vencido ? ' vencido' : ''}"><span><strong>${reembolsos.length}</strong> devolución(es) por transferir. ${vencido ? 'El plazo de la primera venció el' : 'La primera vence el'} ${formatDateLabel(limite)}.</span><button type="button" class="btn btn-outline btn-xs" data-emp-ir-a="historial">Ver devoluciones</button></div>`
+        : ''
+    ].join('');
+
     container.innerHTML = `
       <div class="panel-card" data-tour="emp-reservas">
+        ${avisosHtml}
         <div class="emp-res-toolbar">
           <div class="emp-subtabs">
             ${tabs.map((tItem) => `<button type="button" class="emp-subtab-pill ${appState.empResFilter === tItem.key ? 'active' : ''}" data-emp-res-filter="${tItem.key}">${escapeHtml(tItem.label)} (${tItem.list.length})</button>`).join('')}
@@ -6018,14 +7315,29 @@
       const filtered = tabObj.list.filter((r) => !q || (r.clienteNombre || '').toLowerCase().includes(q) || (r.codigo || '').toLowerCase().includes(q));
 
       if (filtered.length === 0) {
-        wrap.innerHTML = `<div class="emp-empty-state">No hay reservas en esta bandeja.</div>`;
+        const emptyMsgs = {
+          pendientes: 'Sin vouchers por revisar. Cuando un viajero solicite una reserva y adjunte su comprobante, aparecerá aquí para que lo apruebes.',
+          proximas: 'No tienes reservas confirmadas próximas. Las reservas aprobadas con fecha futura se mostrarán aquí.',
+          en_curso: 'Nadie tiene llegada o salida hoy. Las estadías y experiencias de la jornada aparecen en esta bandeja.',
+          historial: 'Aún no hay reservas completadas o canceladas en tu historial.',
+          rechazadas: 'No has rechazado reservas. Las solicitudes que rechaces quedarán registradas aquí con su motivo.'
+        };
+        const base = emptyMsgs[tabObj.key] || 'No hay reservas en esta bandeja.';
+        wrap.innerHTML = q
+          ? `<div class="emp-empty-state">Sin coincidencias para «${escapeHtml(q)}» en esta bandeja.</div>`
+          : `<div class="emp-empty-state">${escapeHtml(base)}</div>`;
         return;
       }
 
-      wrap.innerHTML = `<div class="item-list">
+      const resultCountHtml = q
+        ? `<p class="field-hint" style="margin:0 0 10px;">${filtered.length} resultado(s) para «${escapeHtml(q)}».</p>`
+        : '';
+
+      wrap.innerHTML = `${resultCountHtml}<div class="item-list">
         ${filtered
           .map((r) => {
             const totalRes = r.totalTransferir || 0;
+            const waDigits = String(r.clienteTelefono || '').replace(/\D/g, '');
             return `
               <article class="res-card ${r.porVencer24h ? 'item-card-alert' : ''}">
                 <div class="item-card-head">
@@ -6048,8 +7360,15 @@
                   <span class="res-amount-sub">Sin saldo pendiente al llegar</span>
                 </div>
 
+                ${r.reprogramacion && r.reprogramacion.estado === 'solicitada'
+                  ? `<div class="notice" style="margin:8px 0; background:var(--crema-suave); border:1px solid var(--borde); border-radius:10px; padding:10px 12px;">
+                      <strong>Solicitud de reprogramación</strong> — ${escapeHtml(r.clienteNombre)} propone mover del <strong>${formatDateLabel(r.reprogramacion.fechaActualInicio || r.fechaInicio)}</strong> al <strong>${formatDateLabel(r.reprogramacion.fechaPropuesta)}</strong>.${r.reprogramacion.motivo ? ` Motivo: ${escapeHtml(r.reprogramacion.motivo)}` : ''}
+                    </div>`
+                  : ''}
+
                 <div class="res-actions">
                   <button type="button" class="btn btn-outline btn-sm" data-view-v1="${escapeHtml(r.id)}">Ver comprobante</button>
+                  ${waDigits ? `<a href="https://wa.me/${waDigits}?text=${encodeURIComponent('Hola ' + (r.clienteNombre || '') + ', te escribo por tu reserva ' + (r.codigo || '') + ' en BioTour.')}" target="_blank" rel="noopener noreferrer" class="btn btn-whatsapp btn-sm">Escribir al viajero</a>` : ''}
                   ${
                     r.estado === 'Pendiente'
                       ? `<div class="res-monto-field">
@@ -6058,10 +7377,14 @@
                         </div>
                         <button type="button" class="btn btn-forest btn-sm" data-approve-res="${escapeHtml(r.id)}">✓ Aprobar pago</button>
                         <button type="button" class="btn btn-danger btn-sm" data-reject-res="${escapeHtml(r.id)}">Rechazar</button>`
-                      : r.estado === 'Reservado' && !r.voucher2Recibido
+                      : r.estado === 'Reservado' && !r.voucher2Recibido && (r.fechaFin || r.fechaInicio) <= isoOffset(0)
                       ? `<button type="button" class="btn btn-primary btn-sm" data-confirm-v2="${escapeHtml(r.id)}">Marcar estadía / experiencia completada</button>`
                       : ''
                   }
+                  ${r.reprogramacion && r.reprogramacion.estado === 'solicitada'
+                    ? `<button type="button" class="btn btn-forest btn-sm" data-resch-accept="${escapeHtml(r.id)}">Aceptar cambio al ${formatDateLabel(r.reprogramacion.fechaPropuesta)}</button>
+                       <button type="button" class="btn btn-danger btn-sm" data-resch-reject="${escapeHtml(r.id)}">Rechazar cambio</button>`
+                    : ''}
                   ${r.estado === 'Reservado' ? `<button type="button" class="btn btn-danger btn-sm" data-provider-cancel="${escapeHtml(r.id)}">Cancelar (devolver 100%)</button>` : ''}
                   ${r.estado === 'Cancelada' && r.refund && r.refund.estado === 'pendiente' ? `<button type="button" class="btn btn-primary btn-sm" data-refund-done="${escapeHtml(r.id)}">Registrar reembolso (${formatCLP(r.refund.monto)})</button>` : ''}
                   ${r.estado === 'Cancelada' && r.refund ? `<span class="badge ${r.refund.estado === 'procesado' ? 'badge-ok' : r.refund.estado === 'pendiente' ? 'badge-warn' : 'badge-danger'}">${r.refund.estado === 'procesado' ? '✓ Reembolsado' : r.refund.estado === 'pendiente' ? `Reembolso ${r.refund.pct}% pendiente` : 'Sin devolución'}${r.canceladaPor === 'viajero' ? ' · canceló el viajero' : r.canceladaPor === 'prestador' ? ' · cancelaste tú' : ''}</span>` : ''}
@@ -6082,7 +7405,7 @@
         try {
           const updated = await Store.approveVoucher1(id, mEl ? mEl.value : 0);
           showToast('Pago aprobado -> Reserva confirmada.');
-          pushReservaToGoogle(emp.id, updated);
+          sincronizarConGoogle(updated, { avisar: true });
           renderEmprendedorPanel();
         } catch (err) { showToast(err.message, true); }
       }));
@@ -6109,7 +7432,8 @@
         const base = res ? Number(res.montoRealRecibido != null ? res.montoRealRecibido : res.montoAnticipo50 || 0) : 0;
         if (!(await showConfirmDialog(`¿Cancelar esta reserva confirmada? El viajero tiene derecho a la devolución del 100% (${formatCLP(base)}), que deberás transferir en máximo 3 días hábiles.`, { okLabel: 'Sí, cancelar', danger: true }))) return;
         try {
-          await Store.cancelReservaByProvider(id, 'Cancelación por el prestador');
+          const { reserva } = await Store.cancelReservaByProvider(id, 'Cancelación por el prestador');
+          sincronizarConGoogle(reserva, { avisar: true });
           showToast('Reserva cancelada. Devolución del 100% pendiente de transferir.');
           renderEmprendedorPanel();
         } catch (err) { showToast(err.message, true); }
@@ -6124,9 +7448,34 @@
           renderEmprendedorPanel();
         } catch (err) { showToast(err.message, true); }
       }));
+      wrap.querySelectorAll('[data-resch-accept]').forEach((btn) => btn.addEventListener('click', async () => {
+        const id = btn.getAttribute('data-resch-accept');
+        const res = reservas.find((r) => r.id === id);
+        const prop = res && res.reprogramacion ? res.reprogramacion.fechaPropuesta : '';
+        if (!(await showConfirmDialog(`¿Aceptar la reprogramación? La reserva se moverá al ${prop} y se liberará la fecha anterior. Se avisará al viajero.`, { okLabel: 'Sí, aceptar' }))) return;
+        try {
+          const updated = await Store.resolveReschedule(id, true);
+          showToast('Reprogramación aceptada. Fechas actualizadas.');
+          sincronizarConGoogle(updated, { avisar: true });
+          renderEmprendedorPanel();
+        } catch (err) { showToast(err.message, true); }
+      }));
+      wrap.querySelectorAll('[data-resch-reject]').forEach((btn) => btn.addEventListener('click', async () => {
+        const id = btn.getAttribute('data-resch-reject');
+        const motivo = await showPromptDialog('Motivo para el viajero (opcional):', 'No tengo disponibilidad en esa fecha');
+        if (motivo === null) return;
+        try {
+          await Store.resolveReschedule(id, false, motivo);
+          showToast('Reprogramación rechazada. Se avisó al viajero.');
+          renderEmprendedorPanel();
+        } catch (err) { showToast(err.message, true); }
+      }));
     };
 
     renderList();
+    container.querySelectorAll('[data-emp-ir-a]').forEach((btn) => btn.addEventListener('click', () => {
+      container.querySelector(`[data-emp-res-filter="${btn.getAttribute('data-emp-ir-a')}"]`).click();
+    }));
     container.querySelectorAll('[data-emp-res-filter]').forEach((btn) => btn.addEventListener('click', () => {
       appState.empResFilter = btn.getAttribute('data-emp-res-filter');
       container.querySelectorAll('[data-emp-res-filter]').forEach((b) => b.classList.toggle('active', b === btn));
@@ -6602,8 +7951,6 @@
   }
 
   async function renderEmpConfiguracionTab(container, emp, ficha, _caps) {
-    const fichaReviews = await Store.getReviews({ fichaId: ficha.id, onlyPublic: true });
-    const gRev = ficha.googleReviews || { conectado: false, placeUrl: '', promedio: null, totalResenas: 0 };
     const opMode = global.BioTourFormalizacion ? global.BioTourFormalizacion.getOperatingMode(emp) : { canUseBookings: true };
 
     container.innerHTML = `
@@ -6643,69 +7990,12 @@
                   ).join('')}
                 </select>
               </div>
-              <div class="field"><label for="f-baja">Tarifa base referencial (CLP)</label><input type="number" id="f-baja" value="${(ficha.modalidades || []).includes('alojamiento') ? ficha.tarifaBaja : (ficha.tarifaDiaPersona || ficha.tarifaBaja)}" min="1000" required></div>
+              <div class="field"><label for="f-baja">Tarifa base referencial (CLP) <span class="field-hint" style="font-weight:400;">(solo aplica a nuevas reservas)</span></label><input type="number" id="f-baja" value="${(ficha.modalidades || []).includes('alojamiento') ? ficha.tarifaBaja : (ficha.tarifaDiaPersona || ficha.tarifaBaja)}" min="1000" required></div>
             </div>
+            <p class="field-hint" style="margin:-6px 0 10px;">Cambiar la tarifa no altera las reservas ya realizadas: cada reserva conserva el precio con el que se confirmó (T&amp;C §5.7).</p>
             <div class="field"><label for="f-desc">Descripción pública del recinto</label><textarea id="f-desc">${escapeHtml(ficha.descripcion)}</textarea></div>
             <button type="submit" class="btn btn-forest btn-sm">Guardar configuración</button>
           </form>
-        </section>
-
-        <section class="panel-section-flat">
-          <h3>Conexión con Reseñas de Google</h3>
-          <p class="field-hint" style="margin-top:0;">La ubicación exacta de Google Maps solo se comparte con el viajero una vez confirmada su reserva.</p>
-          <form id="form-emp-google-reviews" class="form-grid-3" style="align-items:end;">
-            <div class="field"><label for="gr-url">URL de ficha en Google Maps</label><input type="url" id="gr-url" value="${escapeHtml(gRev.placeUrl || '')}" placeholder="https://maps.google.com/?q=..."></div>
-            <div class="field" style="grid-column: span 2;">
-              <span class="field-label" style="display:block; font-weight:700; font-size:0.88rem; margin-bottom:4px;">Calificación en Google</span>
-              ${
-                gRev.pendienteVerificacion
-                  ? '<span class="badge badge-warn">Pendiente de verificación por BioTour</span>'
-                  : gRev.promedio != null
-                    ? `<strong>★ ${Number(gRev.promedio).toFixed(1).replace('.', ',')} / 5,0</strong> <span class="field-hint">· ${Number(gRev.totalResenas || 0)} reseñas · verificada por BioTour</span>`
-                    : '<span class="field-hint">Aún sin calificación verificada.</span>'
-              }
-              <p class="field-hint" style="margin:4px 0 0;">BioTour verifica la nota desde tu ficha de Google; no se puede editar a mano. Si cambias el enlace, la nota se oculta hasta volver a verificarse.</p>
-            </div>
-            <div style="grid-column: 1 / -1; display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
-              <label style="display:inline-flex; align-items:center; gap:8px; font-weight:600; font-size:0.9rem;">
-                <input type="checkbox" id="gr-conectado" ${gRev.conectado ? 'checked' : ''}> Mostrar calificación de Google al final de mi ficha pública
-              </label>
-              <button type="submit" class="btn btn-forest btn-sm">Guardar vinculación Google</button>
-            </div>
-          </form>
-        </section>
-
-        <section class="panel-section-flat">
-          <h3>Evaluaciones verificadas recibidas (${fichaReviews.length})</h3>
-          ${
-            fichaReviews.length === 0
-              ? '<p class="field-hint">Aún no tienes evaluaciones publicadas para responder.</p>'
-              : `<div class="item-list">
-                  ${fichaReviews
-                    .map(
-                      (rv) => `
-                      <div class="review-card">
-                        <div class="item-card-head">
-                          <div>
-                            <strong>${escapeHtml(rv.clienteNombre)}</strong> (${escapeHtml(rv.reservaCodigo)})
-                            <span class="star-rating" style="margin-left:6px;">${'★'.repeat(rv.calificacion)}</span>
-                            ${rv.comentario ? `<p style="margin:4px 0 0; font-size:0.9rem;">${escapeHtml(rv.comentario)}</p>` : ''}
-                          </div>
-                        </div>
-                        ${
-                          rv.respuestaEmprendedor && rv.respuestaEmprendedor.texto
-                            ? `<div class="provider-reply-box"><strong>Tu respuesta:</strong><p style="margin:2px 0 0; font-size:0.86rem;">${escapeHtml(rv.respuestaEmprendedor.texto)}</p></div>`
-                            : `<form class="form-emp-reply-review" data-reply-rev-id="${escapeHtml(rv.id)}" style="display:flex; gap:8px; margin-top:8px; flex-wrap:wrap;">
-                                <input type="text" class="reply-rev-input" required placeholder="Responder al viajero..." style="flex:1; min-width:220px; min-height:38px; padding:6px 10px; border-radius:8px; border:1px solid #b8c29c;">
-                                <button type="submit" class="btn btn-outline btn-xs">Publicar respuesta</button>
-                              </form>`
-                        }
-                      </div>
-                    `
-                    )
-                    .join('')}
-                </div>`
-          }
         </section>
       </div>
     `;
@@ -6736,6 +8026,95 @@
       });
       showToast('Configuración comercial actualizada.');
     });
+  }
+
+  // Pestaña "Reseñas": permanencia por calidad, evaluaciones verificadas (con filtro "Sin responder") y Google.
+  async function renderEmpResenasTab(container, emp, ficha, caps) {
+    const fichaReviews = await Store.getReviews({ fichaId: ficha.id, onlyPublic: true });
+    const gRev = ficha.googleReviews || { conectado: false, placeUrl: '', promedio: null, totalResenas: 0 };
+    const sinResponder = fichaReviews.filter((rv) => !(rv.respuestaEmprendedor && rv.respuestaEmprendedor.texto));
+    const filtro = appState.empRevFilter === 'sin_responder' ? 'sin_responder' : 'todas';
+    const visibles = filtro === 'sin_responder' ? sinResponder : fichaReviews;
+
+    container.innerHTML = `
+      <div id="emp-perm-section"></div>
+      <div class="panel-card" data-tour="emp-resenas">
+        <section class="panel-section-flat" style="padding-top:0;">
+          <div class="item-card-head" style="margin-bottom:10px; flex-wrap:wrap; gap:10px;">
+            <div>
+              <h3 style="margin:0;">Evaluaciones verificadas (${fichaReviews.length})</h3>
+              <p class="field-hint" style="margin:2px 0 0;">${sinResponder.length > 0 ? `Tienes <strong>${sinResponder.length}</strong> sin responder. Responder con respeto muestra a otros viajeros cómo atiendes.` : 'Todas tus evaluaciones tienen respuesta.'}</p>
+            </div>
+            <div class="rev-filter" role="group" aria-label="Filtrar evaluaciones">
+              <button type="button" class="cal-view-btn ${filtro === 'todas' ? 'active' : ''}" data-rev-filter="todas" aria-pressed="${filtro === 'todas'}">Todas (${fichaReviews.length})</button>
+              <button type="button" class="cal-view-btn ${filtro === 'sin_responder' ? 'active' : ''}" data-rev-filter="sin_responder" aria-pressed="${filtro === 'sin_responder'}">Sin responder (${sinResponder.length})</button>
+            </div>
+          </div>
+          ${
+            visibles.length === 0
+              ? `<p class="field-hint">${fichaReviews.length === 0 ? 'Aún no tienes evaluaciones publicadas para responder.' : 'No hay evaluaciones sin responder.'}</p>`
+              : `<div class="item-list">
+                  ${visibles
+                    .map(
+                      (rv) => `
+                      <div class="review-card">
+                        <div class="item-card-head">
+                          <div>
+                            <strong>${escapeHtml(rv.clienteNombre)}</strong> (${escapeHtml(rv.reservaCodigo)})
+                            <span class="star-rating" style="margin-left:6px;" aria-label="${rv.calificacion} de 5 estrellas">${'★'.repeat(rv.calificacion)}</span>
+                            ${rv.comentario ? `<p style="margin:4px 0 0; font-size:0.9rem;">${escapeHtml(rv.comentario)}</p>` : ''}
+                          </div>
+                          ${rv.respuestaEmprendedor && rv.respuestaEmprendedor.texto ? '' : '<span class="badge badge-warn">Sin responder</span>'}
+                        </div>
+                        ${
+                          rv.respuestaEmprendedor && rv.respuestaEmprendedor.texto
+                            ? `<div class="provider-reply-box"><strong>Tu respuesta:</strong><p style="margin:2px 0 0; font-size:0.86rem;">${escapeHtml(rv.respuestaEmprendedor.texto)}</p></div>`
+                            : `<form class="form-emp-reply-review" data-reply-rev-id="${escapeHtml(rv.id)}" style="display:flex; gap:8px; margin-top:8px; flex-wrap:wrap;">
+                                <input type="text" class="reply-rev-input" required aria-label="Respuesta a ${escapeHtml(rv.clienteNombre)}" placeholder="Responder al viajero..." style="flex:1; min-width:220px; min-height:38px; padding:6px 10px; border-radius:8px; border:1px solid #b8c29c;">
+                                <button type="submit" class="btn btn-outline btn-xs">Publicar respuesta</button>
+                              </form>`
+                        }
+                      </div>
+                    `
+                    )
+                    .join('')}
+                </div>`
+          }
+        </section>
+
+        <section class="panel-section-flat">
+          <h3>Conexión con Reseñas de Google</h3>
+          <p class="field-hint" style="margin-top:0;">La ubicación exacta de Google Maps solo se comparte con el viajero una vez confirmada su reserva.</p>
+          <form id="form-emp-google-reviews" class="form-grid-3" style="align-items:end;">
+            <div class="field"><label for="gr-url">URL de ficha en Google Maps</label><input type="url" id="gr-url" value="${escapeHtml(gRev.placeUrl || '')}" placeholder="https://maps.google.com/?q=..."></div>
+            <div class="field" style="grid-column: span 2;">
+              <span class="field-label" style="display:block; font-weight:700; font-size:0.88rem; margin-bottom:4px;">Calificación en Google</span>
+              ${
+                gRev.pendienteVerificacion
+                  ? '<span class="badge badge-warn">Pendiente de verificación por BioTour</span>'
+                  : gRev.promedio != null
+                    ? `<strong>★ ${Number(gRev.promedio).toFixed(1).replace('.', ',')} / 5,0</strong> <span class="field-hint">· ${Number(gRev.totalResenas || 0)} reseñas · verificada por BioTour</span>`
+                    : '<span class="field-hint">Aún sin calificación verificada.</span>'
+              }
+              <p class="field-hint" style="margin:4px 0 0;">BioTour verifica la nota desde tu ficha de Google; no se puede editar a mano. Si cambias el enlace, la nota se oculta hasta volver a verificarse.</p>
+            </div>
+            <div style="grid-column: 1 / -1; display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+              <label style="display:inline-flex; align-items:center; gap:8px; font-weight:600; font-size:0.9rem;">
+                <input type="checkbox" id="gr-conectado" ${gRev.conectado ? 'checked' : ''}> Mostrar calificación de Google al final de mi ficha pública
+              </label>
+              <button type="submit" class="btn btn-forest btn-sm">Guardar vinculación Google</button>
+            </div>
+          </form>
+        </section>
+      </div>
+    `;
+
+    await renderEmpSuscripcionTab(document.getElementById('emp-perm-section'), emp, caps, 'permanencia');
+
+    container.querySelectorAll('[data-rev-filter]').forEach((b) => b.addEventListener('click', () => {
+      appState.empRevFilter = b.getAttribute('data-rev-filter');
+      renderEmprendedorPanel();
+    }));
 
     const grForm = document.getElementById('form-emp-google-reviews');
     if (grForm) {
@@ -6763,6 +8142,90 @@
           renderEmprendedorPanel();
         } catch (err) { showToast(err.message, true); }
       });
+    });
+  }
+
+  /* --- Cartola de movimientos: ingresos y egresos de las reservas --- */
+  async function renderEmpCartola(container, emp) {
+    const todos = await Store.getCartola(emp.id);
+    if (!container) return;
+    const f = appState.cartola || (appState.cartola = { periodo: 'todo', tipo: 'todos', servicio: 'todos' });
+    const servicios = [...new Set(todos.map((m) => m.servicio))].sort((a, b) => a.localeCompare(b, 'es'));
+    if (f.servicio !== 'todos' && !servicios.includes(f.servicio)) f.servicio = 'todos';
+
+    const hoy = isoOffset(0);
+    const desde = { mes: `${hoy.slice(0, 7)}-01`, trimestre: isoOffset(-90), anio: `${hoy.slice(0, 4)}-01-01` }[f.periodo] || '';
+    const fechaLocal = (iso) => {
+      const d = new Date(iso);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    };
+    // El saldo se acumula sobre lo filtrado, incluyendo lo anterior al período elegido.
+    let saldo = 0;
+    const movs = todos
+      .filter((m) => (f.tipo === 'todos' || m.tipo === f.tipo) && (f.servicio === 'todos' || m.servicio === f.servicio))
+      .map((m) => {
+        if (m.estado === 'realizado') saldo += m.ingreso - m.egreso;
+        return { ...m, dia: fechaLocal(m.fecha), saldo };
+      })
+      .filter((m) => m.dia >= desde)
+      .reverse();
+    const suma = (campo, estado) => movs.filter((m) => m.estado === estado).reduce((n, m) => n + m[campo], 0);
+    const ingresos = suma('ingreso', 'realizado');
+    const egresos = suma('egreso', 'realizado');
+    const porPagar = suma('egreso', 'pendiente');
+    const opciones = (lista, actual) => lista.map(([v, l]) => `<option value="${escapeHtml(v)}" ${v === actual ? 'selected' : ''}>${escapeHtml(l)}</option>`).join('');
+    const caja = (lbl, val, cls = '') => `<div class="impact-metric-box"><span class="impact-metric-lbl">${lbl}</span><strong class="impact-metric-val ${cls}">${val}</strong></div>`;
+
+    container.innerHTML = `
+      <div class="panel-card" id="emp-cartola">
+        <div class="sheet-toolbar">
+          <div>
+            <h3 style="margin:0;">Cartola de movimientos</h3>
+            <p class="field-hint" style="margin:2px 0 0;">Ingresos y egresos de tus reservas. No incluye reservas Tel/WA (se anotan sin monto) ni el pago de tu plan.</p>
+          </div>
+          <button type="button" class="btn btn-forest btn-xs" id="btn-cartola-csv" ${movs.length ? '' : 'disabled'}>&#128196; Exportar Excel (${movs.length})</button>
+        </div>
+        <div class="impact-metrics-row" style="margin:12px 0;">
+          ${caja('Ingresos', formatCLP(ingresos), 'cartola-ingreso')}
+          ${caja('Egresos', formatCLP(egresos), 'cartola-egreso')}
+          ${caja('Resultado', formatCLP(ingresos - egresos))}
+          ${caja('Devoluciones por pagar', formatCLP(porPagar))}
+        </div>
+        <div class="cartola-filtros">
+          <select class="sheet-select" data-cartola="periodo" aria-label="Período">${opciones([['todo', 'Todo el período'], ['mes', 'Este mes'], ['trimestre', 'Últimos 90 días'], ['anio', 'Este año']], f.periodo)}</select>
+          <select class="sheet-select" data-cartola="tipo" aria-label="Tipo de movimiento">${opciones([['todos', 'Todos los movimientos'], ['reserva', 'Pagos de reservas'], ['devolucion', 'Devoluciones'], ['comision', 'Comisiones de la pasarela']], f.tipo)}</select>
+          <select class="sheet-select" data-cartola="servicio" aria-label="Servicio">${opciones([['todos', 'Todos los servicios'], ...servicios.map((x) => [x, x])], f.servicio)}</select>
+        </div>
+        ${
+          movs.length === 0
+            ? '<div class="emp-empty-state">No hay movimientos con estos filtros. Aparecerán aquí cuando confirmes reservas pagadas.</div>'
+            : `<div class="table-wrap cartola-tabla"><table class="sheet-table">
+                <thead><tr><th>Fecha</th><th>Movimiento</th><th>Cliente y servicio</th><th class="num">Ingreso</th><th class="num">Egreso</th><th class="num">Saldo</th></tr></thead>
+                <tbody>${movs
+                  .map((m) => `<tr>
+                    <td>${formatDateLabel(m.dia)}</td>
+                    <td><strong>${escapeHtml(m.concepto)}</strong>${m.estado === 'pendiente' ? ' <span class="badge badge-warn">Por pagar</span>' : ''}<div class="field-hint">${escapeHtml(m.codigo)}</div></td>
+                    <td>${escapeHtml(m.cliente)}<div class="field-hint">${escapeHtml(m.servicio)}</div></td>
+                    <td class="num cartola-ingreso">${m.ingreso ? formatCLP(m.ingreso) : ''}</td>
+                    <td class="num cartola-egreso">${m.egreso ? formatCLP(m.egreso) : ''}</td>
+                    <td class="num">${formatCLP(m.saldo)}</td>
+                  </tr>`)
+                  .join('')}</tbody>
+              </table></div>`
+        }
+      </div>
+    `;
+
+    container.querySelectorAll('[data-cartola]').forEach((sel) => sel.addEventListener('change', () => {
+      f[sel.getAttribute('data-cartola')] = sel.value;
+      renderEmpCartola(container, emp);
+    }));
+    document.getElementById('btn-cartola-csv').addEventListener('click', () => {
+      exportSheetToCsv(
+        `biotour-cartola-${hoy}.csv`,
+        ['Fecha', 'Código', 'Movimiento', 'Cliente', 'Servicio', 'Estado', 'Ingreso CLP', 'Egreso CLP', 'Saldo CLP'],
+        movs.map((m) => [m.dia, m.codigo, m.concepto, m.cliente, m.servicio, m.estado === 'pendiente' ? 'Por pagar' : 'Realizado', m.ingreso, m.egreso, m.saldo])
+      );
     });
   }
 
@@ -6797,11 +8260,11 @@
           <div class="form-grid-3">
             <div class="field"><label for="ec-code">Código *</label><input type="text" id="ec-code" placeholder="Ej: ESCAPADA20" required></div>
             <div class="field"><label for="ec-tipo">Tipo</label><select id="ec-tipo"><option value="porcentaje">Porcentaje (%)</option><option value="monto">Monto fijo ($)</option></select></div>
-            <div class="field"><label for="ec-valor">Valor *</label><input type="number" id="ec-valor" value="15" min="1" required></div>
+            <div class="field"><label for="ec-valor">Valor *</label><input type="number" id="ec-valor" value="15" min="1" max="100" required></div>
           </div>
           <div class="form-grid-3">
             <div class="field"><label for="ec-min">Mínimo noches</label><input type="number" id="ec-min" value="2" min="1"></div>
-            <div class="field"><label for="ec-vence">Vence</label><input type="date" id="ec-vence" value="2026-12-31"></div>
+            <div class="field"><label for="ec-vence">Vence</label><input type="date" id="ec-vence" value="${isoOffset(90)}" min="${isoOffset(0)}"></div>
             <div class="field"><label for="ec-desc">Descripción</label><input type="text" id="ec-desc" placeholder="Descuento Hospedaje"></div>
           </div>
           <button type="submit" class="btn btn-primary">Publicar cupón (Solo Hospedaje)</button>
@@ -6832,6 +8295,11 @@
       </div>
     `;
 
+    document.getElementById('ec-tipo').addEventListener('change', (e) => {
+      const valor = document.getElementById('ec-valor');
+      if (e.target.value === 'monto') valor.removeAttribute('max');
+      else valor.max = '100';
+    });
     document.getElementById('form-emp-coupon').addEventListener('submit', async (e) => {
       e.preventDefault();
       try {
@@ -6859,7 +8327,8 @@
     });
   }
 
-  async function renderEmpSuscripcionTab(container, emp, caps) {
+  // section: 'plan' (Mi Plan), 'marketing' (estadísticas + video) o 'permanencia' (estado por calidad, en Reseñas)
+  async function renderEmpSuscripcionTab(container, emp, caps, section = 'plan') {
     const [subs, plans, bioConfig, ctrList, deliverables, reservasEmp, fichasAll, mediaAll] = await Promise.all([
       Store.getSubscriptions(),
       Store.getPlans(),
@@ -6872,6 +8341,13 @@
     ]);
     const banco = bioConfig.banco;
     const sub = subs.find((s) => s.emprendedorId === emp.id);
+    const subStatus = sub ? sub.estadoCalculado : caps.estadoSub;
+    const subLc = sub ? sub.lifecycle : null;
+    const subBadgeClass = subStatus === 'Activa'
+      ? 'badge-ok'
+      : (subStatus === 'Suspendida por pago' || subStatus === 'Vencida' || subStatus === 'Rechazada')
+      ? 'badge-danger'
+      : 'badge-warn';
     const currentPlan = caps.plan;
     const ctr = ctrList[0] || { vistasFicha: 0, clicsUnidad: 0, reservasConfirmadas: 0, ctrClicReserva: 0 };
     const fichaEmp = fichasAll.find((f) => f.emprendedorId === emp.id) || fichasAll[0];
@@ -6901,9 +8377,11 @@
     });
     const maxUnitCount = Math.max(1, ...unitPerf.map((u) => u.count));
 
+    const necesitaRenovar = ['Por vencer', 'En gracia', 'Vencida', 'Suspendida por pago', 'Finalizada', 'Rechazada'].includes(subStatus);
+
     container.innerHTML = `
       ${
-        permStatus
+        section === 'permanencia' && permStatus
           ? `<div class="panel-card" style="margin-bottom:16px; ${permStatus.suspendido || permStatus.requiereSuspension ? 'border-color:var(--peligro); background:#fff8f8;' : ''}">
               <div class="item-card-head" style="margin-bottom:6px;">
                 <div>
@@ -6941,8 +8419,9 @@
           : ''
       }
 
+      ${section === 'marketing' ? `
       <!-- Analítica y Rendimiento Anual -->
-      <div class="panel-card">
+      <div class="panel-card" data-tour="emp-marketing">
         <h3>Rendimiento y estadísticas</h3>
         ${
           caps.permiteAnaliticaCtr
@@ -7015,16 +8494,63 @@
             </div>`
           : ''
       }
+      ` : ''}
 
+      ${section === 'plan' ? `
       <div class="panel-card" data-tour="emp-cupones-sub">
         <div class="item-card-head">
           <div>
             <h3 style="margin-bottom:4px;">Mi Plan Actual: ${escapeHtml(currentPlan.nombre)} (${currentPlan.esCotizable ? (currentPlan.precioTexto || 'Conversemos') : formatCLP(currentPlan.precioMensual) + ' MENSUAL'})</h3>
             <p class="field-hint" style="margin:0;">${escapeHtml(currentPlan.tagline || currentPlan.beneficios)}</p>
           </div>
-          <span class="badge ${caps.estadoSub === 'Activa' ? 'badge-ok' : 'badge-warn'}">${escapeHtml(caps.estadoSub)}</span>
+          <span class="badge ${subBadgeClass}">${escapeHtml(subStatus)}</span>
         </div>
-        <p style="margin:10px 0 6px;"><strong>Vence:</strong> ${formatDateLabel(sub.fechaVencimiento)} · <strong>0% comisión por reserva</strong> (recibes el 100% de tus reservas).</p>
+        <div class="sub-due-row">
+          <p style="margin:0;"><strong>Vence:</strong> ${formatDateLabel(sub.fechaVencimiento)} · <strong>0% comisión por reserva</strong> (recibes el 100% de tus reservas).</p>
+          <button type="button" class="btn ${necesitaRenovar ? 'btn-primary' : 'btn-outline'} btn-sm" id="btn-sub-goto-pay">${necesitaRenovar ? (subStatus === 'Finalizada' ? 'Volver a suscribirme' : 'Renovar ahora') : 'Renovar o cambiar plan'}</button>
+        </div>
+        ${
+          subStatus === 'En gracia'
+            ? `<div class="notice notice-warn" style="margin-bottom:14px;"><strong>⏳ Período de gracia:</strong> tu suscripción venció. Te quedan <strong>${subLc ? subLc.graciaRestante : Store.REFUND_SLAS.graciaSuscripcionDias} día(s)</strong> para regularizar el pago antes de que tu publicación se suspenda. Envía tu comprobante abajo.</div>`
+            : subStatus === 'Suspendida por pago'
+            ? `<div class="notice" style="margin-bottom:14px; border-color:var(--peligro); background:#fff8f8;"><strong>⛔ Suspendida por falta de pago:</strong> tu publicación está desactivada y no recibe nuevas reservas. Regulariza el pago (envía tu comprobante abajo) para reactivarla. Tus reservas confirmadas siguen vigentes.</div>`
+            : ''
+        }
+        ${
+          subStatus === 'Finalizada'
+            ? `<div class="notice" style="margin-bottom:12px; border-color:var(--peligro); background:#fff8f8;"><strong>Suscripción finalizada:</strong> diste de baja tu plan y el período terminó, así que tu publicación está inactiva. Envía un comprobante abajo para volver a suscribirte.</div>`
+            : `<div class="sub-renew-box" style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:12px; padding:10px 12px; border:1px solid #e0e0e0; border-radius:10px;">
+                <label style="display:flex; gap:8px; align-items:center; margin:0; font-size:0.9rem;">
+                  <input type="checkbox" id="sub-autorenew" ${sub.autoRenovacion === false ? '' : 'checked'}>
+                  <span><strong>Renovación automática</strong> ${sub.autoRenovacion === false ? '· desactivada: mantienes tus beneficios hasta <strong>' + formatDateLabel(sub.fechaVencimiento) + '</strong>' : '· tu plan continúa mes a mes (sin cobros bancarios automáticos)'}</span>
+                </label>
+                <button type="button" class="btn btn-outline btn-sm" id="btn-sub-baja">Dar de baja mi suscripción</button>
+              </div>`
+        }
+      </div>
+
+      <div class="panel-card" id="sub-pay-card">
+        <h3 style="margin:0 0 4px;">Pagar, renovar o cambiar de plan</h3>
+        <p class="field-hint" style="margin:0 0 12px;">Transfiere a la cuenta de BioTour y sube el comprobante. Se valida en el día hábil siguiente.</p>
+        <div class="bank-card">
+          <h4 style="margin-bottom:6px;">Cuenta bancaria BioTour</h4>
+          <p style="margin:3px 0;">${escapeHtml(banco.institucion)} · ${escapeHtml(banco.tipoCuenta)} N° <strong>${escapeHtml(banco.numero)}</strong> · RUT ${escapeHtml(banco.rut)}</p>
+        </div>
+
+        <form id="form-sub-voucher" class="form-grid-3" style="align-items:end;">
+          <div class="field" style="margin-bottom:0;">
+            <label for="sub-plan-select">Plan a pagar</label>
+            <select id="sub-plan-select">
+              ${plans.map((p) => `<option value="${escapeHtml(p.id)}" ${p.id === currentPlan.id ? 'selected' : ''}>${escapeHtml(p.nombre)} — ${p.esCotizable ? (p.precioTexto || 'Conversemos') : formatCLP(p.precioMensual) + '/mes'}</option>`).join('')}
+            </select>
+          </div>
+          <div class="field" style="margin-bottom:0;"><label for="sub-voucher-file">Comprobante</label><input type="file" id="sub-voucher-file" accept="image/*,application/pdf" required></div>
+          <button type="submit" class="btn btn-primary">Enviar comprobante</button>
+        </form>
+      </div>
+
+      <div class="panel-card">
+        <h3 style="margin:0 0 12px;">Planes disponibles</h3>
         <div class="notice notice-info" style="margin-bottom:14px; font-size:0.84rem;">
           <strong>Condiciones de suscripción (T&amp;C Prestadores v1.0):</strong> Valores referenciales sujetos a costos fijos de la plataforma. Vigencia mensual con período de gracia de <strong>${Store.REFUND_SLAS.graciaSuscripcionDias} días corridos</strong> tras vencimiento; sin cobros bancarios automáticos no autorizados. Devolución 100% solo de períodos futuros pagados y no iniciados en máx. <strong>${Store.REFUND_SLAS.devolucionSuscripcionDiasHabiles} días hábiles</strong>.
         </div>
@@ -7050,23 +8576,8 @@
             )
             .join('')}
         </div>
-
-        <div class="bank-card">
-          <h4 style="margin-bottom:6px;">Cuenta bancaria BioTour para renovar o mejorar plan</h4>
-          <p style="margin:3px 0;">${escapeHtml(banco.institucion)} · ${escapeHtml(banco.tipoCuenta)} N° <strong>${escapeHtml(banco.numero)}</strong> · RUT ${escapeHtml(banco.rut)}</p>
-        </div>
-
-        <form id="form-sub-voucher" class="form-grid-3" style="align-items:end;">
-          <div class="field" style="margin-bottom:0;">
-            <label for="sub-plan-select">Cambiar o renovar plan</label>
-            <select id="sub-plan-select">
-              ${plans.map((p) => `<option value="${escapeHtml(p.id)}" ${p.id === currentPlan.id ? 'selected' : ''}>${escapeHtml(p.nombre)} — ${p.esCotizable ? (p.precioTexto || 'Conversemos') : formatCLP(p.precioMensual) + '/mes'}</option>`).join('')}
-            </select>
-          </div>
-          <div class="field" style="margin-bottom:0;"><label for="sub-voucher-file">Comprobante</label><input type="file" id="sub-voucher-file" accept="image/*,application/pdf" required></div>
-          <button type="submit" class="btn btn-primary">Enviar comprobante</button>
-        </form>
       </div>
+      ` : ''}
     `;
 
     const reinstForm = document.getElementById('form-emp-reinstatement');
@@ -7092,14 +8603,58 @@
       });
     }
 
-    document.getElementById('form-sub-voucher').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      try {
-        await Store.submitSubscriptionVoucher(sub.id, document.getElementById('sub-plan-select').value, document.getElementById('sub-voucher-file').files[0]);
-        showToast('Comprobante enviado a Catalina Carrasco.');
-        renderEmprendedorPanel();
-      } catch (err) { showToast(err.message, true); }
-    });
+    const subVoucherForm = document.getElementById('form-sub-voucher');
+    if (subVoucherForm) {
+      subVoucherForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        try {
+          await Store.submitSubscriptionVoucher(sub.id, document.getElementById('sub-plan-select').value, document.getElementById('sub-voucher-file').files[0]);
+          showToast('Comprobante enviado a Catalina Carrasco.');
+          renderEmprendedorPanel();
+        } catch (err) { showToast(err.message, true); }
+      });
+    }
+
+    // "Renovar ahora": lleva directo al formulario de pago, junto al aviso de vencimiento
+    const gotoPayBtn = document.getElementById('btn-sub-goto-pay');
+    if (gotoPayBtn) {
+      gotoPayBtn.addEventListener('click', () => {
+        const payCard = document.getElementById('sub-pay-card');
+        if (!payCard) return;
+        payCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        payCard.classList.add('highlight-pulse');
+        setTimeout(() => payCard.classList.remove('highlight-pulse'), 1600);
+        const sel = document.getElementById('sub-plan-select');
+        if (sel) setTimeout(() => sel.focus({ preventScroll: true }), 450);
+      });
+    }
+
+    const autoRenewChk = document.getElementById('sub-autorenew');
+    if (autoRenewChk) {
+      autoRenewChk.addEventListener('change', async () => {
+        try {
+          await Store.setAutoRenewal(sub.id, autoRenewChk.checked);
+          showToast(autoRenewChk.checked ? 'Renovación automática activada.' : 'Renovación automática desactivada.');
+          renderEmprendedorPanel();
+        } catch (err) { showToast(err.message, true); }
+      });
+    }
+    const bajaBtn = document.getElementById('btn-sub-baja');
+    if (bajaBtn) {
+      bajaBtn.addEventListener('click', async () => {
+        const refund = Store.computeSubscriptionRefund(sub.id);
+        const msg = refund.monto > 0
+          ? `¿Dar de baja tu suscripción? Mantienes los beneficios hasta ${formatDateLabel(sub.fechaVencimiento)}. Se te reembolsarán ${refund.periodosFuturos} período(s) futuro(s) pagado(s): ${formatCLP(refund.monto)} (máx. ${refund.diasHabiles} días hábiles). El período en curso no se reembolsa.`
+          : `¿Dar de baja tu suscripción? Mantienes los beneficios hasta ${formatDateLabel(sub.fechaVencimiento)}; al terminar ese período tu publicación quedará inactiva. No hay períodos futuros por reembolsar.`;
+        if (!(await showConfirmDialog(msg, { okLabel: 'Dar de baja', danger: true }))) return;
+        try {
+          await Store.cancelSubscriptionRenewal(sub.id, 'Baja voluntaria del prestador');
+          await refreshNotificationBadge();
+          showToast('Renovación desactivada. Mantienes los beneficios hasta el fin del período.');
+          renderEmprendedorPanel();
+        } catch (err) { showToast(err.message, true); }
+      });
+    }
   }
 
   /* ========================================================================
@@ -7180,7 +8735,7 @@
     );
     const comunasActivas = activeComunasSet.size;
     const pendingSubVouchers = subs.filter((s) => s.estadoCalculado === 'Pendiente de pago').length;
-    const expiringOrExpiredSubs = subs.filter((s) => s.estadoCalculado === 'Por vencer' || s.estadoCalculado === 'Vencida').length;
+    const expiringOrExpiredSubs = subs.filter((s) => ['Por vencer', 'Vencida', 'En gracia', 'Suspendida por pago'].includes(s.estadoCalculado)).length;
     const directLeads = state.contactosDirectos || [];
     const newDirectLeads = directLeads.filter((d) => d.estado === 'Registrado').length;
     const planesPendingCount = pendingSubVouchers + expiringOrExpiredSubs;
@@ -8178,9 +9733,27 @@
                         <td>${escapeHtml(plan ? plan.nombre : s.planId)}</td>
                         <td>${plan && plan.esCotizable ? 'A medida' : formatCLP(plan ? plan.precioMensual : 0)}</td>
                         <td>${formatDateLabel(s.fechaVencimiento)}</td>
-                        <td><span class="badge ${est === 'Activa' ? 'badge-ok' : 'badge-warn'}">${escapeHtml(est)}</span></td>
+                        <td>
+                          <span class="badge ${est === 'Activa' ? 'badge-ok' : (est === 'Suspendida por pago' || est === 'Vencida' || est === 'Rechazada') ? 'badge-danger' : 'badge-warn'}">${escapeHtml(est)}</span>
+                          ${
+                            s.reembolsoBaja
+                              ? `<div class="field-hint" style="margin:4px 0 0;">Baja voluntaria · ${s.reembolsoBaja.periodosFuturos || 0} período(s) futuro(s): <strong>${formatCLP(s.reembolsoBaja.monto || 0)}</strong> — ${
+                                  s.reembolsoBaja.estado === 'procesado'
+                                    ? '✓ Reembolsado' + (s.reembolsoBaja.comprobante ? ` (${escapeHtml(s.reembolsoBaja.comprobante)})` : '')
+                                    : s.reembolsoBaja.estado === 'pendiente'
+                                    ? '⏳ Pendiente de transferir'
+                                    : 'Sin períodos futuros por reembolsar'
+                                }</div>`
+                              : ''
+                          }
+                        </td>
                         <td>
                           <div class="sheet-actions">
+                            ${
+                              s.reembolsoBaja && s.reembolsoBaja.estado === 'pendiente'
+                                ? `<button type="button" class="btn btn-primary btn-xs" data-sub-refund-done="${escapeHtml(s.id)}">Registrar reembolso (${formatCLP(s.reembolsoBaja.monto || 0)})</button>`
+                                : ''
+                            }
                             ${s.voucher ? `<button type="button" class="btn btn-outline btn-xs" data-view-sub-v="${escapeHtml(s.id)}">Comprobante</button>` : ''}
                             ${
                               est === 'Pendiente de pago'
@@ -8319,6 +9892,16 @@
       await Store.rejectSubscription(btn.getAttribute('data-reject-sub'), 'Rechazada en revisión');
       showToast('Suscripción rechazada.');
       renderAdminPanel();
+    }));
+    container.querySelectorAll('[data-sub-refund-done]').forEach((btn) => btn.addEventListener('click', async () => {
+      const id = btn.getAttribute('data-sub-refund-done');
+      const nota = await showPromptDialog('Registra el reembolso de la baja (referencia de la transferencia):', 'Transferencia de reembolso realizada');
+      if (nota === null) return;
+      try {
+        await Store.markSubscriptionRefundProcessed(id, nota);
+        showToast('Reembolso de suscripción registrado. Se notificó al prestador.');
+        renderAdminPanel();
+      } catch (err) { showToast(err.message, true); }
     }));
   }
 
@@ -8667,7 +10250,7 @@
             <label for="ac-emp">PYME</label>
             <select id="ac-emp">${emps.map((e) => `<option value="${escapeHtml(e.id)}">${escapeHtml(e.nombreComercial)}</option>`).join('')}</select>
           </div>
-          <div class="field"><label for="ac-valor">Descuento (%)</label><input type="number" id="ac-valor" value="10" min="1" required></div>
+          <div class="field"><label for="ac-valor">Descuento (%)</label><input type="number" id="ac-valor" value="10" min="1" max="100" required></div>
           <div class="field"><label for="ac-desc">Descripción</label><input type="text" id="ac-desc" required placeholder="Descuento de campaña"></div>
           <div style="display:flex; align-items:flex-end; margin-bottom:14px;"><button type="submit" class="btn btn-primary btn-block">Publicar cupón</button></div>
         </form>
@@ -9165,11 +10748,20 @@
           correo: document.getElementById('asist-correo').value
         });
         closeModal('modal-afiliacion-asistida');
+        await mostrarClaveTemporal(res.emp.correo, res.claveTemporal);
         showToast(`Ficha asistida "${res.ficha.titulo}" creada y publicada.`);
         await renderAdminPanel();
       } catch (err) { showToast(err.message, true); }
     });
     openModal('modal-afiliacion-asistida');
+  }
+
+  async function mostrarClaveTemporal(correo, clave) {
+    if (!clave) return;
+    await showConfirmDialog(
+      `Cuenta creada. Entrega estos datos al emprendedor: correo ${correo} y clave temporal ${clave}. La clave no se volverá a mostrar; puede cambiarla con "¿Olvidaste tu contraseña?".`,
+      { okLabel: 'Ya la anoté', cancelLabel: 'Cerrar' }
+    );
   }
 
   async function renderAdminAfiliacionesTab(container) {
@@ -9342,13 +10934,15 @@
     bindPaginationEvents('afi', 'afiPage', 'afiSize');
 
     container.querySelectorAll('[data-afi-approve-panel]').forEach((btn) => btn.addEventListener('click', async () => {
-      await Store.approveAffiliation(btn.getAttribute('data-afi-approve-panel'), 'panel');
+      const sol = await Store.approveAffiliation(btn.getAttribute('data-afi-approve-panel'), 'panel');
+      await mostrarClaveTemporal(sol.correo, sol.claveTemporal);
       showToast('Emprendimiento aprobado y publicado en Listado de negocios.');
       await refreshNotificationBadge();
       renderAdminPanel();
     }));
     container.querySelectorAll('[data-afi-approve-phone]').forEach((btn) => btn.addEventListener('click', async () => {
-      await Store.approveAffiliation(btn.getAttribute('data-afi-approve-phone'), 'teléfono');
+      const sol = await Store.approveAffiliation(btn.getAttribute('data-afi-approve-phone'), 'teléfono');
+      await mostrarClaveTemporal(sol.correo, sol.claveTemporal);
       showToast('Confirmado vía teléfono y publicado en Listado de negocios.');
       await refreshNotificationBadge();
       renderAdminPanel();
@@ -9399,6 +10993,10 @@
       openAuthModal('login', 'Inicia sesión con tu cuenta de Emprendedor para acceder a tu panel.');
       return;
     }
+    if (role === 'viajero' && (!appState.currentUser || appState.currentUser.rol !== 'viajero')) {
+      openAuthModal('login', 'Inicia sesión con tu cuenta de Viajero para acceder a tu panel.');
+      return;
+    }
     stopActivePreviewVideo();
     stopCheckoutTimer();
     if (role !== 'cliente') syncDestinoUrl(null, 'replace');
@@ -9410,6 +11008,7 @@
 
     if (role === 'cliente') await renderClientCatalog();
     else if (role === 'emprendedor') await renderEmprendedorPanel();
+    else if (role === 'viajero') await renderViajeroPanel();
     else await renderAdminPanel();
 
     updateFloatingCartButton();
@@ -9726,18 +11325,12 @@
           openModal('modal-emprende');
           return;
         }
+        // Navega al catálogo conservando el carrito (incluso desde la página de carrito o una ficha).
         document.querySelectorAll('[data-header-nav]').forEach((b) => b.classList.toggle('active', b === navBtn));
-        const fichaView = document.getElementById('view-ficha-detalle');
-        if (appState.activeRole !== 'cliente') {
-          await switchRole('cliente');
-        } else if (fichaView && fichaView.classList.contains('active')) {
-          await closeFichaDetail();
-        }
-        appState.filters.modalidad = target;
         appState.filters.chipSelected = target === 'alojamiento' ? 'Hospedajes' : 'Todas';
         clearAssistantConstraints();
+        await goToCatalog(target);
         syncSearchModeUI();
-        await renderClientCatalog();
         const catEl = document.getElementById('catalogo-experiencias');
         if (catEl) catEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
       });
@@ -9844,10 +11437,29 @@
       if (trigger) openModal('modal-emprende');
     });
 
-    // Botón flotante de Carrito -> abre resumen o redirige a login si corresponde
-    const floatingCartBtn = document.getElementById('floating-cart-btn');
-    if (floatingCartBtn) {
-      floatingCartBtn.addEventListener('click', () => openBookingCartModal());
+    // Carrito en cabecera -> el ícono abre/cierra el desplegable (hover lo maneja el CSS)
+    const headerCart = document.getElementById('header-cart');
+    const headerCartBtn = document.getElementById('header-cart-btn');
+    if (headerCart && headerCartBtn) {
+      headerCartBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const isOpen = headerCart.classList.toggle('open');
+        headerCartBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+      });
+      // Cerrar al hacer clic fuera del carrito
+      document.addEventListener('click', (e) => {
+        if (!headerCart.contains(e.target)) {
+          headerCart.classList.remove('open');
+          headerCartBtn.setAttribute('aria-expanded', 'false');
+        }
+      });
+      // Cerrar con Escape
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && headerCart.classList.contains('open')) {
+          headerCart.classList.remove('open');
+          headerCartBtn.setAttribute('aria-expanded', 'false');
+        }
+      });
     }
 
     document.querySelectorAll('[data-search-mode]').forEach((btn) => {
@@ -9929,6 +11541,26 @@
       }
       renderClientCatalog();
     });
+
+    const chipsModoEl = document.getElementById('chips-modo-operacion');
+    if (chipsModoEl) {
+      chipsModoEl.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-chip-modo]');
+        if (!btn) return;
+        appState.filters.modoOperacion = btn.getAttribute('data-chip-modo');
+        appState.filters.fromAssistant = false;
+        renderClientCatalog();
+      });
+    }
+
+    // #6: "Volver al carrito" desde el pop-up de pago → vuelve a la página de carrito.
+    const payProxBack = document.getElementById('btn-pago-prox-volver');
+    if (payProxBack) {
+      payProxBack.addEventListener('click', () => {
+        closeModal('modal-pago-proximamente');
+        openCarritoPage();
+      });
+    }
 
     document.getElementById('emp-selector').addEventListener('change', (e) => {
       appState.empId = e.target.value;
@@ -10217,6 +11849,10 @@
     }
     applyLanguageTranslations();
     bindGlobalEvents();
+    // Los botones ya responden: avisa a services/bootCheck.js que la app inició.
+    // (No espera a la primera vista, que puede depender de servicios externos lentos.)
+    global.__biotourReady = true;
+    if (typeof global.__biotourHideBootError === 'function') global.__biotourHideBootError();
     initSupabaseLiveBridge();
     await refreshNotificationBadge();
     handleGcalReturn();
@@ -10227,6 +11863,7 @@
       await switchRole('admin');
     } else {
       await renderClientCatalog();
+      updateFloatingCartButton();
       const initialDestino = new URLSearchParams(window.location.search).get('destino');
       if (initialDestino) {
         await openFichaDetail(initialDestino, { skipHistory: true });
