@@ -2249,8 +2249,6 @@
           [isoDateOffset(7)]: { estado: 'ocupado', reservaId: 'res-seed-2' },
           [dProx2Ini]: { estado: 'ocupado', reservaId: 'res-seed-prox2' },
           [isoDateOffset(11)]: { estado: 'ocupado', reservaId: 'res-seed-prox2' },
-          [dPend1Ini]: { estado: 'pendiente', reservaId: 'res-seed-1' },
-          [isoDateOffset(15)]: { estado: 'pendiente', reservaId: 'res-seed-1' },
           [dPend2Ini]: { estado: 'pendiente', reservaId: 'res-seed-p2' },
           [isoDateOffset(19)]: { estado: 'pendiente', reservaId: 'res-seed-p2' }
         },
@@ -2345,8 +2343,8 @@
           clienteNombre: 'Andrea Valenzuela',
           clienteEmail: 'andrea@correo.cl',
           clienteTelefono: '+56 9 7781 2240',
-          fechaInicio: dPend1Ini,
-          fechaFin: dPend1Fin,
+          fechaInicio: isoDateOffset(-5),
+          fechaFin: isoDateOffset(-3),
           noches: 2,
           personas: 2,
           tarifaTipo: 'Cabaña 2 personas',
@@ -2359,19 +2357,14 @@
           totalTransferir: 105400,
           montoAnticipo50: 52700,
           saldoPendiente50: 52700,
-          montoRealRecibido: null,
-          estado: 'Pendiente',
-          porVencer24h: true,
-          voucher1: {
-            fileName: 'voucher1-anticipo-andrea.jpg',
-            mimeType: 'image/jpeg',
-            blobKey: null,
-            previewUrl: './assets/hero.jpg',
-            uploadedAt: hoursAgoIso(30)
-          },
-          voucher2Recibido: false,
+          montoRealRecibido: 105400,
+          metodoPago: 'kushki',
+          estado: 'Completada',
+          porVencer24h: false,
+          voucher1: null,
+          voucher2Recibido: true,
           voucher2Nota: '',
-          createdAt: hoursAgoIso(30),
+          createdAt: hoursAgoIso(24 * 8),
           notas: 'Solicita tinaja temperada para el sábado.'
         },
         {
@@ -4496,6 +4489,18 @@
       }
       if (filters.comuna && filters.comuna !== 'Todas') {
         list = list.filter((f) => f.comuna === filters.comuna);
+      }
+      if (filters.modoOperacion && filters.modoOperacion !== 'todos') {
+        const emprendimientos = state.emprendedores || [];
+        const Formalizacion = (typeof window !== 'undefined' && window.BioTourFormalizacion) || null;
+        const puedeReservar = (f) => {
+          const emp = emprendimientos.find((e) => e.id === f.emprendedorId);
+          if (Formalizacion) return Formalizacion.getOperatingMode(emp).canUseBookings;
+          return Boolean(emp && (emp.esEmpresa || emp.tieneInicioActividades || emp.rutEmpresa));
+        };
+        list = list.filter((f) =>
+          filters.modoOperacion === 'vitrina' ? !puedeReservar(f) : puedeReservar(f)
+        );
       }
       if (filters.categoria && filters.categoria !== 'Todas') {
         list = list.filter(

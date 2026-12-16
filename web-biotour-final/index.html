@@ -200,21 +200,19 @@
 
         <div class="chip-row" id="chips-categorias" aria-label="Filtro rápido por categoría"></div>
 
+        <div class="chip-row" id="chips-modo-operacion" aria-label="Filtro por tipo de emprendimiento"></div>
+
         <div id="active-filter-banner" class="notice notice-info" style="display:none;"></div>
 
         <div class="cards-grid" id="fichas-grid"></div>
 
         <div class="trust-strip" data-tour="client-trust" aria-label="Cómo funciona BioTour">
           <div class="trust-card">
-            <h3 id="trust-1-title">1. Reserva 50% y 50% al llegar</h3>
-            <p id="trust-1-desc">Abonas el 50% de anticipo al enviar tu comprobante y el 50% restante al llegar al recinto.</p>
-          </div>
-          <div class="trust-card">
-            <h3 id="trust-2-title">2. Elige unidades a tu medida</h3>
+            <h3 id="trust-2-title">1. Elige unidades a tu medida</h3>
             <p id="trust-2-desc">Combina cabañas por capacidad y experiencias por horario en un mismo carrito.</p>
           </div>
           <div class="trust-card">
-            <h3 id="trust-3-title">3. Asistencia oficial BioTour</h3>
+            <h3 id="trust-3-title">2. Asistencia oficial BioTour</h3>
             <p id="trust-3-desc">¿Tienes dudas antes de reservar? Escribe directo al WhatsApp oficial de BioTour.</p>
           </div>
         </div>
@@ -225,6 +223,11 @@
          VISTA PÁGINA COMPLETA: FICHA DEL EMPRENDIMIENTO Y RESERVA
          ========================================================= -->
     <section id="view-ficha-detalle" class="role-view" aria-label="Detalle completo del emprendimiento y reserva"></section>
+
+    <!-- =========================================================
+         VISTA PÁGINA COMPLETA: CARRITO Y PAGO EN LÍNEA
+         ========================================================= -->
+    <section id="view-carrito" class="role-view" aria-label="Carrito y pago en línea"></section>
 
     <!-- =========================================================
          ROL 2: PANEL MÓVIL EMPRENDEDOR (PYME)
@@ -581,6 +584,20 @@
         <button type="button" class="modal-close" data-close-modal="modal-booking-cart" aria-label="Cerrar">&times;</button>
       </div>
       <div class="modal-body" id="booking-cart-body"></div>
+    </div>
+  </div>
+
+  <!-- Modal: Pago en línea "próximamente" (al elegir medio de pago) -->
+  <div class="modal-backdrop" id="modal-pago-proximamente" role="dialog" aria-modal="true" aria-labelledby="pago-prox-title">
+    <div class="modal-box" style="max-width:460px;">
+      <div class="modal-header">
+        <h2 id="pago-prox-title" style="margin:0;">Pago en línea · Próximamente</h2>
+        <button type="button" class="modal-close" data-close-modal="modal-pago-proximamente" aria-label="Cerrar">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p id="pago-prox-body" style="margin:0 0 16px;">El pago en línea se habilitará muy pronto.</p>
+        <button type="button" class="btn btn-primary btn-block" id="btn-pago-prox-volver">Volver al carrito</button>
+      </div>
     </div>
   </div>
 

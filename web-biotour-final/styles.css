@@ -5755,7 +5755,65 @@ button.today-rail-row:hover {
   font-size: 0.86rem;
   color: var(--texto-suave, #6b6b5f);
   text-align: center;
-  padding: 8px 0;
+  padding: 8px 2px 12px;
+  white-space: normal;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+/* Botones deshabilitados (p. ej. medios de pago sin aceptar T&C) */
+.btn:disabled,
+.btn[disabled] {
+  opacity: 0.5;
+  cursor: not-allowed;
+  filter: grayscale(0.2);
+}
+
+/* Página de carrito (reemplaza el antiguo pop-up de checkout) */
+.carrito-page {
+  padding: 24px 0 48px;
+}
+.carrito-page-title {
+  margin: 14px 0 2px;
+  font-size: 1.6rem;
+}
+.carrito-page-sub {
+  margin: 0 0 18px;
+}
+.carrito-page-card {
+  max-width: 640px;
+}
+.carrito-page .booking-sticky-card {
+  background: #fff;
+  border: 1px solid var(--borde, #e3e0d2);
+  border-radius: 16px;
+  padding: 20px;
+  box-shadow: 0 10px 30px rgba(33, 44, 2, 0.08);
+}
+
+/* Términos y condiciones en línea (dentro del checkout) */
+.inline-terms-box {
+  margin: 8px 0 4px;
+  border: 1px solid var(--borde, #e3e0d2);
+  border-radius: 12px;
+  background: var(--surface-subtle, #f6f5ee);
+  padding: 12px 14px;
+  max-height: 260px;
+  overflow-y: auto;
+}
+.inline-terms-box[hidden] {
+  display: none;
+}
+.inline-terms-list {
+  margin: 8px 0 10px;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.inline-terms-list li {
+  font-size: 0.84rem;
+  line-height: 1.4;
 }
 
 /* Jerarquía visual plana en paneles (evitar cajas dentro de cajas) */
