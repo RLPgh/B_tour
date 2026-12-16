@@ -7,7 +7,7 @@
 (function (global) {
   'use strict';
 
-  const STATE_KEY = 'biotour_state_v9';
+  const STATE_KEY = 'biotour_state_v14';
   const DB_NAME = 'biotour_media_db';
   const DB_VERSION = 1;
   const BLOB_STORE = 'media_blobs';
@@ -327,9 +327,9 @@
     const horas = isNaN(start.getTime()) ? 0 : (start - now) / 3600000;
 
     const base = Number(
-      reserva && reserva.montoRealRecibido != null ? reserva.montoRealRecibido
-      : reserva && reserva.montoAnticipo50 != null ? reserva.montoAnticipo50
-      : Math.round(((reserva && reserva.totalTransferir) || 0) * 0.5)
+      reserva && reserva.montoRealRecibido != null
+        ? reserva.montoRealRecibido
+        : (reserva && reserva.totalTransferir) || 0
     );
 
     let pct = 0;
@@ -436,7 +436,7 @@
   function cuposDisponibles(state, ficha, unit, fecha, slot = null, excluirId = null) {
     const disp = state.disponibilidad[ficha.id] || {};
     const hora = horarioDe(slot);
-    const cerrado = [fecha, makeAvailabilityKey(fecha, null, unit.id), makeAvailabilityKey(fecha, hora, unit.id)]
+    const cerrado = [fecha, makeAvailabilityKey(fecha, hora, null), makeAvailabilityKey(fecha, null, unit.id), makeAvailabilityKey(fecha, hora, unit.id)]
       .some((k) => disp[k] && disp[k].estado === 'manual');
     if (cerrado) return 0;
     const total = cuposDe(unit, hora);
@@ -814,6 +814,8 @@
     const desgloseLineas = [];
     const itemsResueltos = [];
     const serviciosAdicionalesResueltos = [];
+    let personasEstadia = 0;
+    let personasExp = 0;
 
     items.forEach((it) => {
       const unitDef = units.find((u) => u.id === it.unidadId);
@@ -822,8 +824,14 @@
       const baseRate = unitDef ? Number(unitDef.precioBase) || 0 : Number(it.precioUnitario) || 0;
       const qty = Math.max(1, Number(it.cantidad) || 1);
       const slot = tipo === 'experiencia' ? (it.bloqueHorario || (unitDef && unitDef.bloquesHorarios && unitDef.bloquesHorarios[0]) || 'Día completo') : null;
-      const paxPerUnit = unitDef && unitDef.porPersona ? Math.max(1, Number(it.personas) || 2) : (unitDef ? unitDef.capacidad : 2);
-      totalPersonas += qty * (unitDef && unitDef.porPersona ? paxPerUnit : (unitDef ? unitDef.capacidad : 2));
+      const maxCap = unitDef ? Math.max(1, Number(unitDef.capacidad) || 2) : 2;
+      const paxPerUnit = unitDef && unitDef.porPersona ? Math.min(maxCap, Math.max(1, Number(it.personas) || 2)) : maxCap;
+      if (tipo === 'alojamiento') {
+        personasEstadia += qty * maxCap;
+      } else {
+        personasExp += qty * paxPerUnit;
+      }
+      totalPersonas = Math.max(personasEstadia, personasExp, 1);
 
       let lineTotal = 0;
       if (tipo === 'alojamiento') {
@@ -869,7 +877,7 @@
           subtotal: lineTotal
         });
       } else {
-        const pax = unitDef && unitDef.porPersona ? Math.max(1, Number(it.personas) || 2) : 1;
+        const pax = unitDef && unitDef.porPersona ? Math.min(maxCap, Math.max(1, Number(it.personas) || 2)) : 1;
         let rate = baseRate;
         const slotRule = activeRules.find(
           (r) =>
@@ -1449,6 +1457,126 @@
           fechaSuspension: null,
           motivoSuspension: '',
           reincorporacion: null
+        },
+        {
+          id: 'emp-saltolaja',
+          nombreComercial: 'Cabañas & Mirador Salto del Laja',
+          titular: 'Rodrigo Sandoval',
+          comuna: 'Cabrero',
+          telefono: '+56 9 7412 8830',
+          correo: 'reservas@miradorsaltodellaja.cl',
+          rutTipo: 'empresa',
+          rut: '77.412.880-5',
+          esEmpresa: true,
+          unidadesIniciales: 2,
+          unidadesActuales: 5,
+          onboarding: { completed: true, servicios: ['alojamiento', 'evento_dia'], metodosFechas: ['google'], metodoFechas: 'google', temporadaPreset: 'verano', aplicaParejasAuto: true },
+          banco: { institucion: 'Banco de Chile', tipoCuenta: 'Cuenta Corriente', numero: '00-412-88301-0', titular: 'Mirador Salto del Laja SpA', rut: '77.412.880-5', correoComprobante: 'reservas@miradorsaltodellaja.cl' },
+          googleCalendar: { conectado: true, cuentaEmail: 'reservas@miradorsaltodellaja.cl', calendarId: 'primary', syncBidireccional: true, ultimaSincronizacion: hoursAgoIso(2) },
+          estadoPermanencia: 'excelente',
+          fechaSuspension: null,
+          motivoSuspension: '',
+          reincorporacion: null
+        },
+        {
+          id: 'emp-quilaco-kayak',
+          nombreComercial: 'Kayak & Río Claro Quilaco',
+          titular: 'Daniela Aravena',
+          comuna: 'Quilaco',
+          telefono: '+56 9 8521 4409',
+          correo: 'hola@rioclarokawak.cl',
+          rutTipo: 'empresa',
+          rut: '76.982.114-K',
+          esEmpresa: true,
+          unidadesIniciales: 1,
+          unidadesActuales: 3,
+          onboarding: { completed: true, servicios: ['evento_dia'], metodosFechas: ['manual'], metodoFechas: 'manual', temporadaPreset: 'verano', aplicaParejasAuto: false },
+          banco: { institucion: 'BancoEstado', tipoCuenta: 'Cuenta RUT', numero: '18521440', titular: 'Daniela Aravena', rut: '18.521.440-9', correoComprobante: 'hola@rioclarokawak.cl' },
+          googleCalendar: { conectado: false, cuentaEmail: '', calendarId: 'primary', syncBidireccional: false, ultimaSincronizacion: null },
+          estadoPermanencia: 'excelente',
+          fechaSuspension: null,
+          motivoSuspension: '',
+          reincorporacion: null
+        },
+        {
+          id: 'emp-yumbel',
+          nombreComercial: 'Fogón & Viñas de Yumbel',
+          titular: 'Patricia Morales',
+          comuna: 'Yumbel',
+          telefono: '+56 9 9104 3372',
+          correo: 'contacto@fogonyumbel.cl',
+          rutTipo: 'empresa',
+          rut: '77.104.337-2',
+          esEmpresa: true,
+          unidadesIniciales: 1,
+          unidadesActuales: 2,
+          onboarding: { completed: true, servicios: ['alojamiento', 'evento_dia'], metodosFechas: ['manual'], metodoFechas: 'manual', temporadaPreset: 'verano', aplicaParejasAuto: false },
+          banco: { institucion: 'Banco Santander', tipoCuenta: 'Cuenta Vista', numero: '71-043372-8', titular: 'Fogón de Yumbel Ltda.', rut: '77.104.337-2', correoComprobante: 'contacto@fogonyumbel.cl' },
+          googleCalendar: { conectado: false, cuentaEmail: '', calendarId: 'primary', syncBidireccional: false, ultimaSincronizacion: null },
+          estadoPermanencia: 'excelente',
+          fechaSuspension: null,
+          motivoSuspension: '',
+          reincorporacion: null
+        },
+        {
+          id: 'emp-mulchen',
+          nombreComercial: 'Tinajas del Bosque Mulchén',
+          titular: 'Héctor Riffo',
+          comuna: 'Mulchén',
+          telefono: '+56 9 6843 2219',
+          correo: 'tinajasmulchen@gmail.com',
+          rutTipo: 'personal',
+          rut: '14.843.221-9',
+          esEmpresa: false,
+          unidadesIniciales: 1,
+          unidadesActuales: 2,
+          onboarding: { completed: true, servicios: ['alojamiento', 'evento_dia'], metodosFechas: ['manual'], metodoFechas: 'manual', temporadaPreset: 'verano', aplicaParejasAuto: false },
+          banco: { institucion: 'BancoEstado', tipoCuenta: 'Cuenta RUT', numero: '14843221', titular: 'Héctor Riffo', rut: '14.843.221-9', correoComprobante: 'tinajasmulchen@gmail.com' },
+          googleCalendar: { conectado: false, cuentaEmail: '', calendarId: 'primary', syncBidireccional: false, ultimaSincronizacion: null },
+          estadoPermanencia: 'nuevo',
+          fechaSuspension: null,
+          motivoSuspension: '',
+          reincorporacion: null
+        },
+        {
+          id: 'emp-nacimiento',
+          nombreComercial: 'Alfarería & Cabañas de Nacimiento',
+          titular: 'Carmen Villalobos',
+          comuna: 'Nacimiento',
+          telefono: '+56 9 7781 5520',
+          correo: 'taller@alfarerianacimiento.cl',
+          rutTipo: 'empresa',
+          rut: '76.781.552-3',
+          esEmpresa: true,
+          unidadesIniciales: 1,
+          unidadesActuales: 2,
+          onboarding: { completed: true, servicios: ['alojamiento', 'evento_dia'], metodosFechas: ['manual'], metodoFechas: 'manual', temporadaPreset: 'verano', aplicaParejasAuto: false },
+          banco: { institucion: 'BancoEstado', tipoCuenta: 'Cuenta RUT', numero: '15781552', titular: 'Carmen Villalobos', rut: '15.781.552-3', correoComprobante: 'taller@alfarerianacimiento.cl' },
+          googleCalendar: { conectado: false, cuentaEmail: '', calendarId: 'primary', syncBidireccional: false, ultimaSincronizacion: null },
+          estadoPermanencia: 'excelente',
+          fechaSuspension: null,
+          motivoSuspension: '',
+          reincorporacion: null
+        },
+        {
+          id: 'emp-tucapel',
+          nombreComercial: 'Senderos & Refugio Tucapel',
+          titular: 'Esteban Valenzuela',
+          comuna: 'Tucapel',
+          telefono: '+56 9 8432 1907',
+          correo: 'hola@refugiotucapel.cl',
+          rutTipo: 'empresa',
+          rut: '77.432.190-7',
+          esEmpresa: true,
+          unidadesIniciales: 2,
+          unidadesActuales: 3,
+          onboarding: { completed: true, servicios: ['alojamiento', 'evento_dia'], metodosFechas: ['manual'], metodoFechas: 'manual', temporadaPreset: 'verano', aplicaParejasAuto: true },
+          banco: { institucion: 'Banco de Chile', tipoCuenta: 'Cuenta Vista', numero: '00-843-21907-1', titular: 'Refugio Tucapel SpA', rut: '77.432.190-7', correoComprobante: 'hola@refugiotucapel.cl' },
+          googleCalendar: { conectado: false, cuentaEmail: '', calendarId: 'primary', syncBidireccional: false, ultimaSincronizacion: null },
+          estadoPermanencia: 'excelente',
+          fechaSuspension: null,
+          motivoSuspension: '',
+          reincorporacion: null
         }
       ],
       fichas: [
@@ -1999,6 +2127,220 @@
             totalResenas: 0,
             resenasDestacadas: []
           }
+        },
+        {
+          id: 'ficha-saltolaja',
+          emprendedorId: 'emp-saltolaja',
+          titulo: 'Cabañas & Mirador Salto del Laja',
+          subtitulo: 'Cabañas familiares con terraza directa hacia las cascadas del Salto del Laja',
+          descripcion: 'Alojamiento equipado a pasos del Salto del Laja con estacionamiento privado, quincho, sendero mirador y desayuno campestre opcional.',
+          comuna: 'Cabrero',
+          categoria: 'Cabañas',
+          categoriasExtra: ['Paseos y Eventos', 'Tinajas y Spa'],
+          modalidades: ['alojamiento', 'evento_dia'],
+          tipoEventoDia: 'Paseos y Eventos',
+          horarioDia: '10:00 – 19:00',
+          politicaCancelacion: 'flexible',
+          tarifaBaja: 78000,
+          tarifaAlta: 108000,
+          tarifaParejas: 69000,
+          tarifaDiaPersona: 18000,
+          porcentajeAnticipoExperiencia: 50,
+          unidades: [
+            { id: 'uni-sl-cab4', nombre: 'Cabaña Mirador 4 personas', tipo: 'alojamiento', capacidad: 4, stock: 3, precioBase: 78000, descripcion: 'Vista a vegetación nativa, cocina equipada y terraza privada.', activo: true, porPersona: false },
+            { id: 'uni-sl-paseo', nombre: 'Paseo guiado + acceso mirador privado', tipo: 'experiencia', capacidad: 12, stock: 2, precioBase: 18000, descripcion: 'Recorrido fotográfico por el cañón del Laja con guía local.', activo: true, porPersona: true, bloquesHorarios: ['Mañana (10:30–13:00)', 'Tarde (15:30–18:00)'] }
+          ],
+          metricasCtr: { vistasFicha: 245, clicsUnidad: 92 },
+          minNoches: 1,
+          capacidadMax: 6,
+          capacidadEventos: 25,
+          horarioCheckIn: '15:00',
+          horarioCheckOut: '12:00',
+          servicios: ['Estacionamiento privado', 'Terraza mirador', 'Quincho equipado', 'Wi-Fi fibra'],
+          accesibilidad: ['Estacionamiento plano junto a cabaña', 'Apto para familias y niños'],
+          destacado: true,
+          publicada: true,
+          imagenPortada: './assets/salto-laja.jpg',
+          serviciosAdicionales: [],
+          googleReviews: { conectado: true, placeUrl: 'https://maps.google.com/?q=Salto+del+Laja+Chile', promedio: 4.8, totalResenas: 42, resenasDestacadas: [] }
+        },
+        {
+          id: 'ficha-quilaco-kayak',
+          emprendedorId: 'emp-quilaco-kayak',
+          titulo: 'Kayak & Río Claro Quilaco',
+          subtitulo: 'Travesías en kayak y rafting suave por aguas turquesas de la precordillera',
+          descripcion: 'Salidas guiadas en kayak doble y balsa familiar con equipamiento completo certificado, instrucción previa y snack regional al finalizar.',
+          comuna: 'Quilaco',
+          categoria: 'Aventura y Rafting',
+          categoriasExtra: ['Aventura y Rafting', 'Trekking y Senderos'],
+          modalidades: ['evento_dia'],
+          tipoEventoDia: 'Aventura y Rafting',
+          horarioDia: '09:30 – 18:00',
+          politicaCancelacion: 'moderada',
+          tarifaBaja: 29000,
+          tarifaAlta: 35000,
+          tarifaParejas: 29000,
+          tarifaDiaPersona: 29000,
+          porcentajeAnticipoExperiencia: 50,
+          unidades: [
+            { id: 'uni-qk-kayak', nombre: 'Travesía Kayak Río Claro (2,5 h)', tipo: 'experiencia', capacidad: 10, stock: 2, precioBase: 29000, descripcion: 'Incluye kayak, chaleco, casco, traje neopreno y guía certificado.', activo: true, porPersona: true, bloquesHorarios: ['Mañana (10:00–12:30)', 'Tarde (15:00–17:30)'] }
+          ],
+          metricasCtr: { vistasFicha: 184, clicsUnidad: 67 },
+          minNoches: 1,
+          capacidadMax: 10,
+          capacidadEventos: 20,
+          horarioCheckIn: '09:30',
+          horarioCheckOut: '18:00',
+          servicios: ['Guías certificados', 'Equipamiento completo', 'Estacionamiento', 'Snack local'],
+          accesibilidad: ['Apto para principiantes y familias'],
+          destacado: false,
+          publicada: true,
+          imagenPortada: './assets/quilaco-rio.jpg',
+          serviciosAdicionales: [],
+          googleReviews: { conectado: false, placeUrl: '', promedio: null, totalResenas: 0, resenasDestacadas: [] }
+        },
+        {
+          id: 'ficha-yumbel',
+          emprendedorId: 'emp-yumbel',
+          titulo: 'Fogón & Viñas de Yumbel',
+          subtitulo: 'Gastronomía campesina al aire libre, cata de cepas patrimoniales y descanso rural',
+          descripcion: 'Mesa campestre con pan amasado, asado al palo, vinos del secano interior de Yumbel y opción de estadía en casa patronal restaurada.',
+          comuna: 'Yumbel',
+          categoria: 'Gastronomía Local',
+          categoriasExtra: ['Gastronomía Local', 'Turismo Cultural y Rural'],
+          modalidades: ['alojamiento', 'evento_dia'],
+          tipoEventoDia: 'Gastronomía Local',
+          horarioDia: '12:00 – 20:00',
+          politicaCancelacion: 'flexible',
+          tarifaBaja: 64000,
+          tarifaAlta: 82000,
+          tarifaParejas: 58000,
+          tarifaDiaPersona: 24000,
+          porcentajeAnticipoExperiencia: 50,
+          unidades: [
+            { id: 'uni-yu-almuerzo', nombre: 'Almuerzo campestre + cata de vinos locales', tipo: 'experiencia', capacidad: 16, stock: 2, precioBase: 24000, descripcion: 'Menú 3 tiempos con ingredientes locales y recorrido por viñedo.', activo: true, porPersona: true, bloquesHorarios: ['Almuerzo (13:00–16:00)', 'Atardecer (17:00–20:00)'] },
+            { id: 'uni-yu-hab', nombre: 'Habitación Casa Patronal (2 personas)', tipo: 'alojamiento', capacidad: 2, stock: 2, precioBase: 64000, descripcion: 'Desayuno de campo incluido y vista a los viñedos.', activo: true, porPersona: false }
+          ],
+          metricasCtr: { vistasFicha: 152, clicsUnidad: 49 },
+          minNoches: 1,
+          capacidadMax: 4,
+          capacidadEventos: 30,
+          horarioCheckIn: '14:00',
+          horarioCheckOut: '12:00',
+          servicios: ['Gastronomía típica', 'Cata de vinos', 'Estacionamiento', 'Terraza sombreada'],
+          accesibilidad: ['Acceso plano para adultos mayores'],
+          destacado: false,
+          publicada: true,
+          imagenPortada: './assets/yumbel-campo.jpg',
+          serviciosAdicionales: [],
+          googleReviews: { conectado: false, placeUrl: '', promedio: null, totalResenas: 0, resenasDestacadas: [] }
+        },
+        {
+          id: 'ficha-mulchen',
+          emprendedorId: 'emp-mulchen',
+          titulo: 'Tinajas del Bosque Mulchén',
+          subtitulo: 'Cabaña rústica con tinaja de ciprés a leña en bosque nativo (Modo Vitrina)',
+          descripcion: 'Espacio tranquilo para desconexión en pareja o familia en Mulchén. Emprendimiento en proceso de formalización con atención directa por WhatsApp.',
+          comuna: 'Mulchén',
+          categoria: 'Tinajas y Spa',
+          categoriasExtra: ['Tinajas y Spa', 'Cabañas'],
+          modalidades: ['alojamiento', 'evento_dia'],
+          tipoEventoDia: 'Tinajas y Spa',
+          horarioDia: '11:00 – 21:00',
+          politicaCancelacion: 'flexible',
+          tarifaBaja: 55000,
+          tarifaAlta: 70000,
+          tarifaParejas: 55000,
+          tarifaDiaPersona: 16000,
+          porcentajeAnticipoExperiencia: 50,
+          unidades: [
+            { id: 'uni-mu-cab', nombre: 'Cabaña Bosque + Tinaja 2–4 personas', tipo: 'alojamiento', capacidad: 4, stock: 1, precioBase: 55000, descripcion: 'Consulta disponibilidad y tarifas directamente por WhatsApp.', activo: true, porPersona: false }
+          ],
+          metricasCtr: { vistasFicha: 98, clicsUnidad: 31 },
+          minNoches: 1,
+          capacidadMax: 4,
+          capacidadEventos: 8,
+          horarioCheckIn: '15:00',
+          horarioCheckOut: '12:00',
+          servicios: ['Tinaja a leña', 'Bosque nativo', 'Estacionamiento'],
+          accesibilidad: ['Entorno tranquilo libre de ruido'],
+          destacado: false,
+          publicada: true,
+          imagenPortada: './assets/bosque.jpg',
+          serviciosAdicionales: [],
+          googleReviews: { conectado: false, placeUrl: '', promedio: null, totalResenas: 0, resenasDestacadas: [] }
+        },
+        {
+          id: 'ficha-nacimiento',
+          emprendedorId: 'emp-nacimiento',
+          titulo: 'Alfarería & Cabañas de Nacimiento',
+          subtitulo: 'Talleres de greda patrimonial, hospedaje rural y sabores del río Vergara',
+          descripcion: 'Vive la tradición alfarera de Nacimiento con talleres guiados en torno, estadía en cabañas familiares y desayuno artesanal.',
+          comuna: 'Nacimiento',
+          categoria: 'Turismo Cultural y Rural',
+          categoriasExtra: ['Turismo Cultural y Rural', 'Cabañas'],
+          modalidades: ['alojamiento', 'evento_dia'],
+          tipoEventoDia: 'Turismo Cultural y Rural',
+          horarioDia: '10:00 – 18:30',
+          politicaCancelacion: 'flexible',
+          tarifaBaja: 62000,
+          tarifaAlta: 78000,
+          tarifaParejas: 56000,
+          tarifaDiaPersona: 19000,
+          porcentajeAnticipoExperiencia: 50,
+          unidades: [
+            { id: 'uni-nac-cab', nombre: 'Cabaña Patrimonial 4 personas', tipo: 'alojamiento', capacidad: 4, stock: 2, precioBase: 62000, descripcion: 'Cabaña equipada con terraza y acceso al taller.', activo: true, porPersona: false },
+            { id: 'uni-nac-taller', nombre: 'Taller de alfarería en greda (2 h)', tipo: 'experiencia', capacidad: 10, stock: 2, precioBase: 19000, descripcion: 'Incluye materiales, pieza cocida y once campesina.', activo: true, porPersona: true, bloquesHorarios: ['Mañana (10:30–12:30)', 'Tarde (15:30–17:30)'] }
+          ],
+          metricasCtr: { vistasFicha: 118, clicsUnidad: 39 },
+          minNoches: 1,
+          capacidadMax: 4,
+          capacidadEventos: 16,
+          horarioCheckIn: '15:00',
+          horarioCheckOut: '12:00',
+          servicios: ['Taller de greda', 'Desayuno artesanal', 'Estacionamiento', 'Wi-Fi'],
+          accesibilidad: ['Acceso plano al taller'],
+          destacado: false,
+          publicada: true,
+          imagenPortada: './assets/yumbel-campo.jpg',
+          serviciosAdicionales: [],
+          googleReviews: { conectado: false, placeUrl: '', promedio: null, totalResenas: 0, resenasDestacadas: [] }
+        },
+        {
+          id: 'ficha-tucapel',
+          emprendedorId: 'emp-tucapel',
+          titulo: 'Senderos & Refugio Tucapel',
+          subtitulo: 'Trekking guiado por precordillera de Huépil y cabañas con chimenea a leña',
+          descripcion: 'Punto de partida ideal para rutas cordilleranas en Tucapel y Laguna del Laja, con refugio calefaccionado y guías locales.',
+          comuna: 'Tucapel',
+          categoria: 'Trekking y Senderos',
+          categoriasExtra: ['Trekking y Senderos', 'Cabañas'],
+          modalidades: ['alojamiento', 'evento_dia'],
+          tipoEventoDia: 'Trekking y Senderos',
+          horarioDia: '08:30 – 18:00',
+          politicaCancelacion: 'moderada',
+          tarifaBaja: 72000,
+          tarifaAlta: 94000,
+          tarifaParejas: 65000,
+          tarifaDiaPersona: 22000,
+          porcentajeAnticipoExperiencia: 50,
+          unidades: [
+            { id: 'uni-tuc-ref', nombre: 'Refugio Cordillera 4 personas', tipo: 'alojamiento', capacidad: 4, stock: 2, precioBase: 72000, descripcion: 'Chimenea a leña, cocina completa y vista a la precordillera.', activo: true, porPersona: false },
+            { id: 'uni-tuc-trek', nombre: 'Trekking guiado Precordillera (4 h)', tipo: 'experiencia', capacidad: 12, stock: 2, precioBase: 22000, descripcion: 'Ruta interpretativa de flora nativa con bastones y colación.', activo: true, porPersona: true, bloquesHorarios: ['Mañana (09:00–13:00)', 'Tarde (14:00–18:00)'] }
+          ],
+          metricasCtr: { vistasFicha: 134, clicsUnidad: 46 },
+          minNoches: 1,
+          capacidadMax: 6,
+          capacidadEventos: 18,
+          horarioCheckIn: '15:00',
+          horarioCheckOut: '12:00',
+          servicios: ['Chimenea a leña', 'Guías locales', 'Estacionamiento', 'Senderos privados'],
+          accesibilidad: ['Rutas nivel familiar y medio'],
+          destacado: false,
+          publicada: true,
+          imagenPortada: './assets/montana.jpg',
+          serviciosAdicionales: [],
+          googleReviews: { conectado: false, placeUrl: '', promedio: null, totalResenas: 0, resenasDestacadas: [] }
         }
       ],
       destacadosPortada: [
@@ -2022,6 +2364,18 @@
           subtitulo: 'Escapadas cordilleranas y tinajas de ciprés frente al volcán',
           fechaInicio: isoDateOffset(-1),
           fechaFin: isoDateOffset(14),
+          dias: 15,
+          montoPagado: 14990,
+          activo: true
+        },
+        {
+          id: 'port-sl-1',
+          fichaId: 'ficha-saltolaja',
+          emprendedorId: 'emp-saltolaja',
+          titulo: 'Cabañas & Mirador Salto del Laja',
+          subtitulo: 'Cabañas familiares con terraza directa hacia las cascadas del Salto del Laja',
+          fechaInicio: isoDateOffset(-2),
+          fechaFin: isoDateOffset(13),
           dias: 15,
           montoPagado: 14990,
           activo: true
@@ -3516,10 +3870,10 @@
         },
         {
           id: 'not-4',
-          tipo: 'reserva_50_50',
+          tipo: 'reserva_nueva',
           destinatarioRol: 'emprendedor',
-          titulo: 'Nueva reserva 50/50 pendiente (BT-2026-4155)',
-          detalle: 'Rodrigo Sandoval adjuntó Voucher 1 (50% anticipo). Saldo 50% al llegar.',
+          titulo: 'Nueva reserva pendiente (BT-2026-4155)',
+          detalle: 'Rodrigo Sandoval adjuntó comprobante de pago total (100%).',
           leida: false,
           createdAt: hoursAgoIso(2)
         }
@@ -3538,14 +3892,14 @@
           id: 'aud-1',
           fecha: isoDateOffset(-1) + 'T19:22:00Z',
           actor: 'Viajero (Andrea Valenzuela)',
-          accion: 'Solicitud de reserva 50/50',
-          detalle: 'Código BT-2026-4108 en Complejo Turístico Huicaleifu (Voucher 1 adjunto).'
+          accion: 'Solicitud de reserva',
+          detalle: 'Código BT-2026-4108 en Complejo Turístico Huicaleifu (comprobante de pago total adjunto).'
         },
         {
           id: 'aud-2',
           fecha: isoDateOffset(-3) + 'T12:15:00Z',
           actor: 'Emprendedor (Parcela Familiar Río Biobío)',
-          accion: 'Voucher 1 aprobado',
+          accion: 'Pago aprobado',
           detalle: 'Reserva BT-2026-3912 pasó a estado Reservado.'
         },
         {
@@ -3591,12 +3945,28 @@
   }
 
   /* ---------- Carga y guardado de estado ---------- */
+  function normalizeFullPaymentModel(state) {
+    if (!state || !Array.isArray(state.reservas)) return;
+    state.reservas.forEach((r) => {
+      const total = Number(r.totalTransferir) || 0;
+      r.montoAnticipo50 = total;
+      r.saldoPendiente50 = 0;
+      if (r.montoRealRecibido != null && Number(r.montoRealRecibido) > 0 && Number(r.montoRealRecibido) < total) {
+        r.montoRealRecibido = total;
+      }
+      if (r.voucher2Nota && /50%|al llegar|recepción|parcela/i.test(r.voucher2Nota)) {
+        r.voucher2Nota = 'Estadía / experiencia completada';
+      }
+    });
+  }
+
   function loadState() {
     try {
       const raw = global.localStorage && global.localStorage.getItem(STATE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
         if (parsed && parsed.version === 7 && parsed.fichas && parsed.emprendedores) {
+          normalizeFullPaymentModel(parsed);
           if (syncReservationLifecycle(parsed)) {
             saveState(parsed);
           }
@@ -3607,6 +3977,7 @@
       // fallback a datos semilla
     }
     const seed = buildSeedState();
+    normalizeFullPaymentModel(seed);
     syncReservationLifecycle(seed);
     saveState(seed);
     return seed;
@@ -4296,11 +4667,54 @@
       sol.estado = 'Aprobada';
       sol.motivoRechazo = '';
       sol.confirmadaVia = viaConfirmacion;
+      sol.emprendedorCreadoId = empId;
+      sol.fichaCreadaId = fichaId;
       pushAudit(
         state,
         'Admin BioTour (Catalina Carrasco)',
         `Afiliación aprobada (${viaConfirmacion})`,
         `${sol.nombreComercial} (${sol.comuna}) quedó activa con plan ${plan.nombre}.`
+      );
+      saveState(state);
+      return sol;
+    },
+
+    async undoApproveAffiliation(solId) {
+      const state = loadState();
+      const sol = (state.solicitudesAfiliacion || []).find((s) => s.id === solId);
+      if (!sol) throw new Error('Solicitud no encontrada.');
+      if (sol.estado !== 'Aprobada') throw new Error('Solo se puede revocar una solicitud aprobada.');
+
+      const targetEmp =
+        (sol.emprendedorCreadoId && state.emprendedores.find((e) => e.id === sol.emprendedorCreadoId)) ||
+        state.emprendedores.find((e) => e.nombreComercial === sol.nombreComercial && e.comuna === sol.comuna);
+
+      if (targetEmp) {
+        const hasReservas = (state.reservas || []).some((r) => r.emprendedorId === targetEmp.id);
+        if (hasReservas) {
+          targetEmp.estado = 'Suspendido';
+          state.fichas.forEach((f) => {
+            if (f.emprendedorId === targetEmp.id) f.pausadaPorCalidad = true;
+          });
+        } else {
+          state.emprendedores = state.emprendedores.filter((e) => e.id !== targetEmp.id);
+          const removedFichaIds = state.fichas.filter((f) => f.emprendedorId === targetEmp.id).map((f) => f.id);
+          state.fichas = state.fichas.filter((f) => f.emprendedorId !== targetEmp.id);
+          removedFichaIds.forEach((fid) => { delete state.disponibilidad[fid]; });
+          state.suscripciones = (state.suscripciones || []).filter((s) => s.emprendedorId !== targetEmp.id);
+          state.usuarios = (state.usuarios || []).filter((u) => u.emprendedorId !== targetEmp.id);
+        }
+      }
+
+      sol.estado = 'En revisión';
+      sol.confirmadaVia = '';
+      sol.emprendedorCreadoId = null;
+      sol.fichaCreadaId = null;
+      pushAudit(
+        state,
+        'Admin BioTour (Catalina Carrasco)',
+        'Aprobación de afiliación revocada',
+        `${sol.nombreComercial} (${sol.comuna}) regresó a estado En revisión.`
       );
       saveState(state);
       return sol;
@@ -4341,6 +4755,25 @@
     /* ---------- Emprendedores y Fichas ---------- */
     async getEmprendedores() {
       return loadState().emprendedores;
+    },
+
+    async setEmprendedorFormalizacion(empId, esEmpresa, razonSocial = '') {
+      const state = loadState();
+      const emp = (state.emprendedores || []).find((e) => e.id === empId);
+      if (!emp) throw new Error('Emprendedor no encontrado.');
+      emp.esEmpresa = Boolean(esEmpresa);
+      emp.rutTipo = emp.esEmpresa ? 'empresa' : 'personal';
+      if (razonSocial && razonSocial.trim()) {
+        emp.razonSocial = razonSocial.trim();
+      }
+      pushAudit(
+        state,
+        'Admin BioTour (Catalina Carrasco)',
+        emp.esEmpresa ? 'Formalización SII aprobada (Empresa)' : 'Cambiado a Modo Vitrina (WhatsApp)',
+        `${emp.nombreComercial}${emp.razonSocial ? ` (${emp.razonSocial})` : ''} ahora opera como ${emp.esEmpresa ? 'Empresa formalizada (reservas online + IVA)' : 'Vitrina informativa (solo WhatsApp)'}.`
+      );
+      saveState(state);
+      return emp;
     },
 
     async saveEntrepreneurBank(empId, bancoUpdate) {
@@ -5502,18 +5935,24 @@
     },
 
     async createReserva(payload, voucherFile) {
-      if (!voucherFile) {
-        throw new Error('Sin comprobante (Voucher 1) la fecha no queda reservada.');
+      const metodoPagoPre = ['transferencia', 'kushki', 'mercadopago'].includes(payload.metodoPago)
+        ? payload.metodoPago
+        : 'transferencia';
+      const isOnlineGateway = metodoPagoPre === 'kushki' || metodoPagoPre === 'mercadopago';
+      if (!isOnlineGateway && !voucherFile) {
+        throw new Error('Sin comprobante de pago la fecha no queda reservada.');
       }
       if (!payload.aceptoTerminos) {
         throw new Error('Debes aceptar los Términos y Condiciones para enviar tu solicitud.');
       }
-      if (payload.expiraTransferenciaEn && Date.now() > Number(payload.expiraTransferenciaEn)) {
+      if (!isOnlineGateway && payload.expiraTransferenciaEn && Date.now() > Number(payload.expiraTransferenciaEn)) {
         throw new Error('El tiempo de 15 minutos para transferir expiró. Reinicia tu cotización.');
       }
-      const allowed = voucherFile.type.startsWith('image/') || voucherFile.type === 'application/pdf';
-      if (!allowed) throw new Error('El comprobante debe ser una imagen (JPG/PNG) o archivo PDF.');
-      if (voucherFile.size > MAX_VOUCHER_BYTES) throw new Error('El comprobante supera el límite máximo de 5 MB.');
+      if (voucherFile) {
+        const allowed = voucherFile.type.startsWith('image/') || voucherFile.type === 'application/pdf';
+        if (!allowed) throw new Error('El comprobante debe ser una imagen (JPG/PNG) o archivo PDF.');
+        if (voucherFile.size > MAX_VOUCHER_BYTES) throw new Error('El comprobante supera el límite máximo de 5 MB.');
+      }
 
       const state = loadState();
       if (isEmailBlacklisted(state, payload.clienteEmail)) {
@@ -5551,8 +5990,11 @@
 
       exigirCupos(state, ficha, cartPricing.items, payload.fechaInicio, fechaFinFinal);
 
-      const blobKey = generateId('blob-v1');
-      await saveBlobToIDB(blobKey, voucherFile, { name: voucherFile.name, type: voucherFile.type });
+      let blobKey = null;
+      if (voucherFile) {
+        blobKey = generateId('blob-v1');
+        await saveBlobToIDB(blobKey, voucherFile, { name: voucherFile.name, type: voucherFile.type });
+      }
 
       let descuento = 0;
       let cuponAsumidoPor = null;
@@ -5576,11 +6018,15 @@
         }
       }
 
-      const totalFinal = Math.max(0, cartPricing.precioBruto - descuento);
-      const isOnlyExperience = cartPricing.items.length > 0 && cartPricing.items.every((it) => it.tipo === 'experiencia');
-      const pctAnticipo = isOnlyExperience && Number(ficha.porcentajeAnticipoExperiencia) === 100 ? 100 : 50;
-      const montoAnticipo50 = pctAnticipo === 100 ? totalFinal : Math.round(totalFinal * 0.5);
-      const saldoPendiente50 = Math.max(0, totalFinal - montoAnticipo50);
+      const metodoPago = ['transferencia', 'kushki', 'mercadopago'].includes(payload.metodoPago)
+        ? payload.metodoPago
+        : 'transferencia';
+      const baseConIva = Math.max(0, cartPricing.precioBruto - descuento);
+      const recargoPasarela = metodoPago === 'kushki' || metodoPago === 'mercadopago' ? Math.round(baseConIva * 0.02) : 0;
+      const totalFinal = baseConIva + recargoPasarela;
+      const pctAnticipo = 100;
+      const montoAnticipo50 = totalFinal;
+      const saldoPendiente50 = 0;
 
       const reserva = {
         id: generateId('res'),
@@ -5605,20 +6051,30 @@
         cuponCodigo,
         descuentoMonto: descuento,
         cuponAsumidoPor,
+        metodoPago,
+        recargoPasarela,
         totalTransferir: totalFinal,
         montoAnticipo50,
         saldoPendiente50,
-        montoRealRecibido: null,
-        estado: 'Pendiente',
+        montoRealRecibido: isOnlineGateway ? totalFinal : null,
+        estado: isOnlineGateway ? 'Reservado' : 'Pendiente',
         porVencer24h: false,
         expiraTransferenciaEn: payload.expiraTransferenciaEn || null,
-        voucher1: {
-          fileName: voucherFile.name,
-          mimeType: voucherFile.type,
-          blobKey,
-          previewUrl: null,
-          uploadedAt: new Date().toISOString()
-        },
+        voucher1: voucherFile
+          ? {
+              fileName: voucherFile.name,
+              mimeType: voucherFile.type,
+              blobKey,
+              previewUrl: null,
+              uploadedAt: new Date().toISOString()
+            }
+          : {
+              fileName: `Pago en línea simulado (${metodoPago === 'kushki' ? 'Kushki' : 'Mercado Pago'})`,
+              mimeType: 'application/json',
+              blobKey: null,
+              previewUrl: null,
+              uploadedAt: new Date().toISOString()
+            },
         voucher2Recibido: false,
         voucher2Nota: '',
         createdAt: new Date().toISOString(),
@@ -5661,7 +6117,7 @@
       if (!res) throw new Error('Reserva no encontrada.');
       const monto = Number(montoReal);
       if (isNaN(monto) || monto <= 0) {
-        throw new Error('Ingresa el monto real recibido del anticipo (Voucher 1).');
+        throw new Error('Ingresa el monto real recibido del pago.');
       }
       res.montoRealRecibido = monto;
       res.estado = 'Reservado';
@@ -5687,33 +6143,34 @@
 
       pushNotification(
         state,
-        'reserva_50_50',
+        'reserva_confirmada',
         'cliente',
         `Reserva confirmada (${res.codigo})`,
-        `Voucher 1 validado ($${monto.toLocaleString('es-CL')}). Saldo 50% al llegar al recinto.`
+        `Pago total validado ($${monto.toLocaleString('es-CL')}). ¡Tu reserva está 100% confirmada!`
       );
       pushAudit(
         state,
         'Emprendedor (PYME)',
-        'Voucher 1 aprobado -> Reservado',
-        `Reserva ${res.codigo} confirmada (Anticipo $${monto.toLocaleString('es-CL')}).`
+        'Pago aprobado -> Reservado',
+        `Reserva ${res.codigo} confirmada (Pago total $${monto.toLocaleString('es-CL')}).`
       );
       saveState(state);
       return res;
     },
 
-    async confirmVoucher2(reservaId, nota = 'Saldo 50% recibido al llegar al recinto') {
+    async confirmVoucher2(reservaId, nota = 'Estadía / experiencia completada') {
       const state = loadState();
       const res = state.reservas.find((r) => r.id === reservaId);
       if (!res) throw new Error('Reserva no encontrada.');
       res.voucher2Recibido = true;
-      res.voucher2Nota = String(nota || 'Saldo 50% recibido al llegar').trim();
+      res.voucher2Nota = String(nota || 'Estadía / experiencia completada').trim();
       res.voucher2ConfirmedAt = new Date().toISOString();
+      res.estado = 'Completada';
       pushAudit(
         state,
         'Emprendedor (PYME)',
-        'Voucher 2 (50% al llegar) confirmado',
-        `Reserva ${res.codigo} completó el 100% del pago ($${Number(res.totalTransferir).toLocaleString('es-CL')}).`
+        'Estadía / experiencia completada',
+        `Reserva ${res.codigo} marcada como completada (Total pagado 100%: $${Number(res.totalTransferir).toLocaleString('es-CL')}).`
       );
       saveState(state);
       return res;

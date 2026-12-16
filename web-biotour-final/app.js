@@ -46,23 +46,74 @@
       catHeadingExp: 'Experiencias y servicios en la Provincia de Biobío',
       catSubExp: 'Tinajas, rafting, gastronomía y actividades en entornos naturales.',
       clearFilters: 'Ver todos los destinos',
-      trust2Title: '1. Elige unidades a tu medida',
+      trust1Title: '1. Trato directo y sin comisiones',
+      trust1Desc: 'Conectas directamente con emprendedores verificados de las 14 comunas, sin cobros ocultos de intermediarios.',
+      trust2Title: '2. Elige unidades a tu medida',
       trust2Desc: 'Combina cabañas por capacidad y experiencias por horario en un mismo carrito.',
-      trust3Title: '2. Asistencia oficial BioTour',
+      trust3Title: '3. Asistencia oficial BioTour',
       trust3Desc: '¿Tienes dudas antes de reservar? Escribe directo al WhatsApp oficial de BioTour.',
       btnViewBook: 'Ver detalles y reservar',
       btnCheckout: 'Reservar / Ir a pagar',
       btnLogin: 'Iniciar sesión',
       btnRegisterPyme: 'Registrar mi emprendimiento',
       footerDesc: 'Plataforma de turismo rural y experiencias de la Provincia de Biobío.',
-      footerCoverage: 'Cobertura en las 14 comunas de la Provincia de Biobío'
+      footerCoverage: 'Cobertura en las 14 comunas de la Provincia de Biobío',
+      allDistricts: 'Todas las comunas (14)',
+      allExperiences: 'Todas las experiencias y servicios',
+      featuredBadge: 'Destacado',
+      featuredBiobio: 'Destacado Biobío',
+      viewDestination: 'Ver destino →',
+      fromPriceNight: 'Desde',
+      perNight: '/ noche',
+      perDay: '/ día',
+      navAbout: 'Nosotros',
+      aboutTitle: 'Sobre BioTour',
+      aboutSub: 'Santa Bárbara & Provincia de Biobío · Nuestra identidad',
+      aboutBadge: 'Región del Biobío · Chile',
+      aboutP1: 'BioTour nace en la Región del Biobío, a orillas del río que le da nombre. Este territorio, y en particular la comuna de Santa Bárbara, es nuestra raíz y el punto de partida de este proyecto; el lugar que impulsó la creación de BioTour y que forma parte esencial de su identidad.',
+      aboutP2: 'Buscamos promover y visibilizar los destinos de la región, poniendo en valor su riqueza natural, cultural y humana, con una proyección clara de expansión hacia otros destinos del país. Nuestro propósito es crecer, conectar territorios y, a largo plazo, posicionar a Chile como un destino atractivo a nivel internacional.',
+      aboutP3: 'Aspiramos a convertirnos en una agencia de turismo de alcance nacional e internacional, capaz de conectar a viajeros de todo el mundo con la diversidad natural y turística de Chile, y al mismo tiempo acompañar a los chilenos a descubrir nuevos destinos fuera del país, siempre bajo una guía cercana, profesional y con identidad.',
+      searchPlaceholder: 'Buscar por nombre de emprendimiento, comuna o servicio (ej: Huicaleifu, tinaja, Salto del Laja)...',
+      pay5050: 'Pago 100% al reservar',
+      pay100: 'Pago 100% al reservar',
+      backToCatalog: '← Volver al catálogo',
+      optionsTitle: 'Opciones y Unidades disponibles',
+      onlyInquiry: 'Solo consulta',
+      vitrinaBadge: 'Vitrina informativa · Sin reservas online',
+      vitrinaHeading: 'Contacto directo con el emprendedor',
+      askWhatsApp: 'Consultar por WhatsApp ↗',
+      reviewsTitle: 'Evaluaciones verificadas BioTour',
+      googleRatingTitle: 'Calificación en Google',
+      cartPayCta: 'Pagar →',
+      cartSummaryTitle: 'Resumen de tu reserva',
+      cartServiceOne: 'servicio',
+      cartServiceMany: 'servicios',
+      asistModalTitle: 'Te orientamos en 3 clics',
+      asistStep1: '1. Qué buscas',
+      asistStep2: '2. Presupuesto',
+      asistStep3: '3. Facilidades',
+      asistQ1: '¿Qué estás buscando en el Biobío?',
+      asistOptStays: 'Hospedajes (cabañas, hoteles, hostales, campings)',
+      asistOptExp: 'Todas las Experiencias y servicios',
+      asistOrCat: 'O elige una categoría de experiencia o servicio:',
+      asistQ2: '¿Cuál es tu presupuesto aproximado?',
+      asistUpTo: 'Hasta',
+      asistNoBudget: 'Sin límite de presupuesto',
+      asistBack: '← Volver',
+      asistQ3: '¿Necesitas alguna facilidad de acceso?',
+      asistQ3Hint: 'Opcional: marca una o más facilidades si las requieres.',
+      asistAcc1: 'Acceso sin escaleras',
+      asistAcc2: 'Baño accesible en el recinto',
+      asistAcc3: 'Estacionamiento cercano al recinto',
+      asistApply: 'Ver recomendaciones',
+      asistToast: 'Mostrando recomendaciones según tus preferencias.'
     },
     en: {
       tagline: '14 districts · Local tourism & real experiences',
       heroEyebrow: 'Biobío Province · Andes, Rivers & Countryside',
       heroTitle: 'Discover cabins, hot tubs & experiences in Biobío',
       heroSubtitle:
-        'Explore verified stays and day experiences across 14 districts and book with a 50% deposit.',
+        'Explore verified stays and day experiences across 14 districts and book directly with local hosts.',
       assistantBtn: 'Not sure where to go? Find your match in 3 clicks',
       exploreBtn: 'Explore destinations',
       tabAloj: 'Stays',
@@ -86,23 +137,74 @@
       catHeadingExp: 'Experiences & Services across Biobío Province',
       catSubExp: 'Hot tubs, rafting and outdoor day activities.',
       clearFilters: 'View all destinations',
-      trust2Title: '1. Multi-unit property cart',
+      trust1Title: '1. Direct booking, zero commissions',
+      trust1Desc: 'Connect directly with verified local hosts across all 14 districts, with no hidden intermediary fees.',
+      trust2Title: '2. Multi-unit property cart',
       trust2Desc: 'Combine cabins by capacity and timed experiences in a single cart.',
-      trust3Title: '2. Official BioTour support',
+      trust3Title: '3. Official BioTour support',
       trust3Desc: 'Need guidance before booking? Reach out via BioTour official WhatsApp.',
       btnViewBook: 'View details & book',
       btnCheckout: 'Book / Go to checkout',
       btnLogin: 'Sign in',
       btnRegisterPyme: 'List my business',
       footerDesc: 'Rural tourism & experiences platform for Biobío Province, Chile.',
-      footerCoverage: 'Coverage across all 14 districts of Biobío Province'
+      footerCoverage: 'Coverage across all 14 districts of Biobío Province',
+      allDistricts: 'All districts (14)',
+      allExperiences: 'All experiences & services',
+      featuredBadge: 'Featured',
+      featuredBiobio: 'Featured Biobío',
+      viewDestination: 'View destination →',
+      fromPriceNight: 'From',
+      perNight: '/ night',
+      perDay: '/ day',
+      navAbout: 'About us',
+      aboutTitle: 'About BioTour',
+      aboutSub: 'Santa Bárbara & Biobío Province · Our identity',
+      aboutBadge: 'Biobío Region · Chile',
+      aboutP1: 'BioTour was born in the Biobío Region, along the banks of the river that gives it its name. This territory, and in particular the district of Santa Bárbara, is our root and starting point; the place that inspired BioTour and forms an essential part of its identity.',
+      aboutP2: 'We seek to promote and showcase the region’s destinations, highlighting its natural, cultural, and human richness with a clear vision to expand across Chile. Our purpose is to grow, connect territories, and position Chile as an attractive international destination.',
+      aboutP3: 'We aspire to become a national and international travel agency connecting travelers from around the world with Chile’s natural and cultural diversity, while also guiding Chileans to discover new destinations abroad with warmth, professionalism, and local identity.',
+      searchPlaceholder: 'Search by business name, district, or service (e.g. Huicaleifu, hot tub, Salto del Laja)...',
+      pay5050: '100% payment on booking',
+      pay100: '100% upfront on booking',
+      backToCatalog: '← Back to catalog',
+      optionsTitle: 'Available options & units',
+      onlyInquiry: 'Inquiry only',
+      vitrinaBadge: 'Showcase listing · No online booking',
+      vitrinaHeading: 'Direct contact with host',
+      askWhatsApp: 'Contact via WhatsApp ↗',
+      reviewsTitle: 'Verified BioTour Reviews',
+      googleRatingTitle: 'Google Rating',
+      cartPayCta: 'Checkout →',
+      cartSummaryTitle: 'Your booking summary',
+      cartServiceOne: 'item',
+      cartServiceMany: 'items',
+      asistModalTitle: 'Find your match in 3 clicks',
+      asistStep1: '1. What you need',
+      asistStep2: '2. Budget',
+      asistStep3: '3. Accessibility',
+      asistQ1: 'What are you looking for in Biobío?',
+      asistOptStays: 'Stays (cabins, lodges, hostels, camping)',
+      asistOptExp: 'All Experiences & Services',
+      asistOrCat: 'Or pick an experience or service category:',
+      asistQ2: 'What is your approximate budget?',
+      asistUpTo: 'Up to',
+      asistNoBudget: 'No budget limit',
+      asistBack: '← Back',
+      asistQ3: 'Do you need any accessibility features?',
+      asistQ3Hint: 'Optional: select one or more features if needed.',
+      asistAcc1: 'Step-free access',
+      asistAcc2: 'Accessible restroom on site',
+      asistAcc3: 'Nearby parking on site',
+      asistApply: 'Show recommendations',
+      asistToast: 'Showing recommendations based on your preferences.'
     },
     pt: {
       tagline: '14 comunas · Turismo rural e experiências reais',
       heroEyebrow: 'Província de Biobío · Cordilheira, Rios e Campo',
       heroTitle: 'Descubra cabanas, tinajas e experiências no Biobío',
       heroSubtitle:
-        'Explore hospedagens e passeios diários nas 14 comunas e reserve com sinal de 50%.',
+        'Explore hospedagens e passeios diários nas 14 comunas e reserve direto com empreendedores locais.',
       assistantBtn: 'Não sabe onde ir? Orientamos você em 3 cliques',
       exploreBtn: 'Explorar destinos',
       tabAloj: 'Hospedagens',
@@ -126,16 +228,67 @@
       catHeadingExp: 'Experiências e Serviços na Província de Biobío',
       catSubExp: 'Tinajas, rafting e atividades ao ar livre.',
       clearFilters: 'Ver todos os destinos',
-      trust2Title: '1. Carrinho multi-unidade',
+      trust1Title: '1. Contato direto e sem comissões',
+      trust1Desc: 'Conecte-se diretamente com anfitriões verificados das 14 comunas, sem taxas ocultas de intermediários.',
+      trust2Title: '2. Carrinho multi-unidade',
       trust2Desc: 'Combine cabanas por capacidade e experiências por horário em um só pedido.',
-      trust3Title: '2. Atendimento oficial BioTour',
+      trust3Title: '3. Atendimento oficial BioTour',
       trust3Desc: 'Dúvidas antes de reservar? Fale com o WhatsApp oficial da BioTour.',
       btnViewBook: 'Ver detalhes e reservar',
       btnCheckout: 'Reservar / Pagar',
       btnLogin: 'Entrar',
       btnRegisterPyme: 'Cadastrar meu negócio',
       footerDesc: 'Plataforma de turismo rural e experiências da Província de Biobío.',
-      footerCoverage: 'Cobertura nas 14 comunas da Província de Biobío'
+      footerCoverage: 'Cobertura nas 14 comunas da Província de Biobío',
+      allDistricts: 'Todas as comunas (14)',
+      allExperiences: 'Todas as experiências e serviços',
+      featuredBadge: 'Destaque',
+      featuredBiobio: 'Destaque Biobío',
+      viewDestination: 'Ver destino →',
+      fromPriceNight: 'A partir de',
+      perNight: '/ noite',
+      perDay: '/ dia',
+      navAbout: 'Sobre nós',
+      aboutTitle: 'Sobre a BioTour',
+      aboutSub: 'Santa Bárbara & Província de Biobío · Nossa identidade',
+      aboutBadge: 'Região de Biobío · Chile',
+      aboutP1: 'A BioTour nasce na Região de Biobío, às margens do rio que lhe dá nome. Este território, e em especial a comuna de Santa Bárbara, é a nossa raiz e o ponto de partida deste projeto; o lugar que impulsionou a criação da BioTour e faz parte essencial da sua identidade.',
+      aboutP2: 'Buscamos promover e dar visibilidade aos destinos da região, valorizando sua riqueza natural, cultural e humana, com uma clara projeção de expansão para outros destinos do país. Nosso propósito é crescer, conectar territórios e posicionar o Chile como um destino atraente internacionalmente.',
+      aboutP3: 'Aspiramos a nos tornar uma agência de turismo de alcance nacional e internacional, capaz de conectar viajantes do mundo todo à diversidade natural e turística do Chile, acompanhando também os chilenos na descoberta de novos destinos no exterior com proximidade, profissionalismo e identidade.',
+      searchPlaceholder: 'Buscar por nome do empreendimento, comuna ou serviço (ex: Huicaleifu, ofurô, Salto del Laja)...',
+      pay5050: 'Pagamento 100% na reserva',
+      pay100: 'Pagamento 100% na reserva',
+      backToCatalog: '← Voltar ao catálogo',
+      optionsTitle: 'Opções e unidades disponíveis',
+      onlyInquiry: 'Apenas consulta',
+      vitrinaBadge: 'Vitrine informativa · Sem reserva online',
+      vitrinaHeading: 'Contato direto com o anfitrião',
+      askWhatsApp: 'Consultar pelo WhatsApp ↗',
+      reviewsTitle: 'Avaliações verificadas BioTour',
+      googleRatingTitle: 'Avaliação no Google',
+      cartPayCta: 'Pagar →',
+      cartSummaryTitle: 'Resumo da sua reserva',
+      cartServiceOne: 'serviço',
+      cartServiceMany: 'serviços',
+      asistModalTitle: 'Orientamos você em 3 cliques',
+      asistStep1: '1. O que busca',
+      asistStep2: '2. Orçamento',
+      asistStep3: '3. Acessibilidade',
+      asistQ1: 'O que você está procurando no Biobío?',
+      asistOptStays: 'Hospedagens (cabanas, hotéis, pousadas, campings)',
+      asistOptExp: 'Todas as Experiências e Serviços',
+      asistOrCat: 'Ou escolha uma categoria de experiência ou serviço:',
+      asistQ2: 'Qual é o seu orçamento aproximado?',
+      asistUpTo: 'Até',
+      asistNoBudget: 'Sem limite de orçamento',
+      asistBack: '← Voltar',
+      asistQ3: 'Precisa de alguma facilidade de acesso?',
+      asistQ3Hint: 'Opcional: marque uma ou mais opções se precisar.',
+      asistAcc1: 'Acesso sem escadas',
+      asistAcc2: 'Banheiro acessível no local',
+      asistAcc3: 'Estacionamento próximo no local',
+      asistApply: 'Ver recomendações',
+      asistToast: 'Mostrando recomendações conforme suas preferências.'
     }
   };
 
@@ -306,6 +459,11 @@
       .replace(/'/g, '&#39;');
   }
 
+  function infoTip(text) {
+    const safe = escapeHtml(text);
+    return `<span class="info-tip-wrap"><button type="button" class="info-tip-btn" aria-label="${safe}">i</button><span class="info-tip-bubble" role="tooltip">${safe}</span></span>`;
+  }
+
   function formatCLP(amount) {
     const val = Math.round(Number(amount) || 0);
     return (val < 0 ? '-$' : '$') + Math.abs(val).toLocaleString('es-CL');
@@ -386,6 +544,205 @@
     setTimeout(() => {
       el.remove();
     }, 4400);
+  }
+
+  function showUndoToast(message, undoFn) {
+    const container = document.getElementById('toast-container');
+    if (!container) return;
+    const el = document.createElement('div');
+    el.className = 'toast toast-undo';
+    const txt = document.createElement('span');
+    txt.textContent = message;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'toast-undo-btn';
+    btn.textContent = 'Deshacer';
+    let done = false;
+    btn.addEventListener('click', async () => {
+      if (done) return;
+      done = true;
+      el.remove();
+      try {
+        await undoFn();
+      } catch (err) {
+        showToast(err && err.message ? err.message : 'No se pudo deshacer.', true);
+      }
+    });
+    el.appendChild(txt);
+    el.appendChild(btn);
+    container.appendChild(el);
+    setTimeout(() => {
+      if (!done) el.remove();
+    }, 7000);
+  }
+
+  // Sanitización OWASP anti-CSV Formula Injection + formato Excel Chile (UTF-8 BOM + ';')
+  function sanitizeCsvCell(raw) {
+    let str = String(raw == null ? '' : raw).replace(/\r?\n|\t/g, ' ').trim();
+    if (/^[=+\-@]/.test(str)) str = "'" + str;
+    if (str.includes(';') || str.includes('"')) {
+      str = '"' + str.replace(/"/g, '""') + '"';
+    }
+    return str;
+  }
+
+  function exportSheetToCsv(filename, headers, rows) {
+    if (!Array.isArray(rows) || rows.length === 0) {
+      showToast('No hay registros para exportar con los filtros actuales.', true);
+      return;
+    }
+    const lines = [
+      headers.map(sanitizeCsvCell).join(';'),
+      ...rows.map((r) => r.map(sanitizeCsvCell).join(';'))
+    ];
+    const bom = '\uFEFF';
+    const blob = new Blob([bom + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+    showToast(`Archivo ${filename} exportado (${rows.length} filas).`);
+  }
+
+  function matchesPeriodFilter(dateIso, periodKey) {
+    if (!periodKey || periodKey === 'all') return true;
+    if (!dateIso) return true;
+    const tMs = Date.parse(dateIso);
+    if (Number.isNaN(tMs)) return true;
+    const days = periodKey === '30d' ? 30 : periodKey === '90d' ? 90 : 36500;
+    return Date.now() - tMs <= days * 86400000;
+  }
+
+  function paginateSlice(items, pageKey, sizeKey) {
+    const fState = appState.adminFilters;
+    const pageSize = Number(fState[sizeKey]) || 20;
+    const total = items.length;
+    const totalPages = Math.max(1, Math.ceil(total / pageSize));
+    let page = Number(fState[pageKey]) || 1;
+    if (page < 1) page = 1;
+    if (page > totalPages) page = totalPages;
+    fState[pageKey] = page;
+    fState[sizeKey] = pageSize;
+    const start = (page - 1) * pageSize;
+    return {
+      items: items.slice(start, start + pageSize),
+      page,
+      pageSize,
+      total,
+      totalPages,
+      from: total === 0 ? 0 : start + 1,
+      to: Math.min(total, start + pageSize)
+    };
+  }
+
+  function renderPaginationBar(meta, prefix) {
+    return `
+      <div class="sheet-pagination" data-pg-prefix="${escapeHtml(prefix)}">
+        <span class="field-hint" style="font-size:0.82rem;">Mostrando ${meta.from}–${meta.to} de ${meta.total}</span>
+        <div class="sheet-pagination-controls">
+          <label class="field-hint" style="font-size:0.82rem; display:inline-flex; align-items:center; gap:6px;">
+            Filas:
+            <select id="${escapeHtml(prefix)}-pg-size" class="sheet-select" style="min-height:32px; padding:2px 8px;">
+              ${[20, 50, 100].map((n) => `<option value="${n}" ${meta.pageSize === n ? 'selected' : ''}>${n}</option>`).join('')}
+            </select>
+          </label>
+          <button type="button" class="btn btn-outline btn-xs" id="${escapeHtml(prefix)}-pg-prev" ${meta.page <= 1 ? 'disabled' : ''}>&larr; Anterior</button>
+          <span class="field-hint" style="font-size:0.82rem; font-weight:700;">Pág. ${meta.page} / ${meta.totalPages}</span>
+          <button type="button" class="btn btn-outline btn-xs" id="${escapeHtml(prefix)}-pg-next" ${meta.page >= meta.totalPages ? 'disabled' : ''}>Siguiente &rarr;</button>
+        </div>
+      </div>
+    `;
+  }
+
+  function bindPaginationEvents(prefix, pageKey, sizeKey) {
+    const fState = appState.adminFilters;
+    const sizeEl = document.getElementById(`${prefix}-pg-size`);
+    const prevEl = document.getElementById(`${prefix}-pg-prev`);
+    const nextEl = document.getElementById(`${prefix}-pg-next`);
+    if (sizeEl) {
+      sizeEl.addEventListener('change', (e) => {
+        fState[sizeKey] = Number(e.target.value) || 20;
+        fState[pageKey] = 1;
+        renderAdminPanel();
+      });
+    }
+    if (prevEl) {
+      prevEl.addEventListener('click', () => {
+        fState[pageKey] = Math.max(1, (Number(fState[pageKey]) || 1) - 1);
+        renderAdminPanel();
+      });
+    }
+    if (nextEl) {
+      nextEl.addEventListener('click', () => {
+        fState[pageKey] = (Number(fState[pageKey]) || 1) + 1;
+        renderAdminPanel();
+      });
+    }
+  }
+
+  function renderSvgDonutChart(segments, centerValue, centerLabel) {
+    const total = segments.reduce((acc, s) => acc + (Number(s.value) || 0), 0);
+    const r = 42;
+    const c = 2 * Math.PI * r;
+    let offset = 0;
+    const arcs =
+      total === 0
+        ? `<circle cx="60" cy="60" r="${r}" fill="none" stroke="#e4e2d5" stroke-width="16"></circle>`
+        : segments
+            .filter((s) => s.value > 0)
+            .map((s) => {
+              const frac = s.value / total;
+              const dash = frac * c;
+              const arc = `<circle cx="60" cy="60" r="${r}" fill="none" stroke="${escapeHtml(s.color)}" stroke-width="16" stroke-dasharray="${dash.toFixed(2)} ${(c - dash).toFixed(2)}" stroke-dashoffset="${(-offset).toFixed(2)}" transform="rotate(-90 60 60)"></circle>`;
+              offset += dash;
+              return arc;
+            })
+            .join('');
+    return `
+      <div class="svg-donut-wrap">
+        <svg viewBox="0 0 120 120" width="112" height="112" role="img" aria-label="${escapeHtml(centerLabel)}">
+          ${arcs}
+          <text x="60" y="57" text-anchor="middle" font-size="18" font-weight="800" fill="#212c02">${escapeHtml(String(centerValue))}</text>
+          <text x="60" y="73" text-anchor="middle" font-size="9.5" font-weight="700" fill="#5b6346">${escapeHtml(centerLabel)}</text>
+        </svg>
+        <div class="svg-donut-legend">
+          ${segments
+            .map(
+              (s) => `<div class="svg-legend-item"><span class="svg-legend-dot" style="background:${escapeHtml(s.color)};"></span><span>${escapeHtml(s.label)}</span><strong>${s.value}</strong></div>`
+            )
+            .join('')}
+        </div>
+      </div>
+    `;
+  }
+
+  function renderSvgRevenueBars(items) {
+    const maxVal = Math.max(1, ...items.map((x) => Number(x.value) || 0));
+    const barW = 54;
+    const gap = 36;
+    const padX = 24;
+    const chartH = 110;
+    const width = padX * 2 + items.length * barW + Math.max(0, items.length - 1) * gap;
+    const bars = items
+      .map((item, idx) => {
+        const val = Number(item.value) || 0;
+        const h = Math.max(6, Math.round((val / maxVal) * (chartH - 22)));
+        const x = padX + idx * (barW + gap);
+        const y = chartH - h;
+        return `
+          <g>
+            <rect x="${x}" y="${y}" width="${barW}" height="${h}" rx="6" fill="${escapeHtml(item.color)}"></rect>
+            <text x="${x + barW / 2}" y="${y - 6}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#212c02">${escapeHtml(item.shortVal || formatCLP(val))}</text>
+            <text x="${x + barW / 2}" y="${chartH + 16}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#4f583c">${escapeHtml(item.label)}</text>
+          </g>
+        `;
+      })
+      .join('');
+    return `<svg viewBox="0 0 ${width} ${chartH + 26}" class="svg-bar-chart" role="img" aria-label="Ingresos propios BioTour">${bars}</svg>`;
   }
 
   // Confirmación propia (no usa window.confirm, que algunos entornos bloquean).
@@ -480,9 +837,9 @@
   // Rechazo de una reserva pendiente: exige confirmar y elegir un motivo, que se informa al viajero.
   // Devuelve Promise<string|null> con el motivo (null si se cancela).
   const MOTIVOS_RECHAZO = [
-    'No recibí la transferencia del anticipo',
+    'No recibí la transferencia del pago',
     'El comprobante no corresponde o es ilegible',
-    'El monto transferido no coincide con el anticipo',
+    'El monto transferido no coincide con el total de la reserva',
     'Sin disponibilidad real para esas fechas'
   ];
   function showRejectReservaDialog(reserva) {
@@ -541,6 +898,9 @@
         } catch (_err) {}
       });
       el.classList.remove('open');
+      if (id === 'modal-booking-cart' && document.getElementById('view-ficha-detalle')?.classList.contains('active')) {
+        renderFichaDetailView();
+      }
     }
   }
 
@@ -646,8 +1006,8 @@
       },
       {
         selector: '[data-tour="client-portada"]',
-        title: '2. Portada Destacada y Secciones',
-        desc: 'Explora la Portada Destacada de 15 días y los bloques separados de Hospedajes Destacados y Experiencias y servicios Destacados.'
+        title: '2. Portada Destacada dinámica',
+        desc: 'Explora los destinos destacados de la provincia con rotación suave y acceso directo a cada ficha comercial.'
       },
       {
         selector: '[data-tour="client-assistant"]',
@@ -656,48 +1016,43 @@
       },
       {
         selector: '[data-tour="client-catalog"]',
-        title: '4. Multi-unidad, Carrito y Pago 50/50',
-        desc: 'En cada ficha puedes combinar múltiples cabañas o bloques horarios en el Carrito del Emprendimiento, iniciar sesión y abonar el 50% (Voucher 1) dentro de 15 minutos.'
+        title: '4. Ficha Única, Carrito Flotante y Formalización',
+        desc: 'En emprendimientos formalizados arma tu carrito (siempre visible en el menú) y págalo en línea tras iniciar sesión; en vitrinas sin formalizar contacta directo por WhatsApp.'
       },
       {
         selector: '[data-tour="client-trust"]',
         title: '5. Asistencia oficial BioTour',
         desc: 'Si necesitas resolver dudas antes de reservar, las consultas se canalizan al WhatsApp oficial de BioTour.'
-      },
-      {
-        selector: '[data-tour="notif-preview"]',
-        title: '6. Correos y avisos automáticos',
-        desc: 'Revisa los avisos de confirmación 50/50, validación de fotos en 24 h, alertas de reseñas y solicitudes de afiliación.'
       }
     ],
     emprendedor: [
       {
         selector: '[data-tour="emp-wizard"]',
         title: '1. Personaliza tu panel en 3 pasos',
-        desc: 'Configura si ofreces hospedajes o experiencias, sincronización de agenda (según tu plan) y reglas de tarifa.'
+        desc: 'Configura si ofreces hospedajes o experiencias, sincronización de agenda y reglas de tarifa.'
       },
       {
         selector: '[data-tour="emp-today"]',
-        title: '2. Panel lateral "Hoy" y Acciones Rápidas',
-        desc: 'Visualiza pendientes por aprobar, llegadas y salidas de hoy, y registra reservas por teléfono o cierra un día completo.'
+        title: '2. Resumen "Hoy" y Acciones Rápidas',
+        desc: 'Visualiza pendientes por aprobar, llegadas y salidas de hoy, y registra bloqueos manuales o cierra un día completo.'
       },
       {
         empTab: 'calendario',
         selector: '[data-tour="emp-calendar"]',
-        title: '3. Calendario 1-Toque y Agenda del Día',
-        desc: 'Gestiona reservas por día y bloque horario. Incluye sincronización bidireccional con Google Calendar desde Plan 1 — Presencia Digital.'
+        title: '3. Calendario 1-Toque y Google Calendar',
+        desc: 'Gestiona disponibilidad por día y bloque horario, con sincronización a Google Calendar e iCal (.ics).'
       },
       {
         empTab: 'reservas',
         selector: '[data-tour="emp-reservas"]',
-        title: '4. Reservas 50/50 (Voucher 1 y Voucher 2)',
-        desc: 'Aprueba el comprobante del 50% anticipo (Voucher 1) para confirmar la fecha y registra el 50% restante (Voucher 2) al llegar el huésped.'
+        title: '4. Reservas y Vouchers (Empresas formalizadas)',
+        desc: 'Aprueba comprobantes de pago, marca estadías o experiencias completadas y gestiona eventuales rechazos con motivo.'
       },
       {
         empTab: 'oferta',
         selector: '[data-tour="emp-ficha"]',
-        title: '5. Mi Oferta: Hospedajes, Experiencias y Servicios',
-        desc: 'Activa si ofreces hospedaje o experiencias, define tu regla de anticipo (50% o 100%) y agrega cabañas, habitaciones, sitios o turnos.'
+        title: '5. Mi Oferta y Servicios Adicionales',
+        desc: 'Administra tus modalidades de hospedaje/experiencias y extras opcionales compatibles desde una sola vista.'
       },
       {
         empTab: 'resenas',
@@ -716,41 +1071,53 @@
         selector: '[data-tour="emp-cupones-sub"]',
         title: '8. Mi Plan',
         desc: 'Revisa el vencimiento de tu plan, renueva o cambia de plan subiendo el comprobante y activa o desactiva la renovación automática.'
+      },
+      {
+        empTab: 'configuracion',
+        selector: '[data-tour="emp-config"]',
+        title: '9. Configuración: Banco, Cancelación y Google',
+        desc: 'Edita tu cuenta bancaria para recibir pagos, tu política de cancelación y tu vinculación con Reseñas de Google.'
       }
     ],
     admin: [
       {
         adminTab: 'hoy',
         selector: '[data-tour="admin-hoy"]',
-        title: '1. Hoy: Ingresos, Cobertura y Urgencias',
-        desc: 'Controla en 1 mirada el ingreso total BioTour (suscripciones + Portada 15d), conversión global, comunas activas y entra directo a cada bandeja operativa.'
+        title: '1. Hoy: Ingresos BioTour y Urgencias',
+        desc: 'Monitorea en 10 segundos los ingresos propios de BioTour (suscripciones + Portada 15d), cobertura de 14 comunas y la cola de urgencias activas.'
       },
       {
-        adminTab: 'catalogo',
+        adminTab: 'pymes',
+        adminSubTab: 'directorio',
+        selector: '[data-tour="admin-movimientos"]',
+        title: '2. Emprendimientos (Hoja de cálculo + Excel)',
+        desc: 'Busca, filtra, agrupa por Comuna/Plan/Tipo, gestiona solicitudes de afiliación y exporta a Excel (.csv) sin exponer montos privados de ventas.'
+      },
+      {
+        adminTab: 'calidad',
         adminSubTab: 'moderacion',
         selector: '[data-tour="admin-moderacion"]',
-        title: '2. Catálogo, Moderación 24 h y 14 Comunas',
-        desc: 'Aprueba, rechaza o elimina fotos dentro del plazo de 24 horas, publica o pausa fichas y revisa la cobertura territorial.'
+        title: '3. Calidad: Moderación 24 h, Permanencia y Evaluaciones',
+        desc: 'Alterna entre vista con miniaturas o solo tabla para validar fotos en 24 h (con Deshacer), suspende o reactiva negocios con aviso automático por correo, y filtra/agrupa evaluaciones y Lista Negra con paginación.'
       },
       {
-        adminTab: 'ventas',
-        adminSubTab: 'movimientos',
-        selector: '[data-tour="admin-movimientos"]',
-        title: '3. Ventas, Conversión y WhatsApp BioTour',
-        desc: 'Mide ventas por PYME, porcentaje de clics convertidos en reserva, consultas al WhatsApp oficial y genera reportes mensuales.'
-      },
-      {
-        adminTab: 'planes',
+        adminTab: 'comercial',
+        adminSubTab: 'suscripciones',
         selector: '[data-tour="admin-planes"]',
-        title: '4. 3 Planes Preliminares y Portada 15 días',
-        desc: 'Edita en vivo nombres, precios y capacidades de los planes, aprueba pagos, activa Portada 15 días y gestiona contenido mensual.'
+        title: '4. Comercial: Suscripciones, Portada 15d y Videos',
+        desc: 'Aprueba suscripciones, activa Portada Destacada 15d, exporta ingresos propios BioTour y gestiona entregables Plan 2, cupones y WhatsApp.'
       },
       {
-        adminTab: 'red',
-        adminSubTab: 'afiliaciones',
-        selector: '[data-tour="admin-afiliaciones"]',
-        title: '5. Red, Reseñas, Lista Negra y Cupones',
-        desc: 'Gestiona afiliaciones (auto-registro y adulto mayor con Deshacer), controla alertas de 1★, Lista Negra reversible y cupones.'
+        adminTab: 'reportes',
+        selector: '[data-tour="admin-reportes"]',
+        title: '5. Cobertura 14 Comunas y Bitácora de Auditoría',
+        desc: 'Identifica comunas con 0 cobertura para captación comercial y revisa o exporta la bitácora de auditoría por período.'
+      },
+      {
+        adminTab: 'config',
+        selector: '[data-tour="admin-config"]',
+        title: '6. Configuración Global y Cloud Supabase',
+        desc: 'Edita en un solo lugar la cuenta bancaria oficial BioTour, precios/topes de los 3 planes, categorías del portal y diagnóstico Supabase.'
       }
     ]
   };
@@ -913,6 +1280,11 @@
     const el = document.getElementById('header-auth-cluster');
     if (!el) return;
     const u = appState.currentUser;
+    const hideEmprendeCtas = Boolean(u && (u.rol === 'admin' || u.rol === 'emprendedor'));
+    const navEmprende = document.querySelector('[data-header-nav="emprende"]');
+    if (navEmprende) navEmprende.style.display = hideEmprendeCtas ? 'none' : '';
+    const footerAffBtn = document.getElementById('btn-footer-affiliate');
+    if (footerAffBtn) footerAffBtn.style.display = hideEmprendeCtas ? 'none' : '';
     if (!u) {
       el.innerHTML = `
         <button type="button" class="btn-header-accent" id="btn-header-login">${escapeHtml(t('btnLogin'))}</button>
@@ -1028,10 +1400,21 @@
     setTxt('tab-search-exp', 'tabExp');
     const navAloj = document.querySelector('[data-header-nav="alojamiento"]');
     const navExp = document.querySelector('[data-header-nav="evento_dia"]');
+    const navAbout = document.querySelector('[data-header-nav="nosotros"]');
     const navEmp = document.querySelector('[data-header-nav="emprende"]');
     if (navAloj) navAloj.textContent = t('tabAloj');
     if (navExp) navExp.textContent = t('tabExp');
+    if (navAbout) navAbout.textContent = t('navAbout');
     if (navEmp) navEmp.textContent = appState.lang === 'en' ? 'Partner with us' : appState.lang === 'pt' ? 'Empreenda conosco' : 'Emprende con nosotros';
+    setTxt('btn-footer-about', 'aboutTitle');
+    setTxt('about-biotour-heading', 'aboutTitle');
+    setTxt('about-biotour-sub', 'aboutSub');
+    setTxt('about-biotour-badge', 'aboutBadge');
+    setTxt('about-biotour-p1', 'aboutP1');
+    setTxt('about-biotour-p2', 'aboutP2');
+    setTxt('about-biotour-p3', 'aboutP3');
+    const searchInputEl = document.getElementById('catalog-text-search');
+    if (searchInputEl) searchInputEl.placeholder = t('searchPlaceholder');
     setTxt('lbl-comuna-aloj', 'lblComuna');
     setTxt('lbl-fecha-inicio', 'lblFechaIni');
     setTxt('lbl-fecha-fin', 'lblFechaFin');
@@ -1052,11 +1435,19 @@
     setTxt('btn-clear-filters', 'clearFilters');
     setTxt('trust-2-title', 'trust2Title');
     setTxt('trust-2-desc', 'trust2Desc');
+    setTxt('trust-1-title', 'trust1Title');
+    setTxt('trust-1-desc', 'trust1Desc');
     setTxt('trust-3-title', 'trust3Title');
     setTxt('trust-3-desc', 'trust3Desc');
     setTxt('footer-desc', 'footerDesc');
     setTxt('footer-coverage-title', 'footerCoverage');
     setTxt('btn-footer-affiliate', 'btnRegisterPyme');
+    const optAllAloj = document.querySelector('#filter-comuna-aloj option[value="Todas"]');
+    const optAllExp = document.querySelector('#filter-comuna-evento option[value="Todas"]');
+    if (optAllAloj) optAllAloj.textContent = t('allDistricts');
+    if (optAllExp) optAllExp.textContent = t('allDistricts');
+    const cartTitle = document.getElementById('booking-cart-title');
+    if (cartTitle) cartTitle.textContent = t('cartSummaryTitle');
 
     renderHeaderAuthCluster();
   }
@@ -1082,9 +1473,10 @@
   /* ========================================================================
      MODAL AUTH (LOGIN + REGISTRO VIAJERO + AUTO-REGISTRO EMPRENDEDOR)
      ======================================================================== */
-  function openAuthModal(initialTab = 'login', promptNote = '') {
+  function openAuthModal(initialTab = 'login', promptNote = '', opts = {}) {
     appState.authModalTab = initialTab || 'login';
     appState.authPromptNote = promptNote || '';
+    appState.authPymeMode = opts && opts.pymeMode ? opts.pymeMode : '';
     renderAuthModal();
     openModal('modal-auth');
   }
@@ -1199,15 +1591,48 @@
         const emailVal = document.getElementById('auth-email').value.trim();
         const passVal = document.getElementById('auth-pass').value;
         try {
-          // Modo Dual: si Supabase está configurado, intentamos autenticar también en Supabase Auth (no bloqueante para cuentas demo)
           if (global.BioTourSupabase && global.BioTourSupabase.isConfigured()) {
-            await global.BioTourSupabase.signIn(emailVal, passVal);
+            const sbRes = await global.BioTourSupabase.signIn(emailVal, passVal);
+            const sbSession = global.BioTourSupabase.getSession();
+            if (sbRes.ok && sbSession && sbSession.user && sbSession.user.appRole === 'admin') {
+              const adminUser = {
+                id: sbSession.user.id,
+                email: sbSession.user.email,
+                nombre: 'Administración BioTour',
+                rol: 'admin'
+              };
+              const otpRes = await global.BioTourSupabase.sendEmailOtp(adminUser.email);
+              if (otpRes.ok) {
+                appState.pendingAdmin2FA = {
+                  user: adminUser,
+                  mode: 'supabase_otp',
+                  code: null,
+                  expiresAt: Date.now() + 10 * 60 * 1000
+                };
+                appState.authModalTab = 'admin_2fa';
+                showToast(`Código 2FA real enviado a ${adminUser.email} (revisa tu bandeja de entrada).`);
+                renderAuthModal();
+                return;
+              }
+              const fallbackCode = String(Math.floor(100000 + Math.random() * 900000));
+              appState.pendingAdmin2FA = {
+                user: adminUser,
+                mode: 'local',
+                code: fallbackCode,
+                expiresAt: Date.now() + 5 * 60 * 1000
+              };
+              appState.authModalTab = 'admin_2fa';
+              showToast(`Límite de correo alcanzado — Código 2FA de respaldo: ${fallbackCode}`);
+              renderAuthModal();
+              return;
+            }
           }
           const user = await Store.loginUser(emailVal, passVal);
           if (user.rol === 'admin') {
             const otpCode = String(Math.floor(100000 + Math.random() * 900000));
             appState.pendingAdmin2FA = {
               user,
+              mode: 'local',
               code: otpCode,
               expiresAt: Date.now() + 5 * 60 * 1000
             };
@@ -1236,8 +1661,8 @@
         </div>
         <form id="form-admin-2fa">
           <div class="field">
-            <label for="auth-2fa-code">Código de verificación (6 dígitos) *</label>
-            <input type="text" id="auth-2fa-code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required placeholder="Ej: 482910" autocomplete="one-time-code" style="letter-spacing:0.25em; font-weight:700; text-align:center; font-size:1.15rem;">
+            <label for="auth-2fa-code">Código de verificación *</label>
+            <input type="text" id="auth-2fa-code" inputmode="numeric" pattern="[0-9]{6,8}" maxlength="8" required placeholder="Ej: 482910" autocomplete="one-time-code" style="letter-spacing:0.25em; font-weight:700; text-align:center; font-size:1.15rem;">
           </div>
           <button type="submit" class="btn btn-forest btn-block">Verificar e ingresar al Panel Admin</button>
           <div style="display:flex; justify-content:space-between; margin-top:10px;">
@@ -1246,8 +1671,17 @@
           </div>
         </form>
       `;
-      document.getElementById('btn-resend-2fa').addEventListener('click', () => {
+      document.getElementById('btn-resend-2fa').addEventListener('click', async () => {
+        if (pending.mode === 'supabase_otp' && global.BioTourSupabase && global.BioTourSupabase.isConfigured()) {
+          const r = await global.BioTourSupabase.sendEmailOtp(pending.user.email);
+          if (r.ok) {
+            appState.pendingAdmin2FA.expiresAt = Date.now() + 10 * 60 * 1000;
+            showToast(`Nuevo código 2FA real enviado a ${pending.user.email}.`);
+            return;
+          }
+        }
         const newCode = String(Math.floor(100000 + Math.random() * 900000));
+        appState.pendingAdmin2FA.mode = 'local';
         appState.pendingAdmin2FA.code = newCode;
         appState.pendingAdmin2FA.expiresAt = Date.now() + 5 * 60 * 1000;
         showToast(`Nuevo código 2FA enviado a ${pending.user.email}: ${newCode}`);
@@ -1259,8 +1693,14 @@
           showToast('El código expiró. Solicita uno nuevo.', true);
           return;
         }
-        if (entered !== appState.pendingAdmin2FA.code) {
-          showToast('Código 2FA incorrecto. Revisa el correo de Catalina.', true);
+        if (appState.pendingAdmin2FA.mode === 'supabase_otp' && global.BioTourSupabase && global.BioTourSupabase.isConfigured()) {
+          const vRes = await global.BioTourSupabase.verifyEmailOtp(appState.pendingAdmin2FA.user.email, entered);
+          if (!vRes.ok) {
+            showToast(vRes.error || 'Código 2FA inválido o expirado. Revisa tu correo.', true);
+            return;
+          }
+        } else if (entered !== appState.pendingAdmin2FA.code) {
+          showToast('Código 2FA incorrecto. Revisa tu correo.', true);
           return;
         }
         const adminUser = appState.pendingAdmin2FA.user;
@@ -1464,11 +1904,11 @@
       const termsLink = document.getElementById('reg-t-terms-link');
       if (termsLink) termsLink.addEventListener('click', () => openTermsModal(null, 'viajeros'));
     } else {
+      const isEmpresaMode = appState.authPymeMode === 'empresa';
+      const modeNoticeHtml = `<p class="field-hint" style="margin-top:0;">Completa tus datos. Tu solicitud quedará <strong>En revisión</strong> y te enviaremos un aviso a tu correo al confirmarla.</p>`;
       body.innerHTML = `
         ${tabsHtml}
-        <p class="field-hint" style="margin-top:0;">
-          Envía tu solicitud sin necesidad de RUT de empresa (aceptamos <strong>RUT personal</strong>). Tu cuenta quedará <strong>En revisión</strong> para confirmación vía teléfono o panel por BioTour.
-        </p>
+        ${modeNoticeHtml}
         <form id="form-self-affiliation">
           <div class="form-grid-2">
             <div class="field">
@@ -1484,13 +1924,13 @@
             <div class="field">
               <label for="afi-rut-tipo">Tipo de RUT *</label>
               <select id="afi-rut-tipo">
-                <option value="personal">RUT personal (Persona natural)</option>
-                <option value="empresa">RUT empresa</option>
+                <option value="personal" ${isEmpresaMode ? '' : 'selected'}>RUT personal (Persona natural — Modo Vitrina)</option>
+                <option value="empresa" ${isEmpresaMode ? 'selected' : ''}>RUT empresa (Con inicio de actividades)</option>
               </select>
             </div>
             <div class="field">
               <label for="afi-rut">RUT *</label>
-              <input type="text" id="afi-rut" required placeholder="Ej: 12.345.678-9">
+              <input type="text" id="afi-rut" required placeholder="Ej: 77.345.678-9">
             </div>
           </div>
           <div class="form-grid-2">
@@ -1598,6 +2038,7 @@
             nombreComercial: document.getElementById('afi-nombre').value,
             titular: document.getElementById('afi-titular').value,
             rutTipo: document.getElementById('afi-rut-tipo').value,
+            esEmpresa: document.getElementById('afi-rut-tipo').value === 'empresa',
             rut: document.getElementById('afi-rut').value,
             comuna: document.getElementById('afi-comuna').value,
             telefono: document.getElementById('afi-fono').value,
@@ -1611,7 +2052,7 @@
             <div class="notice">
               <strong>Solicitud enviada correctamente</strong>
               <p style="margin:6px 0 0;">
-                Tu emprendimiento <strong>${escapeHtml(sol.nombreComercial)}</strong> quedó en estado <strong>En revisión</strong>. El equipo BioTour validará tus datos vía teléfono o desde el panel administrativo.
+                Tu emprendimiento <strong>${escapeHtml(sol.nombreComercial)}</strong> quedó en estado <strong>En revisión</strong>. Enviamos un aviso de recepción a <strong>${escapeHtml(sol.correo || 'tu correo')}</strong> y el equipo BioTour te notificará al aprobar tu cuenta.
               </p>
             </div>
             <button type="button" class="btn btn-forest btn-block" id="btn-close-afi-sent">Entendido</button>
@@ -2205,9 +2646,35 @@
   /* ========================================================================
      ROL 1: PORTAL PÚBLICO (PORTADA 15D + DESTACADOS + CATÁLOGO + FICHA)
      ======================================================================== */
+  async function syncPublicExperienceCategories() {
+    const expCats = await Store.getCategoriasExperiencia();
+    const tipoSel = document.getElementById('filter-tipo-evento');
+    if (tipoSel) {
+      const prevVal = tipoSel.value || appState.filters.tipoEvento || 'Todos';
+      tipoSel.innerHTML =
+        `<option value="Todos">${escapeHtml(t('allExperiences'))}</option>` +
+        expCats.map((c) => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+      tipoSel.value = prevVal !== 'Todos' && expCats.includes(prevVal) ? prevVal : 'Todos';
+    }
+    const cats = ['Todas', 'Hospedajes', ...expCats];
+    const chipsCats = document.getElementById('chips-categorias');
+    if (chipsCats) {
+      const activeChip =
+        appState.filters.modalidad === 'evento_dia' && appState.filters.tipoEvento && appState.filters.tipoEvento !== 'Todos'
+          ? appState.filters.tipoEvento
+          : appState.filters.chipSelected || 'Todas';
+      chipsCats.innerHTML = cats
+        .map(
+          (c) =>
+            `<button type="button" class="chip chip-cat ${activeChip === c ? 'active' : ''}" data-chip-cat="${escapeHtml(c)}">${c === 'Todas' ? 'Todas las categorías' : escapeHtml(c)}</button>`
+        )
+        .join('');
+    }
+  }
+
   function initStaticClientElements() {
     const comunaOptions =
-      `<option value="Todas">Todas las comunas (14)</option>` +
+      `<option value="Todas">${escapeHtml(t('allDistricts'))}</option>` +
       Store.COMUNAS_BIOBIO.map((c) => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
 
     document.getElementById('filter-comuna-aloj').innerHTML = comunaOptions;
@@ -2217,14 +2684,7 @@
       (c) => `<span>${escapeHtml(c)}</span>`
     ).join('');
 
-    const cats = ['Todas', 'Hospedajes', ...Store.TIPOS_EVENTO_DIA];
-    const chipsCats = document.getElementById('chips-categorias');
-    chipsCats.innerHTML = cats
-      .map(
-        (c) =>
-          `<button type="button" class="chip chip-cat ${appState.filters.categoria === c ? 'active' : ''}" data-chip-cat="${escapeHtml(c)}">${c === 'Todas' ? 'Todas las categorías' : escapeHtml(c)}</button>`
-      )
-      .join('');
+    syncPublicExperienceCategories();
 
     const modos = [
       { key: 'todos', label: 'Todos los emprendimientos' },
@@ -2302,21 +2762,21 @@
           .map(({ p, ficha }, idx) => `
               <article class="portada-card portada-spotlight-card ${idx === 0 ? 'is-featured-slide' : ''}" data-slide-idx="${idx}">
                 <div class="portada-card-media" style="cursor:pointer;" data-open-ficha="${escapeHtml(ficha.id)}">
-                  <img src="${escapeHtml(getFichaCoverSrc(ficha))}" alt="${escapeHtml(ficha.titulo)}">
-                  <span class="portada-floating-star">&#9733; Destacado</span>
+                  <img src="${escapeHtml(getFichaCoverSrc(ficha))}" alt="${escapeHtml(ficha.titulo)}" loading="lazy" decoding="async">
+                  <span class="portada-floating-star">&#9733; ${escapeHtml(t('featuredBadge'))}</span>
                 </div>
                 <div class="portada-card-body">
                   <div>
                     <div class="ficha-card-meta-badges">
-                      <span class="badge badge-cupon">&#9733; Destacado</span>
+                      <span class="badge badge-cupon">&#9733; ${escapeHtml(t('featuredBadge'))}</span>
                       <span class="badge badge-comuna">${escapeHtml(ficha.comuna)}</span>
                     </div>
                     <h3 style="margin:6px 0 4px; cursor:pointer;" data-open-ficha="${escapeHtml(ficha.id)}">${escapeHtml(ficha.titulo)}</h3>
                     <p class="ficha-sub">${escapeHtml(p.subtitulo || ficha.subtitulo)}</p>
                   </div>
                   <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-top:8px;">
-                    <strong>Desde ${formatCLP(ficha.tarifaBaja)} / noche</strong>
-                    <button type="button" class="btn btn-primary btn-sm" data-open-ficha="${escapeHtml(ficha.id)}">Ver destino &rarr;</button>
+                    <strong>${escapeHtml(t('fromPriceNight'))} ${formatCLP(ficha.tarifaBaja)} ${escapeHtml(Array.isArray(ficha.modalidades) && !ficha.modalidades.includes('alojamiento') ? t('perDay') : t('perNight'))}</strong>
+                    <button type="button" class="btn btn-primary btn-sm" data-open-ficha="${escapeHtml(ficha.id)}">${escapeHtml(t('viewDestination'))}</button>
                   </div>
                 </div>
               </article>
@@ -2324,11 +2784,15 @@
           .join('');
 
         let activeSlide = 0;
-        const setSlide = (nextIdx) => {
+        const setSlide = (nextIdx, scrollMobile = false) => {
           activeSlide = (nextIdx + validPortadas.length) % validPortadas.length;
-          portadaGrid.querySelectorAll('.portada-spotlight-card').forEach((card, idx) => {
+          const cards = portadaGrid.querySelectorAll('.portada-spotlight-card');
+          cards.forEach((card, idx) => {
             card.classList.toggle('is-featured-slide', idx === activeSlide);
           });
+          if (scrollMobile && cards[activeSlide] && global.innerWidth < 760) {
+            portadaGrid.scrollTo({ left: cards[activeSlide].offsetLeft - 12, behavior: 'smooth' });
+          }
           if (portadaDots) {
             portadaDots.querySelectorAll('.portada-dot').forEach((dot, idx) => {
               dot.classList.toggle('active', idx === activeSlide);
@@ -2348,14 +2812,14 @@
                   .join('')
               : '';
           portadaDots.querySelectorAll('[data-portada-dot]').forEach((dot) => {
-            dot.addEventListener('click', () => setSlide(Number(dot.getAttribute('data-portada-dot')) || 0));
+            dot.addEventListener('click', () => setSlide(Number(dot.getAttribute('data-portada-dot')) || 0, true));
           });
         }
 
         const prevBtn = document.getElementById('portada-prev');
         const nextBtn = document.getElementById('portada-next');
-        if (prevBtn) prevBtn.onclick = () => setSlide(activeSlide - 1);
-        if (nextBtn) nextBtn.onclick = () => setSlide(activeSlide + 1);
+        if (prevBtn) prevBtn.onclick = () => setSlide(activeSlide - 1, true);
+        if (nextBtn) nextBtn.onclick = () => setSlide(activeSlide + 1, true);
 
         const reducedMotion = global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches;
         if (validPortadas.length > 1 && !reducedMotion) {
@@ -2419,23 +2883,50 @@
     });
   }
 
-  async function renderClientCatalog() {
+  function normalizeSearchText(str) {
+    return String(str || '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .trim();
+  }
+
+  async function renderClientCatalog(opts = {}) {
     stopActivePreviewVideo();
     syncSearchModeUI();
-    await renderHomepageSections();
+    if (!opts.skipHomepage) {
+      await renderHomepageSections();
+    }
 
-    const [fichas, allCoupons, allMedia, allPublicReviews] = await Promise.all([
-      Store.getFichas(appState.filters),
+    const textQuery = normalizeSearchText(appState.filters.texto);
+    const storeFilters = textQuery
+      ? { ...appState.filters, modalidad: 'todas', tipoEvento: 'Todos' }
+      : appState.filters;
+    const [rawFichas, allCoupons, allMedia, allPublicReviews, allEmps] = await Promise.all([
+      Store.getFichas(storeFilters),
       Store.getCoupons(),
       Store.getAllMedia(),
-      Store.getReviews({ onlyPublic: true })
+      Store.getReviews({ onlyPublic: true }),
+      Store.getEmprendedores()
     ]);
+    const fichas = textQuery
+      ? rawFichas.filter((f) => {
+          const unitNames = Array.isArray(f.unidades) ? f.unidades.map((u) => u.nombre || '').join(' ') : '';
+          const haystack = normalizeSearchText(`${f.titulo || ''} ${f.subtitulo || ''} ${f.comuna || ''} ${f.descripcion || ''} ${f.categoria || ''} ${unitNames}`);
+          return haystack.includes(textQuery);
+        })
+      : rawFichas;
     const grid = document.getElementById('fichas-grid');
+    const pagEl = document.getElementById('catalog-pagination');
     const banner = document.getElementById('active-filter-banner');
     const isEvento = appState.filters.modalidad === 'evento_dia';
 
+    const activeChipKey =
+      appState.filters.modalidad === 'evento_dia' && appState.filters.tipoEvento && appState.filters.tipoEvento !== 'Todos'
+        ? appState.filters.tipoEvento
+        : appState.filters.chipSelected || 'Todas';
     document.querySelectorAll('[data-chip-cat]').forEach((btn) => {
-      btn.classList.toggle('active', btn.getAttribute('data-chip-cat') === appState.filters.categoria);
+      btn.classList.toggle('active', btn.getAttribute('data-chip-cat') === activeChipKey);
     });
     document.querySelectorAll('[data-chip-modo]').forEach((btn) => {
       btn.classList.toggle('active', btn.getAttribute('data-chip-modo') === appState.filters.modoOperacion);
@@ -2450,17 +2941,38 @@
       const accLbl = Array.isArray(appState.filters.accesibilidad)
         ? (appState.filters.accesibilidad.length > 0 ? appState.filters.accesibilidad.join(', ') : 'Sin filtro especial')
         : appState.filters.accesibilidad;
-      banner.style.display = 'block';
-      banner.innerHTML = `<strong>Resultados sugeridos:</strong> <em>${escapeHtml(ramaLbl)}</em> · ${appState.filters.presupuestoMax ? 'Hasta ' + formatCLP(appState.filters.presupuestoMax) : 'Sin límite'} · Facilidades: <em>${escapeHtml(accLbl)}</em> (${fichas.length}).`;
+      banner.style.display = 'flex';
+      banner.style.flexWrap = 'wrap';
+      banner.style.alignItems = 'center';
+      banner.style.justifyContent = 'space-between';
+      banner.style.gap = '10px';
+      banner.innerHTML = `
+        <span><strong>Resultados sugeridos:</strong> <em>${escapeHtml(ramaLbl)}</em> · ${appState.filters.presupuestoMax ? 'Hasta ' + formatCLP(appState.filters.presupuestoMax) : 'Sin límite'} · Facilidades: <em>${escapeHtml(accLbl)}</em> (${fichas.length}).</span>
+        <span style="display:inline-flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-sm btn-outline" id="btn-banner-reopen-assistant">↺ Cambiar respuestas</button>
+          <button type="button" class="btn btn-sm btn-primary" id="btn-banner-clear-assistant">✕ Ver todo el catálogo</button>
+        </span>
+      `;
+      const btnClearAsist = document.getElementById('btn-banner-clear-assistant');
+      if (btnClearAsist) btnClearAsist.addEventListener('click', clearClientFilters);
+      const btnReopenAsist = document.getElementById('btn-banner-reopen-assistant');
+      if (btnReopenAsist) {
+        btnReopenAsist.addEventListener('click', () => {
+          appState.assistant.step = 1;
+          renderAssistantStep();
+          openModal('modal-assistant');
+        });
+      }
     } else {
       banner.style.display = 'none';
     }
 
     if (fichas.length === 0) {
+      if (pagEl) pagEl.hidden = true;
       grid.innerHTML = `
         <div class="panel-card" style="grid-column: 1 / -1; text-align:center;">
           <h3>No encontramos resultados con esos filtros</h3>
-          <p>Prueba cambiando la comuna, fecha o limpiando los filtros para ver todo el catálogo.</p>
+          <p>Prueba cambiando la búsqueda, comuna, fecha o limpiando los filtros para ver todo el catálogo.</p>
           <button type="button" class="btn btn-primary" id="btn-empty-reset">${escapeHtml(t('clearFilters'))}</button>
         </div>
       `;
@@ -2469,10 +2981,40 @@
       return;
     }
 
+    const pageSize = Number(appState.filters.catalogPageSize) || 6;
+    const totalPages = Math.max(1, Math.ceil(fichas.length / pageSize));
+    let curPage = Number(appState.filters.catalogPage) || 1;
+    if (curPage < 1) curPage = 1;
+    if (curPage > totalPages) curPage = totalPages;
+    appState.filters.catalogPage = curPage;
+    const startIdx = (curPage - 1) * pageSize;
+    const pageFichas = fichas.slice(startIdx, startIdx + pageSize);
+
+    if (pagEl) {
+      if (fichas.length > pageSize) {
+        pagEl.hidden = false;
+        pagEl.innerHTML = `
+          <span class="field-hint" style="font-size:0.88rem;">Mostrando <strong>${startIdx + 1}–${Math.min(fichas.length, startIdx + pageSize)}</strong> de <strong>${fichas.length}</strong> destinos</span>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <button type="button" class="btn btn-outline btn-sm" id="cat-pg-prev" ${curPage <= 1 ? 'disabled' : ''}>&larr; Anterior</button>
+            <span style="font-weight:700; font-size:0.9rem;">Página ${curPage} de ${totalPages}</span>
+            <button type="button" class="btn btn-outline btn-sm" id="cat-pg-next" ${curPage >= totalPages ? 'disabled' : ''}>Siguiente &rarr;</button>
+          </div>
+        `;
+        const prevBtn = document.getElementById('cat-pg-prev');
+        const nextBtn = document.getElementById('cat-pg-next');
+        if (prevBtn) prevBtn.addEventListener('click', () => { appState.filters.catalogPage = Math.max(1, curPage - 1); renderClientCatalog(); document.getElementById('catalogo-experiencias')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+        if (nextBtn) nextBtn.addEventListener('click', () => { appState.filters.catalogPage = Math.min(totalPages, curPage + 1); renderClientCatalog(); document.getElementById('catalogo-experiencias')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+      } else {
+        pagEl.hidden = true;
+        pagEl.innerHTML = '';
+      }
+    }
+
     const fichaSlidesMap = new Map();
     const fichaVideoMap = new Map();
 
-    grid.innerHTML = fichas
+    grid.innerHTML = pageFichas
       .map((f) => {
         const activeCoupon = allCoupons.find((c) => c.activo && (c.alcance === 'global' || c.fichaId === f.id));
         const approvedMedia = allMedia.filter((m) => m.fichaId === f.id && m.estado === 'aprobado');
@@ -2505,14 +3047,16 @@
           ? `<div class="ficha-rating-row"><span class="badge badge-cielo">Nuevo en BioTour</span><span class="field-hint" style="font-size:0.82rem;">Sin evaluaciones todavía</span></div>`
           : `<div class="ficha-rating-row"><span class="star-pill star-pill-${escapeHtml(ratingInfo.bandKey || 'excelente')}">★ ${escapeHtml(ratingInfo.promedioTexto)} · ${escapeHtml(ratingInfo.etiqueta)}</span><span class="field-hint" style="font-size:0.82rem;">· ${ratingInfo.total} ${ratingInfo.total === 1 ? 'evaluación' : 'evaluaciones'}</span></div>`;
 
-        const headlinePriceHtml = isEvento
+        const fichaIsOnlyExp = Array.isArray(f.modalidades) && !f.modalidades.includes('alojamiento');
+        const showAsExp = isEvento || fichaIsOnlyExp;
+        const headlinePriceHtml = showAsExp
           ? `
             <span class="headline-price-main">Desde ${formatCLP(f.tarifaDiaPersona || f.tarifaBaja)} / persona</span>
             <span class="headline-price-note">${escapeHtml(f.horarioDia || 'Por horario')} · ${escapeHtml(unitCountLabel)}</span>
           `
           : `
-            <span class="headline-price-main">Desde ${formatCLP(f.tarifaParejas || f.tarifaBaja)} / noche</span>
-            <span class="headline-price-note">Mín. ${f.minNoches} noche(s) · ${escapeHtml(unitCountLabel)}</span>
+            <span class="headline-price-main">Desde ${formatCLP(f.tarifaParejas || f.tarifaBaja)}</span>
+            <span class="headline-price-note">Tarifa referencial · ${escapeHtml(unitCountLabel || `Mín. ${f.minNoches} noche(s)`)}</span>
           `;
 
         const dotsHtml =
@@ -2533,7 +3077,7 @@
         return `
           <article class="ficha-card">
             <div class="ficha-media" data-card-media="${escapeHtml(f.id)}">
-              <img class="ficha-media-img" ${slideImgAttr} alt="${escapeHtml(activeSlide.titulo || f.titulo)} en ${escapeHtml(f.comuna)}">
+              <img class="ficha-media-img" ${slideImgAttr} alt="${escapeHtml(activeSlide.titulo || f.titulo)} en ${escapeHtml(f.comuna)}" loading="lazy" decoding="async">
               ${
                 approvedVideo
                   ? `<div class="card-hover-video-wrap" data-video-wrap="${escapeHtml(f.id)}"><span class="card-video-badge">▶ Video</span></div>`
@@ -2552,7 +3096,7 @@
             <div class="ficha-body">
               <div class="ficha-card-meta-badges">
                 <span class="badge badge-comuna">${escapeHtml(f.comuna)}</span>
-                ${f.destacado ? `<span class="badge badge-bosque">Destacado Biobío</span>` : ''}
+                ${f.destacado ? `<span class="badge badge-bosque">${escapeHtml(t('featuredBiobio'))}</span>` : ''}
                 ${activeCoupon ? `<span class="badge badge-cupon">Cupón: ${escapeHtml(activeCoupon.codigo)}</span>` : ''}
               </div>
               <div>
@@ -2573,16 +3117,24 @@
               </div>
 
               <div class="ficha-footer">
-                <span style="font-size:0.88rem; color:var(--texto-suave);">
-                  ${
-                    !(f.modalidades || []).includes('alojamiento') && Number(f.porcentajeAnticipoExperiencia) === 100
-                      ? 'Pago 100% al reservar (Voucher 1)'
-                      : 'Pago 50% anticipo + 50% al llegar'
+                ${(() => {
+                  const empMatch = allEmps.find((e) => e.id === f.emprendedorId);
+                  const isVitrina = global.BioTourFormalizacion && !global.BioTourFormalizacion.getOperatingMode(empMatch).canUseBookings;
+                  if (isVitrina) {
+                    return `
+                      <span class="badge badge-cielo">Vitrina · Contacto WhatsApp</span>
+                      <button type="button" class="btn btn-outline" data-open-ficha="${escapeHtml(f.id)}">
+                        Ver ficha y WhatsApp
+                      </button>
+                    `;
                   }
-                </span>
-                <button type="button" class="btn btn-primary" data-open-ficha="${escapeHtml(f.id)}">
-                  ${escapeHtml(t('btnViewBook'))}
-                </button>
+                  return `
+                    <span class="badge badge-ok" style="font-size:0.78rem;">Reserva online</span>
+                    <button type="button" class="btn btn-primary" data-open-ficha="${escapeHtml(f.id)}">
+                      ${escapeHtml(t('btnViewBook'))}
+                    </button>
+                  `;
+                })()}
               </div>
             </div>
           </article>
@@ -2591,6 +3143,14 @@
       .join('');
 
     await hydrateIdbMedia(grid);
+    grid.querySelectorAll('img.ficha-media-img').forEach((img) => {
+      img.addEventListener('error', () => {
+        if (!img.dataset.fallbackApplied) {
+          img.dataset.fallbackApplied = '1';
+          img.src = './assets/hero.jpg';
+        }
+      });
+    });
 
     const updateCardSlide = async (fichaId, nextIdx) => {
       const slides = fichaSlidesMap.get(fichaId);
@@ -2691,6 +3251,12 @@
     });
   }
 
+  function clearAssistantConstraints() {
+    appState.filters.presupuestoMax = 0;
+    appState.filters.accesibilidad = 'Ninguna';
+    appState.filters.fromAssistant = false;
+  }
+
   function clearClientFilters() {
     appState.filters = {
       ...appState.filters,
@@ -2711,39 +3277,49 @@
     document.getElementById('filter-fecha-inicio').value = '';
     document.getElementById('filter-fecha-fin').value = '';
     document.getElementById('filter-fecha-dia').value = '';
+    appState.filters.texto = '';
+    appState.filters.chipSelected = 'Todas';
+    appState.filters.catalogPage = 1;
+    const textSearchEl = document.getElementById('catalog-text-search');
+    if (textSearchEl) textSearchEl.value = '';
+    const clearTextBtn = document.getElementById('btn-clear-text-search');
+    if (clearTextBtn) clearTextBtn.hidden = true;
     renderClientCatalog();
   }
 
   /* ---------- Orientación en 3 Clics ---------- */
   function openAssistantModal() {
     appState.assistant = { step: 1, modalidad: 'alojamiento', tipoEvento: 'Todos', categoria: 'Todas', presupuestoMax: 0, accesibilidad: [] };
+    const titleEl = document.getElementById('assistant-title');
+    if (titleEl) titleEl.textContent = t('asistModalTitle');
     renderAssistantStep();
     openModal('modal-assistant');
   }
 
-  function renderAssistantStep() {
+  async function renderAssistantStep() {
     const body = document.getElementById('assistant-body');
     const st = appState.assistant;
     if (!Array.isArray(st.accesibilidad)) st.accesibilidad = [];
     const stepperHtml = `
       <div class="stepper">
-        <div class="step-pill ${st.step === 1 ? 'active' : st.step > 1 ? 'done' : ''}">1. Qué buscas</div>
-        <div class="step-pill ${st.step === 2 ? 'active' : st.step > 2 ? 'done' : ''}">2. Presupuesto</div>
-        <div class="step-pill ${st.step === 3 ? 'active' : ''}">3. Facilidades</div>
+        <div class="step-pill ${st.step === 1 ? 'active' : st.step > 1 ? 'done' : ''}">${escapeHtml(t('asistStep1'))}</div>
+        <div class="step-pill ${st.step === 2 ? 'active' : st.step > 2 ? 'done' : ''}">${escapeHtml(t('asistStep2'))}</div>
+        <div class="step-pill ${st.step === 3 ? 'active' : ''}">${escapeHtml(t('asistStep3'))}</div>
       </div>
     `;
 
     if (st.step === 1) {
+      const expCatsDynamic = await Store.getCategoriasExperiencia();
       body.innerHTML = `
         ${stepperHtml}
-        <h3 style="margin-bottom:10px;">¿Qué estás buscando en el Biobío?</h3>
+        <h3 style="margin-bottom:10px;">${escapeHtml(t('asistQ1'))}</h3>
         <div class="item-list" style="margin-bottom:14px;">
-          <button type="button" class="btn btn-outline btn-block" data-asist-pick="hospedaje">Hospedajes (cabañas, hoteles, hostales, campings)</button>
-          <button type="button" class="btn btn-outline btn-block" data-asist-pick="experiencias">Todas las Experiencias y servicios</button>
+          <button type="button" class="btn btn-outline btn-block" data-asist-pick="hospedaje">${escapeHtml(t('asistOptStays'))}</button>
+          <button type="button" class="btn btn-outline btn-block" data-asist-pick="experiencias">${escapeHtml(t('asistOptExp'))}</button>
         </div>
-        <div style="font-size:0.84rem; font-weight:700; color:var(--texto-suave); margin-bottom:8px;">O elige una categoría de experiencia o servicio:</div>
+        <div style="font-size:0.84rem; font-weight:700; color:var(--texto-suave); margin-bottom:8px;">${escapeHtml(t('asistOrCat'))}</div>
         <div style="display:flex; flex-wrap:wrap; gap:8px;">
-          ${Store.TIPOS_EVENTO_DIA.map(
+          ${expCatsDynamic.map(
             (cat) => `<button type="button" class="chip chip-cat" data-asist-exp-cat="${escapeHtml(cat)}">${escapeHtml(cat)}</button>`
           ).join('')}
         </div>
@@ -2771,18 +3347,18 @@
       const isExp = st.modalidad === 'evento_dia';
       const options = isExp
         ? [
-            { val: 25000, label: 'Hasta $25.000' },
-            { val: 50000, label: 'Hasta $50.000' },
-            { val: 0, label: 'Sin límite de presupuesto' }
+            { val: 25000, label: `${t('asistUpTo')} $25.000` },
+            { val: 50000, label: `${t('asistUpTo')} $50.000` },
+            { val: 0, label: t('asistNoBudget') }
           ]
         : [
-            { val: 65000, label: 'Hasta $65.000' },
-            { val: 95000, label: 'Hasta $95.000' },
-            { val: 0, label: 'Sin límite de presupuesto' }
+            { val: 65000, label: `${t('asistUpTo')} $65.000` },
+            { val: 95000, label: `${t('asistUpTo')} $95.000` },
+            { val: 0, label: t('asistNoBudget') }
           ];
       body.innerHTML = `
         ${stepperHtml}
-        <h3 style="margin-bottom:10px;">¿Cuál es tu presupuesto aproximado?</h3>
+        <h3 style="margin-bottom:10px;">${escapeHtml(t('asistQ2'))}</h3>
         <div class="item-list">
           ${options
             .map(
@@ -2792,7 +3368,7 @@
             .join('')}
         </div>
         <div style="margin-top:14px;">
-          <button type="button" class="btn btn-sm btn-outline" id="asist-back-1">&larr; Volver</button>
+          <button type="button" class="btn btn-sm btn-outline" id="asist-back-1">${escapeHtml(t('asistBack'))}</button>
         </div>
       `;
       body.querySelectorAll('[data-asist-budget]').forEach((b) => {
@@ -2808,14 +3384,14 @@
       });
     } else {
       const options = [
-        { val: 'Acceso sin escaleras', label: 'Acceso sin escaleras' },
-        { val: 'Baño accesible', label: 'Baño accesible en el recinto' },
-        { val: 'Estacionamiento', label: 'Estacionamiento cercano al recinto' }
+        { val: 'Acceso sin escaleras', label: t('asistAcc1') },
+        { val: 'Baño accesible', label: t('asistAcc2') },
+        { val: 'Estacionamiento', label: t('asistAcc3') }
       ];
       body.innerHTML = `
         ${stepperHtml}
-        <h3 style="margin-bottom:6px;">¿Necesitas alguna facilidad de acceso?</h3>
-        <p class="field-hint" style="margin-top:0; margin-bottom:12px;">Opcional: marca una o más facilidades si las requieres.</p>
+        <h3 style="margin-bottom:6px;">${escapeHtml(t('asistQ3'))}</h3>
+        <p class="field-hint" style="margin-top:0; margin-bottom:12px;">${escapeHtml(t('asistQ3Hint'))}</p>
         <div class="item-list" style="margin-bottom:16px;">
           ${options
             .map(
@@ -2829,8 +3405,8 @@
             .join('')}
         </div>
         <div style="display:flex; gap:10px; align-items:center; justify-content:space-between;">
-          <button type="button" class="btn btn-sm btn-outline" id="asist-back-2">&larr; Volver</button>
-          <button type="button" class="btn btn-primary" id="asist-apply-btn" style="flex:1;">Ver recomendaciones</button>
+          <button type="button" class="btn btn-sm btn-outline" id="asist-back-2">${escapeHtml(t('asistBack'))}</button>
+          <button type="button" class="btn btn-primary" id="asist-apply-btn" style="flex:1;">${escapeHtml(t('asistApply'))}</button>
         </div>
       `;
       document.getElementById('asist-apply-btn').addEventListener('click', async () => {
@@ -2845,7 +3421,16 @@
         appState.filters.fechaInicio = '';
         appState.filters.fechaFin = '';
         appState.filters.fechaDia = '';
+        appState.filters.texto = '';
+        appState.filters.catalogPage = 1;
+        appState.filters.chipSelected = appState.filters.modalidad === 'evento_dia'
+          ? (appState.filters.tipoEvento && appState.filters.tipoEvento !== 'Todos' ? appState.filters.tipoEvento : 'Todas')
+          : 'Hospedajes';
         appState.filters.fromAssistant = true;
+        const textSearchEl = document.getElementById('catalog-text-search');
+        if (textSearchEl) textSearchEl.value = '';
+        const clearTextBtn = document.getElementById('btn-clear-text-search');
+        if (clearTextBtn) clearTextBtn.hidden = true;
         const tipoSel = document.getElementById('filter-tipo-evento');
         if (tipoSel) tipoSel.value = appState.filters.tipoEvento;
         syncSearchModeUI();
@@ -2853,7 +3438,7 @@
         closeModal('modal-assistant');
         await renderClientCatalog();
         document.getElementById('catalogo-experiencias').scrollIntoView({ behavior: 'smooth' });
-        showToast('Mostrando recomendaciones según tus preferencias.');
+        showToast(t('asistToast'));
       });
       document.getElementById('asist-back-2').addEventListener('click', () => {
         st.step = 2;
@@ -3042,6 +3627,8 @@
 
   async function closeFichaDetail() {
     stopCheckoutTimer();
+    const fcBtn = document.getElementById('floating-cart-btn');
+    if (fcBtn) fcBtn.hidden = true;
     document.querySelectorAll('.role-view').forEach((v) => v.classList.remove('active'));
     document.getElementById('view-cliente').classList.add('active');
     appState.activeRole = 'cliente';
@@ -3179,6 +3766,23 @@
     }
   }
 
+  function pruneIncompatibleAddons(ficha) {
+    const b = appState.booking;
+    if (!b || !Array.isArray(b.selectedAddons) || b.selectedAddons.length === 0) return;
+    const selectedIds = new Set((b.cartItems || []).map((c) => c.unidadId));
+    if (selectedIds.size === 0) {
+      b.selectedAddons = [];
+      return;
+    }
+    const addons = Array.isArray(ficha && ficha.serviciosAdicionales) ? ficha.serviciosAdicionales : [];
+    b.selectedAddons = b.selectedAddons.filter((aid) => {
+      const ad = addons.find((a) => a.id === aid && a.activo !== false);
+      if (!ad) return false;
+      const compat = Array.isArray(ad.modalidadesCompatibles) ? ad.modalidadesCompatibles : [];
+      return compat.length === 0 || compat.some((uid) => selectedIds.has(uid));
+    });
+  }
+
   function updateCartQuantity(ficha, unit, delta) {
     const b = appState.booking;
     const existingIdx = b.cartItems.findIndex((c) => c.unidadId === unit.id);
@@ -3188,7 +3792,7 @@
         nombre: unit.nombre,
         tipo: unit.tipo,
         cantidad: 1,
-        personas: unit.porPersona ? b.unitPaxDraft[unit.id] || 2 : unit.capacidad,
+        personas: unit.porPersona ? Math.min(unit.capacidad || 20, Math.max(1, b.unitPaxDraft[unit.id] || 2)) : unit.capacidad,
         bloqueHorario: unit.tipo === 'experiencia' ? b.unitSlotDraft[unit.id] || (unit.bloquesHorarios && unit.bloquesHorarios[0]) || 'Día completo' : null,
         precioUnitario: unit.precioBase
       });
@@ -3200,6 +3804,7 @@
         b.cartItems[existingIdx].cantidad = nextQty;
       }
     }
+    pruneIncompatibleAddons(ficha);
   }
 
   async function renderFichaDetailView() {
@@ -3302,7 +3907,7 @@
     container.innerHTML = `
       <div class="ficha-detail-topbar">
         <div class="container ficha-detail-topbar-inner">
-          <button type="button" class="btn btn-outline btn-sm" id="btn-back-to-catalog">&larr; Volver al catálogo</button>
+          <button type="button" class="btn btn-outline btn-sm" id="btn-back-to-catalog">${escapeHtml(t('backToCatalog'))}</button>
           <span class="ficha-breadcrumb">Provincia de Biobío · ${escapeHtml(ficha.comuna)} · ${escapeHtml(ficha.titulo)}</span>
         </div>
       </div>
@@ -3351,7 +3956,7 @@
           <div class="ficha-detail-main">
             <!-- S3: Opciones y Unidades disponibles (Booking-style, sin carditis) -->
             <section style="margin-bottom:6px;">
-              <h3 style="margin-bottom:12px;">Opciones y Unidades disponibles</h3>
+              <h3 style="margin-bottom:12px;">${escapeHtml(t('optionsTitle'))}</h3>
               <div class="units-list">
                 ${units
                   .map((u) => {
@@ -3424,7 +4029,7 @@
                                       </div>`
                                 }
                               </div>`
-                            : `<div class="unit-controls"><span class="badge badge-cielo">Solo consulta</span></div>`
+                            : `<div class="unit-controls"><span class="badge badge-cielo">${escapeHtml(t('onlyInquiry'))}</span></div>`
                         }
                       </div>
                     `;
@@ -3469,26 +4074,29 @@
                   <strong>Política de Cancelación: ${escapeHtml(policy.nombre)}</strong>
                   <span class="badge badge-bosque">Visible antes de reservar</span>
                 </div>
-                <div class="field-hint" style="margin-bottom:8px;">${escapeHtml(policy.descripcion || policy.resumen)}</div>
-                <div class="policy-tramos-grid">
-                  ${(policy.tramos || [])
-                    .map(
-                      (tr) => `
-                      <div class="policy-tramo-card pct-${tr.pct}">
-                        <div class="policy-tramo-head">
-                          <span>${escapeHtml(tr.plazo)}</span>
-                          <strong>${tr.pct}%</strong>
+                <div class="field-hint" style="margin-bottom:4px;">${escapeHtml(policy.descripcion || policy.resumen)}</div>
+                <details class="policy-details">
+                  <summary>Ver detalle de tramos de reembolso y plazos</summary>
+                  <div class="policy-tramos-grid" style="margin-top:8px;">
+                    ${(policy.tramos || [])
+                      .map(
+                        (tr) => `
+                        <div class="policy-tramo-card pct-${tr.pct}">
+                          <div class="policy-tramo-head">
+                            <span>${escapeHtml(tr.plazo)}</span>
+                            <strong>${tr.pct}%</strong>
+                          </div>
+                          <div class="policy-bar-track"><div class="policy-bar-fill pct-${tr.pct}" style="width:${Math.max(8, tr.pct)}%;"></div></div>
+                          <div class="field-hint" style="font-size:0.78rem;">${escapeHtml(tr.detalle)}</div>
                         </div>
-                        <div class="policy-bar-track"><div class="policy-bar-fill pct-${tr.pct}" style="width:${Math.max(8, tr.pct)}%;"></div></div>
-                        <div class="field-hint" style="font-size:0.78rem;">${escapeHtml(tr.detalle)}</div>
-                      </div>
-                    `
-                    )
-                    .join('')}
-                </div>
-                <div class="field-hint" style="margin-top:8px; font-size:0.8rem;">
-                  Plazos de reembolso BioTour: respuesta en máx. <strong>${Store.REFUND_SLAS.respuestaCancelacionHoras} horas corridas</strong> · devolución por transferencia bancaria en máx. <strong>${Store.REFUND_SLAS.reembolsoDiasHabiles} días hábiles</strong> con envío de comprobante.
-                </div>
+                      `
+                      )
+                      .join('')}
+                  </div>
+                  <div class="field-hint" style="margin-top:8px; font-size:0.8rem;">
+                    Plazos de reembolso BioTour: respuesta en máx. <strong>${Store.REFUND_SLAS.respuestaCancelacionHoras} horas corridas</strong> · devolución por transferencia bancaria en máx. <strong>${Store.REFUND_SLAS.reembolsoDiasHabiles} días hábiles</strong> con envío de comprobante.
+                  </div>
+                </details>
               </div>
               <h4 style="margin:14px 0 8px;">Servicios y accesibilidad</h4>
               <div class="service-tags">
@@ -3499,65 +4107,126 @@
 
             <!-- S4 + S7: Evaluaciones verificadas BioTour -->
             <div class="panel-card" style="margin-bottom:0;">
-              <div class="item-card-head" style="margin-bottom:10px;">
-                <div>
-                  <h3 style="margin:0;">Evaluaciones verificadas BioTour (${reviewsAll.length})</h3>
-                  ${
-                    ratingInfo.sinEvaluaciones
-                      ? `<div style="display:flex; gap:8px; align-items:center; margin-top:4px;"><span class="badge badge-cielo">Nuevo en BioTour</span><span class="field-hint">Sin evaluaciones todavía</span></div>`
-                      : `<div class="field-hint" style="margin-top:2px;"><strong>★ ${escapeHtml(ratingInfo.promedioTexto)} · ${escapeHtml(ratingInfo.etiqueta)}</strong> — ${escapeHtml(ratingInfo.descripcion)}</div>`
-                  }
-                </div>
+              <div class="item-card-head" style="margin-bottom:12px;">
+                <h3 style="margin:0;">Evaluaciones verificadas BioTour</h3>
                 ${canRateThisFicha ? `<button type="button" class="btn btn-outline btn-sm" id="btn-open-rate-from-ficha">${(ficha.modalidades || []).includes('alojamiento') ? 'Calificar estadía' : 'Calificar experiencia'}</button>` : ''}
               </div>
               ${
-                reviewsAll.length === 0
-                  ? '<p class="field-hint" style="margin:0;">Sin evaluaciones todavía. Sé el primero en evaluar tras completar tu reserva en BioTour.</p>'
-                  : `<div class="item-list">
-                      ${reviewsAll
-                        .map((rv) => {
-                          const critObj = rv.criteriosEspecificos || {};
-                          const critChips = Store.CRITERIOS_ESPECIFICOS.filter((c) => critObj[c.key])
-                            .map((c) => `<span class="service-tag" style="font-size:0.76rem;">${escapeHtml(c.titulo)}: ${critObj[c.key]}★</span>`)
-                            .join('');
-                          return `
-                          <div class="review-card">
-                            <div style="display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap;">
-                              <strong>${escapeHtml(rv.clienteNombre)} <span class="badge badge-ok" style="margin-left:4px;">✓ Evaluación verificada</span></strong>
-                              <span class="star-rating">${'★'.repeat(rv.calificacion)}<span class="star-empty">${'☆'.repeat(5 - rv.calificacion)}</span></span>
+                ratingInfo.sinEvaluaciones
+                  ? `<div class="reviews-hero-summary" style="grid-template-columns:1fr;"><span class="badge badge-cielo">Nuevo en BioTour</span><span class="field-hint">Aún sin evaluaciones verificadas. Sé el primero en calificar tras tu estadía.</span></div>`
+                  : (() => {
+                      const starCounts = [5, 4, 3, 2, 1].map((s) => {
+                        const c = reviewsAll.filter((rv) => Number(rv.calificacion) === s).length;
+                        const pct = reviewsAll.length > 0 ? Math.round((c / reviewsAll.length) * 100) : 0;
+                        return { s, c, pct };
+                      });
+                      return `
+                        <div class="reviews-hero-summary">
+                          <div class="reviews-hero-left">
+                            <div class="reviews-hero-score">
+                              <span class="reviews-hero-star" aria-hidden="true">&#9733;</span>
+                              <span>${escapeHtml(ratingInfo.promedioTexto)}</span>
                             </div>
-                            ${rv.comentario ? `<p style="margin:4px 0 0; font-size:0.93rem;">${escapeHtml(rv.comentario)}</p>` : ''}
-                            ${critChips ? `<div class="service-tags" style="margin-top:6px;">${critChips}</div>` : ''}
+                            <span class="reviews-hero-label">${escapeHtml(ratingInfo.etiqueta)}</span>
+                            <span class="field-hint" style="font-size:0.82rem;"><strong>${reviewsAll.length}</strong> ${reviewsAll.length === 1 ? 'evaluación verificada' : 'evaluaciones verificadas'}</span>
+                          </div>
+                          <div class="reviews-bars-list" aria-label="Distribución de calificaciones">
+                            ${starCounts
+                              .map(
+                                (row) => `
+                                <div class="reviews-bar-row">
+                                  <span>${row.s} ★</span>
+                                  <div class="reviews-bar-track"><div class="reviews-bar-fill" style="width:${row.pct}%;"></div></div>
+                                  <span style="text-align:right;">${row.c}</span>
+                                </div>
+                              `
+                              )
+                              .join('')}
+                          </div>
+                        </div>
+                      `;
+                    })()
+              }
+              ${
+                reviewsAll.length === 0
+                  ? ''
+                  : (() => {
+                      const getInitials = (name) =>
+                        String(name || 'V')
+                          .trim()
+                          .split(/\s+/)
+                          .slice(0, 2)
+                          .map((p) => p[0] || '')
+                          .join('')
+                          .toUpperCase();
+                      const renderCleanReview = (rv) => {
+                        const critObj = rv.criteriosEspecificos || {};
+                        const critChips = Store.CRITERIOS_ESPECIFICOS.filter((c) => critObj[c.key])
+                          .map((c) => `<span class="service-tag" style="font-size:0.75rem;">${escapeHtml(c.titulo)}: ${critObj[c.key]}★</span>`)
+                          .join('');
+                        return `
+                          <article class="review-card-clean">
+                            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+                              <div class="review-author-row">
+                                <span class="review-avatar" aria-hidden="true">${escapeHtml(getInitials(rv.clienteNombre))}</span>
+                                <div>
+                                  <strong style="display:block; line-height:1.2;">${escapeHtml(rv.clienteNombre)}</strong>
+                                  <span class="field-hint" style="font-size:0.76rem;">Estadía verificada</span>
+                                </div>
+                              </div>
+                              <span class="star-rating" aria-label="${rv.calificacion} de 5 estrellas">${'★'.repeat(rv.calificacion)}<span class="star-empty">${'☆'.repeat(5 - rv.calificacion)}</span></span>
+                            </div>
+                            ${rv.comentario ? `<p style="margin:8px 0 0; font-size:0.94rem; line-height:1.55; color:var(--texto);">${escapeHtml(rv.comentario)}</p>` : ''}
+                            ${
+                              critChips
+                                ? `<details class="review-criteria-details">
+                                    <summary>Ver detalle por criterio</summary>
+                                    <div class="service-tags" style="margin-top:6px;">${critChips}</div>
+                                  </details>`
+                                : ''
+                            }
                             ${
                               rv.respuestaEmprendedor && rv.respuestaEmprendedor.texto
-                                ? `<div class="provider-reply-box">
+                                ? `<div class="provider-reply-box" style="margin-top:8px;">
                                     <strong>Respuesta del anfitrión:</strong>
                                     <p style="margin:2px 0 0; font-size:0.88rem;">${escapeHtml(rv.respuestaEmprendedor.texto)}</p>
                                   </div>`
                                 : ''
                             }
-                          </div>
+                          </article>
                         `;
-                        })
-                        .join('')}
-                    </div>`
+                      };
+                      const topReviews = reviewsAll.slice(0, 3);
+                      const extraReviews = reviewsAll.slice(3);
+                      return `
+                        <div>${topReviews.map(renderCleanReview).join('')}</div>
+                        ${
+                          extraReviews.length > 0
+                            ? `<details style="margin-top:12px;">
+                                <summary class="btn btn-outline btn-sm" style="display:inline-flex; cursor:pointer;">Ver las ${extraReviews.length} evaluaciones restantes (Total: ${reviewsAll.length})</summary>
+                                <div style="margin-top:8px;">${extraReviews.map(renderCleanReview).join('')}</div>
+                              </details>`
+                            : ''
+                        }
+                      `;
+                    })()
               }
             </div>
 
             ${
               ficha.googleReviews && ficha.googleReviews.conectado && ficha.googleReviews.promedio != null && !ficha.googleReviews.pendienteVerificacion
                 ? `<div class="panel-card google-reviews-card" style="margin-bottom:0;">
-                    <div class="item-card-head" style="margin-bottom:8px;">
-                      <div>
-                        <span class="badge badge-comuna" style="margin-bottom:4px;">Referencia externa · Google</span>
-                        <h3 style="margin:0;">Calificación en Google</h3>
-                      </div>
-                      <div style="text-align:right;">
-                        <div style="font-size:1.25rem; font-weight:800; color:var(--verde-bosque);">
-                          ★ ${Number(ficha.googleReviews.promedio || 0).toFixed(1).replace('.', ',')} / 5,0
+                    <div class="item-card-head" style="margin-bottom:10px; align-items:center;">
+                      <div class="google-header-brand">
+                        <span class="google-g-badge" aria-hidden="true">
+                          <svg width="20" height="20" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47a5.53 5.53 0 0 1-2.4 3.63v3h3.88c2.27-2.09 3.54-5.17 3.54-8.87z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.09A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.28 14.29A7.21 7.21 0 0 1 4.9 12c0-.79.14-1.56.38-2.29V6.62H1.29A12 12 0 0 0 0 12c0 1.94.46 3.77 1.29 5.38l3.99-3.09z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.29 6.62l3.99 3.09c.95-2.85 3.6-4.96 6.72-4.96z"/></svg>
+                        </span>
+                        <div>
+                          <h3 style="margin:0; font-size:1.05rem;">Reseñas en Google</h3>
+                          <span class="field-hint" style="font-size:0.8rem;">Referencia externa · ${Number(ficha.googleReviews.totalResenas || 0)} opiniones en Google</span>
                         </div>
-                        <div class="field-hint" style="font-size:0.8rem;">${Number(ficha.googleReviews.totalResenas || 0)} reseñas en Google</div>
                       </div>
+                      <span class="google-score-pill">&#9733; ${Number(ficha.googleReviews.promedio || 0).toFixed(1).replace('.', ',')} / 5,0</span>
                     </div>
                     ${
                       Array.isArray(ficha.googleReviews.resenasDestacadas) && ficha.googleReviews.resenasDestacadas.length > 0
@@ -3623,7 +4292,10 @@
     container.querySelectorAll('[data-unit-pax]').forEach((inp) => {
       inp.addEventListener('change', () => {
         const uid = inp.getAttribute('data-unit-pax');
-        const val = Math.max(1, Number(inp.value) || 2);
+        const uDef = units.find((u) => u.id === uid);
+        const maxCap = uDef ? Math.max(1, Number(uDef.capacidad) || 20) : 20;
+        const val = Math.min(maxCap, Math.max(1, Number(inp.value) || 2));
+        inp.value = String(val);
         b.unitPaxDraft[uid] = val;
         const entry = b.cartItems.find((c) => c.unidadId === uid);
         if (entry) {
@@ -3798,11 +4470,11 @@
       const waDigits = String((emp && (emp.whatsapp || emp.telefono)) || '56982004410').replace(/\D/g, '');
       return `
         <div class="vitrina-only-card">
-          <span class="badge badge-cielo" style="margin-bottom:8px;">Vitrina informativa · Sin reservas online</span>
-          <h3 style="margin:4px 0 8px;">Contacto directo con el emprendedor</h3>
+          <span class="badge badge-cielo" style="margin-bottom:8px;">${escapeHtml(t('vitrinaBadge'))}</span>
+          <h3 style="margin:4px 0 8px;">${escapeHtml(t('vitrinaHeading'))}</h3>
           <p class="field-hint" style="margin:0 0 12px;">${escapeHtml(opMode.legalNotice)}</p>
           <a href="https://wa.me/${escapeHtml(waDigits)}?text=${waMsg}" target="_blank" rel="noopener noreferrer" class="btn btn-whatsapp" style="width:100%;">
-            Consultar por WhatsApp &nearr;
+            ${escapeHtml(t('askWhatsApp'))}
           </a>
         </div>
       `;
@@ -3882,6 +4554,8 @@
   async function renderCarritoPage() {
     const view = document.getElementById('view-carrito');
     if (!view) return;
+    // Mantiene el contador del menú al día al quitar o agregar unidades
+    updateFloatingCartButton();
     const b = appState.booking;
     const emptyHtml = `
       <div class="container" style="padding:36px 0;">
@@ -3939,11 +4613,11 @@
       const waDigits = String((emp && (emp.whatsapp || emp.telefono)) || '56982004410').replace(/\D/g, '');
       return `
         <div class="vitrina-only-card">
-          <span class="badge badge-cielo" style="margin-bottom:8px;">Vitrina informativa · Sin reservas online</span>
-          <h3 style="margin:4px 0 8px;">Contacto directo con el emprendedor</h3>
+          <span class="badge badge-cielo" style="margin-bottom:8px;">${escapeHtml(t('vitrinaBadge'))}</span>
+          <h3 style="margin:4px 0 8px;">${escapeHtml(t('vitrinaHeading'))}</h3>
           <p class="field-hint" style="margin:0 0 12px;">${escapeHtml(opMode.legalNotice)}</p>
           <a href="https://wa.me/${escapeHtml(waDigits)}?text=${waMsg}" target="_blank" rel="noopener noreferrer" class="btn btn-whatsapp" style="width:100%;">
-            Consultar por WhatsApp &nearr;
+            ${escapeHtml(t('askWhatsApp'))}
           </a>
         </div>
       `;
@@ -3953,11 +4627,13 @@
     if (!b.metodoPago) b.metodoPago = 'kushki';
     const cartPricing = Store.calculateCartPricing(ficha, b.cartItems, b.fechaInicio, b.fechaFin, b.selectedAddons || []);
 
-    if (b.cuponResult && b.cuponResult.valid && b.cuponCodigo && cartPricing.precioBruto > 0) {
+    if (cartPricing.precioBruto <= 0) {
+      b.cuponResult = null;
+    } else if (b.cuponResult && b.cuponCodigo) {
       b.cuponResult = await Store.validateCoupon(
         b.cuponCodigo,
         ficha.id,
-        cartPricing.alojamientoSubtotal,
+        cartPricing.alojamientoSubtotal > 0 ? cartPricing.alojamientoSubtotal : cartPricing.precioBruto,
         cartPricing.noches,
         b.clienteEmail,
         cartPricing.alojamientoSubtotal > 0 ? 'alojamiento' : 'evento_dia'
@@ -4211,6 +4887,7 @@
         btn.addEventListener('click', () => {
           const uid = btn.getAttribute('data-cart-remove');
           b.cartItems = b.cartItems.filter((c) => c.unidadId !== uid);
+          pruneIncompatibleAddons(ficha);
           reRender();
         });
       });
@@ -4254,7 +4931,7 @@
         b.cuponResult = await Store.validateCoupon(
           b.cuponCodigo,
           ficha.id,
-          pNow.alojamientoSubtotal,
+          pNow.alojamientoSubtotal > 0 ? pNow.alojamientoSubtotal : pNow.precioBruto,
           pNow.noches,
           b.clienteEmail,
           pNow.alojamientoSubtotal > 0 ? 'alojamiento' : 'evento_dia'
@@ -5163,25 +5840,25 @@
 
   function renderAgendaBookingMiniRow(r) {
     const isPend = r.estado === 'Pendiente';
-    const anticipo = r.montoAnticipo50 != null ? r.montoAnticipo50 : Math.round(r.totalTransferir * 0.5);
+    const totalRes = r.totalTransferir || 0;
     return `
       <div class="day-booking-item ${isPend ? 'is-pending' : 'is-confirmed'}">
         <div class="day-booking-info">
           <div class="day-booking-top">
             <strong>${escapeHtml(r.clienteNombre)}</strong>
             <span class="badge badge-comuna">${escapeHtml(r.codigo)}</span>
-            <span class="badge ${isPend ? 'badge-pendiente' : 'badge-aprobado'}">${isPend ? 'Pendiente Voucher 1' : 'Confirmada'}</span>
+            <span class="badge ${isPend ? 'badge-pendiente' : 'badge-aprobado'}">${isPend ? 'Pendiente de pago' : 'Confirmada'}</span>
           </div>
           <div class="day-booking-meta">
             <span>${escapeHtml(r.stayRole)}</span>
-            <span>· <strong>Anticipo 50%: ${formatCLP(anticipo)}</strong> / Total ${formatCLP(r.totalTransferir)}</span>
+            <span>· <strong>Total pagado (100%): ${formatCLP(totalRes)}</strong></span>
           </div>
         </div>
         <div class="day-booking-actions">
-          ${r.voucher1 ? `<button type="button" class="btn btn-outline btn-xs" data-cal-view-v1="${escapeHtml(r.id)}">Voucher 1</button>` : ''}
+          ${r.voucher1 ? `<button type="button" class="btn btn-outline btn-xs" data-cal-view-v1="${escapeHtml(r.id)}">Comprobante</button>` : ''}
           ${
             isPend
-              ? `<button type="button" class="btn btn-primary btn-xs" data-cal-approve="${escapeHtml(r.id)}" data-cal-amount="${anticipo}">✓ Aprobar</button>
+              ? `<button type="button" class="btn btn-primary btn-xs" data-cal-approve="${escapeHtml(r.id)}" data-cal-amount="${totalRes}">✓ Aprobar</button>
                  <button type="button" class="btn btn-danger btn-xs" data-cal-reject="${escapeHtml(r.id)}" data-cal-name="${escapeHtml(r.clienteNombre || '')}" data-cal-code="${escapeHtml(r.codigo || '')}">Rechazar</button>`
               : ''
           }
@@ -5695,6 +6372,8 @@
     const gcalDiscBtn = document.getElementById('btn-gcal-disconnect');
     if (gcalDiscBtn) {
       gcalDiscBtn.addEventListener('click', async () => {
+        const ok = await showConfirmDialog('¿Desconectar Google Calendar? Dejarán de sincronizarse los bloqueos automáticos.', { okLabel: 'Sí, desconectar', danger: true });
+        if (!ok) return;
         try {
           if (gcalBackendReady) {
             await global.BioTourGoogleCalendar.disconnect(emp.id);
@@ -5834,8 +6513,8 @@
     container.querySelectorAll('[data-slot-manual-date]').forEach((b) => b.addEventListener('click', () => openEmpQuickManualModal(emp, ficha, b.getAttribute('data-slot-manual-date'), b.getAttribute('data-slot-manual-name'), b.getAttribute('data-slot-unit-id') || null)));
     container.querySelectorAll('[data-day-close]').forEach((b) => b.addEventListener('click', async () => { try { await Store.blockFullDay(ficha.id, b.getAttribute('data-day-close'), 'Día cerrado completo', b.getAttribute('data-slot-unit-id') || null); showToast('Día cerrado.'); await renderEmprendedorPanel(); } catch (err) { showToast(err.message, true); } }));
     container.querySelectorAll('[data-day-reopen]').forEach((b) => b.addEventListener('click', async () => { try { await Store.reopenFullDay(ficha.id, b.getAttribute('data-day-reopen'), b.getAttribute('data-slot-unit-id') || null); showToast('Día reabierto.'); await renderEmprendedorPanel(); } catch (err) { showToast(err.message, true); } }));
-    container.querySelectorAll('[data-cal-view-v1]').forEach((b) => b.addEventListener('click', () => { const r = reservasEmp.find((x) => x.id === b.getAttribute('data-cal-view-v1')); if (r && r.voucher1) openFilePreview(`Voucher 1 — ${r.codigo}`, r.voucher1); }));
-    container.querySelectorAll('[data-cal-approve]').forEach((b) => b.addEventListener('click', async () => { try { const updated = await Store.approveVoucher1(b.getAttribute('data-cal-approve'), b.getAttribute('data-cal-amount')); showToast('Voucher 1 aprobado -> Reservado.'); pushReservaToGoogle(emp.id, updated); await renderEmprendedorPanel(); } catch (err) { showToast(err.message, true); } }));
+    container.querySelectorAll('[data-cal-view-v1]').forEach((b) => b.addEventListener('click', () => { const r = reservasEmp.find((x) => x.id === b.getAttribute('data-cal-view-v1')); if (r && r.voucher1) openFilePreview(`Comprobante — ${r.codigo}`, r.voucher1); }));
+    container.querySelectorAll('[data-cal-approve]').forEach((b) => b.addEventListener('click', async () => { try { const updated = await Store.approveVoucher1(b.getAttribute('data-cal-approve'), b.getAttribute('data-cal-amount')); showToast('Pago aprobado -> Reservado.'); pushReservaToGoogle(emp.id, updated); await renderEmprendedorPanel(); } catch (err) { showToast(err.message, true); } }));
     container.querySelectorAll('[data-cal-reject]').forEach((b) => b.addEventListener('click', async () => {
       const motivo = await showRejectReservaDialog({ clienteNombre: b.getAttribute('data-cal-name'), codigo: b.getAttribute('data-cal-code') });
       if (motivo === null) return;
@@ -5851,7 +6530,7 @@
     const reservas = await Store.getReservas({ emprendedorId: emp.id });
     const cls = classifyEmpReservas(reservas);
     const tabs = [
-      { key: 'pendientes', label: 'Pendientes Voucher 1', list: cls.pendientes },
+      { key: 'pendientes', label: 'Pendientes de pago', list: cls.pendientes },
       { key: 'proximas', label: 'Próximas', list: cls.proximas },
       { key: 'en_curso', label: 'En curso hoy', list: cls.enCurso },
       { key: 'historial', label: 'Historial', list: cls.historial },
@@ -5899,9 +6578,8 @@
       wrap.innerHTML = `${resultCountHtml}<div class="item-list">
         ${filtered
           .map((r) => {
-            const anticipo = r.montoAnticipo50 != null ? r.montoAnticipo50 : Math.round(r.totalTransferir * 0.5);
+            const totalRes = r.totalTransferir || 0;
             const waDigits = String(r.clienteTelefono || '').replace(/\D/g, '');
-            const saldo = r.saldoPendiente50 != null ? r.saldoPendiente50 : Math.max(0, r.totalTransferir - anticipo);
             return `
               <article class="res-card ${r.porVencer24h ? 'item-card-alert' : ''}">
                 <div class="item-card-head">
@@ -5920,12 +6598,8 @@
                 </div>
 
                 <div class="res-amount-row">
-                  <span class="res-amount-direct">${saldo === 0 ? 'Pago 100% al reservar (Voucher 1)' : 'Anticipo 50% (Voucher 1)'}: ${formatCLP(anticipo)}</span>
-                  <span class="res-amount-sub">${
-                    saldo === 0
-                      ? `Sin saldo al llegar · Total ${formatCLP(r.totalTransferir)}`
-                      : `Saldo al llegar 50% (Voucher 2): ${formatCLP(saldo)} (${r.voucher2Recibido ? '✓ Recibido' : 'Pendiente al llegar'}) · Total ${formatCLP(r.totalTransferir)}`
-                  }</span>
+                  <span class="res-amount-direct">Pago total (100%): ${formatCLP(totalRes)} CLP</span>
+                  <span class="res-amount-sub">Sin saldo pendiente al llegar</span>
                 </div>
 
                 ${r.reprogramacion && r.reprogramacion.estado === 'solicitada'
@@ -5935,20 +6609,18 @@
                   : ''}
 
                 <div class="res-actions">
-                  <button type="button" class="btn btn-outline btn-sm" data-view-v1="${escapeHtml(r.id)}">Ver Voucher 1</button>
+                  <button type="button" class="btn btn-outline btn-sm" data-view-v1="${escapeHtml(r.id)}">Ver comprobante</button>
                   ${waDigits ? `<a href="https://wa.me/${waDigits}?text=${encodeURIComponent('Hola ' + (r.clienteNombre || '') + ', te escribo por tu reserva ' + (r.codigo || '') + ' en BioTour.')}" target="_blank" rel="noopener noreferrer" class="btn btn-whatsapp btn-sm">Escribir al viajero</a>` : ''}
                   ${
                     r.estado === 'Pendiente'
                       ? `<div class="res-monto-field">
-                          <label for="monto-${escapeHtml(r.id)}">${saldo === 0 ? 'Pago recibido ($)' : 'Anticipo recibido ($)'}</label>
-                          <input type="number" id="monto-${escapeHtml(r.id)}" value="${anticipo}" min="0" step="100">
+                          <label for="monto-${escapeHtml(r.id)}">Pago recibido ($)</label>
+                          <input type="number" id="monto-${escapeHtml(r.id)}" value="${totalRes}" min="0" step="100">
                         </div>
-                        <button type="button" class="btn btn-forest btn-sm" data-approve-res="${escapeHtml(r.id)}">✓ Aprobar Voucher 1</button>
+                        <button type="button" class="btn btn-forest btn-sm" data-approve-res="${escapeHtml(r.id)}">✓ Aprobar pago</button>
                         <button type="button" class="btn btn-danger btn-sm" data-reject-res="${escapeHtml(r.id)}">Rechazar</button>`
-                      : (r.estado === 'Reservado' || r.estado === 'Completada') && !r.voucher2Recibido && saldo > 0
-                      ? `<button type="button" class="btn btn-primary btn-sm" data-confirm-v2="${escapeHtml(r.id)}">Confirmar Voucher 2 (50% al llegar)</button>`
-                      : (r.estado === 'Reservado' && saldo === 0 && !r.voucher2Recibido)
-                      ? `<button type="button" class="btn btn-primary btn-sm" data-confirm-v2="${escapeHtml(r.id)}">Marcar experiencia realizada</button>`
+                      : r.estado === 'Reservado' && !r.voucher2Recibido
+                      ? `<button type="button" class="btn btn-primary btn-sm" data-confirm-v2="${escapeHtml(r.id)}">Marcar estadía / experiencia completada</button>`
                       : ''
                   }
                   ${r.reprogramacion && r.reprogramacion.estado === 'solicitada'
@@ -5974,7 +6646,7 @@
         const mEl = document.getElementById('monto-' + id);
         try {
           const updated = await Store.approveVoucher1(id, mEl ? mEl.value : 0);
-          showToast('Voucher 1 aprobado -> Reservado.');
+          showToast('Pago aprobado -> Reserva confirmada.');
           pushReservaToGoogle(emp.id, updated);
           renderEmprendedorPanel();
         } catch (err) { showToast(err.message, true); }
@@ -5982,7 +6654,7 @@
       wrap.querySelectorAll('[data-confirm-v2]').forEach((btn) => btn.addEventListener('click', async () => {
         try {
           await Store.confirmVoucher2(btn.getAttribute('data-confirm-v2'));
-          showToast('Voucher 2 (50% al llegar) confirmado.');
+          showToast('Estadía / experiencia marcada como completada.');
           renderEmprendedorPanel();
         } catch (err) { showToast(err.message, true); }
       }));
@@ -6075,17 +6747,6 @@
             </label>
           </div>
           <div style="display:flex; flex-wrap:wrap; gap:12px; align-items:flex-end;">
-            ${
-              hasExp
-                ? `<div class="field" style="flex:1; min-width:260px; max-width:460px; margin-bottom:0;">
-                    <label for="offer-pct-exp">Anticipo en Experiencias y servicios (Voucher 1)</label>
-                    <select id="offer-pct-exp">
-                      <option value="50" ${Number(ficha.porcentajeAnticipoExperiencia) !== 100 ? 'selected' : ''}>50% al reservar + 50% al llegar (Voucher 1 y 2)</option>
-                      <option value="100" ${Number(ficha.porcentajeAnticipoExperiencia) === 100 ? 'selected' : ''}>100% al reservar (solo Voucher 1)</option>
-                    </select>
-                  </div>`
-                : ''
-            }
             <button type="submit" class="btn btn-forest btn-sm">Guardar tipo de oferta</button>
           </div>
         </form>
@@ -6132,24 +6793,25 @@
         <h3 style="margin-bottom:12px;" id="unit-form-title">Crear o editar modalidad de servicio</h3>
         ${
           units.length >= caps.maxUnidades
-            ? `<div class="plan-gate-card">
-                <div><strong>Límite de modalidades alcanzado (${units.length}/${caps.maxUnidades})</strong><div class="field-hint">Mejora a Plan 2 — Impulso BioTour o Plan 3 — BioTour a tu Medida para publicar modalidades ilimitadas.</div></div>
+            ? `<div class="plan-gate-card" style="margin-bottom:12px;">
+                <div><strong>Límite de nuevas modalidades alcanzado (${units.length}/${caps.maxUnidades})</strong><div class="field-hint">Aún puedes editar tus modalidades existentes haciendo clic en "Editar". Para agregar más, mejora tu plan.</div></div>
                 <button type="button" class="btn btn-primary btn-sm" id="btn-unit-go-sub">Ver planes</button>
               </div>`
-            : `<form id="form-add-unit" class="form-grid-3" style="align-items:end;">
-                <input type="hidden" id="un-edit-id" value="">
-                <div class="field"><label for="un-nombre">Nombre modalidad *</label><input type="text" id="un-nombre" required placeholder="Ej: Cabaña 6 personas o Circuito Canopy 500m"></div>
-                <div class="field"><label for="un-tipo">Tipo</label><select id="un-tipo"><option value="alojamiento">Hospedaje (por noche)</option><option value="experiencia">Experiencia o servicio (por turno/día)</option></select></div>
-                <div class="field"><label for="un-precio">Tarifa base (CLP) *</label><input type="number" id="un-precio" required value="75000" min="1000"></div>
-                <div class="field"><label for="un-cap">Capacidad personas</label><input type="number" id="un-cap" value="4" min="1"></div>
-                <div class="field"><label for="un-stock">Cantidad / cupos disponibles</label><input type="number" id="un-stock" value="1" min="1"></div>
-                <div class="field"><label for="un-desc">Descripción breve</label><input type="text" id="un-desc" placeholder="Características principales"></div>
-                <div style="grid-column: 1 / -1; display:flex; gap:8px; flex-wrap:wrap;">
-                  <button type="submit" class="btn btn-primary" id="btn-submit-unit">+ Guardar modalidad</button>
-                  <button type="button" class="btn btn-outline btn-sm" id="btn-cancel-edit-unit" style="display:none;">Cancelar edición</button>
-                </div>
-              </form>`
+            : ''
         }
+        <form id="form-add-unit" class="form-grid-3" style="align-items:end; ${units.length >= caps.maxUnidades ? 'display:none;' : ''}">
+          <input type="hidden" id="un-edit-id" value="">
+          <div class="field"><label for="un-nombre">Nombre modalidad *</label><input type="text" id="un-nombre" required placeholder="Ej: Cabaña 6 personas o Circuito Canopy 500m"></div>
+          <div class="field"><label for="un-tipo">Tipo</label><select id="un-tipo"><option value="alojamiento">Hospedaje (por noche)</option><option value="experiencia">Experiencia o servicio (por turno/día)</option></select></div>
+          <div class="field"><label for="un-precio">Tarifa base (CLP) *</label><input type="number" id="un-precio" required value="75000" min="1000"></div>
+          <div class="field"><label for="un-cap">Capacidad personas</label><input type="number" id="un-cap" value="4" min="1"></div>
+          <div class="field"><label for="un-stock">Cantidad / cupos disponibles</label><input type="number" id="un-stock" value="1" min="1"></div>
+          <div class="field"><label for="un-desc">Descripción breve</label><input type="text" id="un-desc" placeholder="Características principales"></div>
+          <div style="grid-column: 1 / -1; display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="submit" class="btn btn-primary" id="btn-submit-unit">+ Guardar modalidad</button>
+            <button type="button" class="btn btn-outline btn-sm" id="btn-cancel-edit-unit" style="display:none;">Cancelar edición</button>
+          </div>
+        </form>
       </div>
 
       <!-- S9: Servicios adicionales / complementarios compatibles por modalidad -->
@@ -6273,10 +6935,13 @@
     });
 
     const cancelEditUnitBtn = document.getElementById('btn-cancel-edit-unit');
+    const addUnitForm = document.getElementById('form-add-unit');
+    const atUnitLimit = units.length >= caps.maxUnidades;
     container.querySelectorAll('[data-edit-unit]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const u = units.find((x) => x.id === btn.getAttribute('data-edit-unit'));
         if (!u || !document.getElementById('un-edit-id')) return;
+        if (addUnitForm) addUnitForm.style.display = '';
         document.getElementById('un-edit-id').value = u.id;
         document.getElementById('un-nombre').value = u.nombre;
         document.getElementById('un-tipo').value = u.tipo || 'alojamiento';
@@ -6293,20 +6958,29 @@
     if (cancelEditUnitBtn) {
       cancelEditUnitBtn.addEventListener('click', () => {
         document.getElementById('un-edit-id').value = '';
-        document.getElementById('form-add-unit').reset();
+        if (addUnitForm) {
+          addUnitForm.reset();
+          if (atUnitLimit) addUnitForm.style.display = 'none';
+        }
         document.getElementById('unit-form-title').textContent = 'Crear o editar modalidad de servicio';
         document.getElementById('btn-submit-unit').textContent = '+ Guardar modalidad';
         cancelEditUnitBtn.style.display = 'none';
       });
     }
 
-    const addUnitForm = document.getElementById('form-add-unit');
     if (addUnitForm) {
       addUnitForm.addEventListener('submit', async (e) => {
         e.preventDefault();
         try {
           const editId = document.getElementById('un-edit-id').value;
           const tipo = document.getElementById('un-tipo').value;
+          const existingUnit = editId ? units.find((x) => x.id === editId) : null;
+          const preservedSlots =
+            tipo === 'experiencia'
+              ? existingUnit && Array.isArray(existingUnit.bloquesHorarios) && existingUnit.bloquesHorarios.length > 0
+                ? existingUnit.bloquesHorarios
+                : ['Mañana (10:00–13:00)', 'Tarde (15:00–18:00)']
+              : [];
           await Store.saveUnit(ficha.id, emp.id, {
             id: editId || null,
             nombre: document.getElementById('un-nombre').value,
@@ -6316,7 +6990,7 @@
             stock: document.getElementById('un-stock').value,
             descripcion: document.getElementById('un-desc').value,
             porPersona: tipo === 'experiencia',
-            bloquesHorarios: tipo === 'experiencia' ? ['Mañana (10:00–13:00)', 'Tarde (15:00–18:00)'] : []
+            bloquesHorarios: preservedSlots
           });
           showToast(editId ? 'Modalidad actualizada.' : 'Modalidad agregada a tu oferta.');
           renderEmprendedorPanel();
@@ -6329,6 +7003,8 @@
 
     container.querySelectorAll('[data-del-unit]').forEach((btn) => {
       btn.addEventListener('click', async () => {
+        const ok = await showConfirmDialog('¿Eliminar esta modalidad de tu oferta?', { okLabel: 'Sí, eliminar', danger: true });
+        if (!ok) return;
         try {
           await Store.deleteUnit(ficha.id, btn.getAttribute('data-del-unit'));
           showToast('Modalidad quitada.');
@@ -6396,6 +7072,8 @@
 
     container.querySelectorAll('[data-del-addon]').forEach((btn) => {
       btn.addEventListener('click', async () => {
+        const ok = await showConfirmDialog('¿Eliminar este servicio adicional?', { okLabel: 'Sí, eliminar', danger: true });
+        if (!ok) return;
         await Store.deleteAdditionalService(ficha.id, btn.getAttribute('data-del-addon'));
         showToast('Servicio adicional eliminado.');
         renderEmprendedorPanel();
@@ -6500,6 +7178,8 @@
 
     container.querySelectorAll('[data-emp-del-media]').forEach((btn) => {
       btn.addEventListener('click', async () => {
+        const ok = await showConfirmDialog('¿Eliminar este archivo de tu galería?', { okLabel: 'Sí, eliminar', danger: true });
+        if (!ok) return;
         await Store.deleteMedia(btn.getAttribute('data-emp-del-media'), `Emprendedor (${emp.nombreComercial})`);
         showToast('Archivo eliminado de la galería.');
         await refreshNotificationBadge();
@@ -6512,7 +7192,7 @@
     const opMode = global.BioTourFormalizacion ? global.BioTourFormalizacion.getOperatingMode(emp) : { canUseBookings: true };
 
     container.innerHTML = `
-      <div class="panel-card">
+      <div class="panel-card" data-tour="emp-config">
         <section class="panel-section-flat" style="padding-top:0;">
           <div class="item-card-head" style="margin-bottom:10px;">
             <div>
@@ -7212,7 +7892,7 @@
     const pendingAfi = pendingAfiList.length;
     const reviewAlertCount = alerts.length + (state.resenas || []).filter((r) => !r.revisadaAdmin).length;
     const redBadgeCount = pendingAfi + reviewAlertCount;
-    const totalHoy = pendingMedia + planesPendingCount + pendingAfi + alerts.length;
+    const totalHoy = pendingMedia + planesPendingCount + pendingAfi + reviewAlertCount;
 
     return {
       pendingMedia,
@@ -7240,19 +7920,23 @@
 
   function normalizeAdminRoute(tabName) {
     const aliasMap = {
-      moderacion: ['catalogo', 'moderacion'],
-      cobertura: ['catalogo', 'cobertura'],
-      movimientos: ['ventas', 'movimientos'],
-      derivaciones: ['ventas', 'derivaciones'],
-      afiliaciones: ['red', 'afiliaciones'],
-      resenas: ['red', 'resenas'],
-      cupones: ['red', 'cupones']
+      catalogo: ['calidad', 'moderacion'],
+      moderacion: ['calidad', 'moderacion'],
+      resenas: ['calidad', 'resenas'],
+      ventas: ['pymes', 'directorio'],
+      movimientos: ['pymes', 'directorio'],
+      afiliaciones: ['pymes', 'afiliaciones'],
+      planes: ['comercial', 'suscripciones'],
+      derivaciones: ['comercial', 'derivaciones'],
+      cupones: ['comercial', 'cupones'],
+      cobertura: ['reportes', 'cobertura'],
+      red: ['calidad', 'resenas']
     };
     if (aliasMap[tabName]) {
       const [mainTab, subTab] = aliasMap[tabName];
       appState.adminTab = mainTab;
       appState.adminSubTab[mainTab] = subTab;
-    } else if (['hoy', 'catalogo', 'ventas', 'planes', 'red'].includes(tabName)) {
+    } else if (['hoy', 'pymes', 'calidad', 'comercial', 'reportes', 'config'].includes(tabName)) {
       appState.adminTab = tabName;
     } else {
       appState.adminTab = 'hoy';
@@ -7287,13 +7971,27 @@
   }
 
   async function renderAdminPanel() {
+    const prevActive = document.activeElement;
+    const adminView = document.getElementById('view-admin');
+    const restoreFocus =
+      prevActive &&
+      adminView &&
+      adminView.contains(prevActive) &&
+      prevActive.id &&
+      (prevActive.tagName === 'INPUT' || prevActive.tagName === 'TEXTAREA')
+        ? {
+            id: prevActive.id,
+            start: typeof prevActive.selectionStart === 'number' ? prevActive.selectionStart : null,
+            end: typeof prevActive.selectionEnd === 'number' ? prevActive.selectionEnd : null
+          }
+        : null;
+
     normalizeAdminRoute(appState.adminTab);
     const counts = await computeAdminMetricsAndCounts();
     setBadgeCount('badge-admin-hoy', counts.totalHoy);
-    setBadgeCount('badge-admin-cat', counts.pendingMedia);
-    setBadgeCount('badge-admin-ven', counts.newDirectLeads);
-    setBadgeCount('badge-admin-pla', counts.planesPendingCount);
-    setBadgeCount('badge-admin-red', counts.redBadgeCount);
+    setBadgeCount('badge-admin-pymes', counts.pendingAfi);
+    setBadgeCount('badge-admin-calidad', counts.pendingMedia + counts.reviewAlertCount);
+    setBadgeCount('badge-admin-comercial', counts.planesPendingCount + counts.newDirectLeads);
 
     document.querySelectorAll('[data-admin-tab]').forEach((btn) => {
       btn.classList.toggle('active', btn.getAttribute('data-admin-tab') === appState.adminTab);
@@ -7302,103 +8000,134 @@
     const container = document.getElementById('admin-tab-content');
     if (appState.adminTab === 'hoy') {
       await renderAdminHoyTab(container, counts);
-    } else if (appState.adminTab === 'catalogo') {
+    } else if (appState.adminTab === 'pymes') {
       await renderAdminSubShell(
         container,
-        'catalogo',
+        'pymes',
         [
-          { key: 'moderacion', label: 'Moderación 24 h y Fichas', badge: counts.pendingMedia },
-          { key: 'cobertura', label: `Categorías (8), Cobertura (${counts.comunasActivas}/14) y Bitácora`, badge: 0 }
+          { key: 'directorio', label: 'Listado de negocios', badge: 0 },
+          { key: 'afiliaciones', label: 'Nuevas inscripciones', badge: counts.pendingAfi }
+        ],
+        async (subWrap, sub) => {
+          if (sub === 'directorio') await renderAdminMovimientosTab(subWrap);
+          else await renderAdminAfiliacionesTab(subWrap);
+        }
+      );
+    } else if (appState.adminTab === 'calidad') {
+      await renderAdminSubShell(
+        container,
+        'calidad',
+        [
+          { key: 'moderacion', label: 'Aprobar fotos y videos (24 h)', badge: counts.pendingMedia },
+          { key: 'resenas', label: 'Reseñas, Regla de calidad y Lista Negra', badge: counts.reviewAlertCount }
         ],
         async (subWrap, sub) => {
           if (sub === 'moderacion') await renderAdminModeracionTab(subWrap);
-          else await renderAdminCoberturaBitacoraTab(subWrap);
+          else await renderAdminResenasTab(subWrap);
         }
       );
-    } else if (appState.adminTab === 'ventas') {
+    } else if (appState.adminTab === 'comercial') {
       await renderAdminSubShell(
         container,
-        'ventas',
+        'comercial',
         [
-          { key: 'movimientos', label: 'Ventas y Conversión por PYME', badge: 0 },
-          { key: 'derivaciones', label: 'Consultas WhatsApp BioTour', badge: counts.newDirectLeads }
+          { key: 'suscripciones', label: 'Suscripciones, Portada y Videos', badge: counts.planesPendingCount },
+          { key: 'cupones', label: 'Cupones Globales', badge: 0 },
+          { key: 'derivaciones', label: 'Consultas WhatsApp', badge: counts.newDirectLeads }
         ],
         async (subWrap, sub) => {
-          if (sub === 'movimientos') await renderAdminMovimientosTab(subWrap);
+          if (sub === 'suscripciones') await renderAdminPlanesTab(subWrap);
+          else if (sub === 'cupones') await renderAdminCuponesCoberturaTab(subWrap);
           else await renderAdminDerivacionesTab(subWrap);
         }
       );
-    } else if (appState.adminTab === 'planes') {
-      await renderAdminPlanesTab(container);
-    } else if (appState.adminTab === 'red') {
-      await renderAdminSubShell(
-        container,
-        'red',
-        [
-          { key: 'afiliaciones', label: 'Afiliaciones', badge: counts.pendingAfi },
-          { key: 'resenas', label: 'Reseñas y Lista Negra', badge: counts.reviewAlertCount },
-          { key: 'cupones', label: 'Cupones de Campaña', badge: 0 }
-        ],
-        async (subWrap, sub) => {
-          if (sub === 'afiliaciones') await renderAdminAfiliacionesTab(subWrap);
-          else if (sub === 'resenas') await renderAdminResenasTab(subWrap);
-          else await renderAdminCuponesCoberturaTab(subWrap);
+    } else if (appState.adminTab === 'reportes') {
+      await renderAdminCoberturaBitacoraTab(container);
+    } else if (appState.adminTab === 'config') {
+      await renderAdminConfigTab(container);
+    }
+
+    if (restoreFocus && restoreFocus.id) {
+      const nextEl = document.getElementById(restoreFocus.id);
+      if (nextEl) {
+        nextEl.focus({ preventScroll: true });
+        if (restoreFocus.start !== null && typeof nextEl.setSelectionRange === 'function') {
+          try {
+            nextEl.setSelectionRange(restoreFocus.start, restoreFocus.end != null ? restoreFocus.end : restoreFocus.start);
+          } catch (_e) { /* ignore non-selectable input types */ }
         }
-      );
+      }
     }
   }
 
   async function renderAdminHoyTab(container, counts) {
     const actions = [
-      { title: 'Fotos pendientes de moderación (máx. 24 h)', count: counts.pendingMedia, desc: 'Valida nuevas fotos dentro del plazo de 24 horas.', btnLabel: 'Ir a Catálogo y Moderación →', targetTab: 'moderacion', urgent: false },
-      { title: 'Alertas 1★ sostenida / Reseñas', count: counts.reviewAlertCount, desc: 'Revisa calificaciones verificadas y gestiona Lista Negra.', btnLabel: 'Ir a Reseñas y Lista Negra →', targetTab: 'resenas', urgent: counts.alertsCount > 0 },
-      { title: 'Solicitudes de afiliación En revisión', count: counts.pendingAfi, desc: 'Confirma vía teléfono o panel nuevos emprendimientos o crea fichas asistidas.', btnLabel: 'Ir a Afiliaciones →', targetTab: 'afiliaciones', urgent: false },
-      { title: 'Suscripciones por validar o vencer', count: counts.planesPendingCount, desc: 'Aprueba comprobantes, edita los 3 planes oficiales y activa Portada 15d.', btnLabel: 'Ir a Planes y Portada 15d →', targetTab: 'planes', urgent: false }
+      { title: 'Fotos pendientes de aprobación (plazo 24 h)', count: counts.pendingMedia, btnLabel: 'Revisar fotos →', targetTab: 'moderacion', urgent: counts.pendingMedia > 0 },
+      { title: 'Alertas de calidad y reseñas por revisar', count: counts.reviewAlertCount, btnLabel: 'Ir a Calidad →', targetTab: 'resenas', urgent: counts.alertsCount > 0 },
+      { title: 'Nuevas inscripciones en revisión', count: counts.pendingAfi, btnLabel: 'Revisar solicitudes →', targetTab: 'afiliaciones', urgent: false },
+      { title: 'Suscripciones por validar o por vencer', count: counts.planesPendingCount, btnLabel: 'Ir a Comercial →', targetTab: 'planes', urgent: false }
     ];
+    const activeActions = actions.filter((a) => a.count > 0);
+    const revSvg = renderSvgRevenueBars([
+      { label: 'Suscripciones', value: counts.mrr, color: '#4d6d48' },
+      { label: 'Portada 15d', value: counts.portadaRevenue, color: '#ed832b' },
+      { label: 'Total BioTour', value: counts.ingresosBioTour, color: '#212c02' }
+    ]);
 
     container.innerHTML = `
       <div class="kpi-grid" data-tour="admin-hoy">
         <div class="kpi-card accent">
-          <div class="kpi-label">Ingresos BioTour (Mes)</div>
+          <div class="kpi-label">Ingresos propios BioTour (Mes)</div>
           <div class="kpi-value">${formatCLP(counts.ingresosBioTour)}</div>
           <div class="field-hint" style="margin-top:2px;">Planes ${formatCLP(counts.mrr)} + Portada ${formatCLP(counts.portadaRevenue)}</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-label">Conversión y Cobertura</div>
+          <div class="kpi-label">Efectividad y Cobertura ${infoTip('Porcentaje de visitas que terminan en reserva y comunas del Biobío con al menos 1 negocio activo.')}</div>
           <div class="kpi-value">${counts.globalCtr}% · ${counts.comunasActivas}/14</div>
-          <div class="field-hint" style="margin-top:2px;">Clics → Reserva · Comunas activas</div>
+          <div class="field-hint" style="margin-top:2px;">Visitas → Reserva · Comunas activas</div>
         </div>
         <div class="kpi-card terracota">
-          <div class="kpi-label">Alertas 24 h y Calidad</div>
-          <div class="kpi-value">${counts.pendingMedia} fotos · ${counts.alertsCount} 1★</div>
-          <div class="field-hint" style="margin-top:2px;">Afiliaciones en revisión: ${counts.pendingAfi}</div>
+          <div class="kpi-label">Pendientes 24 h y Calidad</div>
+          <div class="kpi-value">${counts.pendingMedia} fotos · ${counts.reviewAlertCount} calidad</div>
+          <div class="field-hint" style="margin-top:2px;">Inscripciones en revisión: ${counts.pendingAfi}</div>
         </div>
         <div class="kpi-card cielo">
-          <div class="kpi-label">Actividad PYMES y WhatsApp</div>
-          <div class="kpi-value">${counts.confirmedReservasCount} res. · ${counts.directLeadsCount} WA</div>
-          <div class="field-hint" style="margin-top:2px;">Volumen operativo (sin montos privados)</div>
+          <div class="kpi-label">Actividad de negocios ${infoTip('Solo muestra cantidad de reservas y consultas WhatsApp. Los montos de ventas privadas de cada PYME nunca se exponen.')}</div>
+          <div class="kpi-value">${counts.confirmedReservasCount} reservas · ${counts.directLeadsCount} WhatsApp</div>
+          <div class="field-hint" style="margin-top:2px;">Privacidad activa (sin montos privados)</div>
         </div>
       </div>
 
-      <div class="panel-card">
-        <h3>Resumen operativo por área</h3>
-        <div class="action-inbox-grid">
-          ${actions
-            .map(
-              (a) => `
-              <div class="action-inbox-card ${a.urgent ? 'urgent' : ''}">
-                <div>
-                  <div class="item-card-head" style="margin-bottom:6px;">
-                    <strong>${escapeHtml(a.title)}</strong>
-                    <span class="badge ${a.count > 0 ? (a.urgent ? 'badge-cupon' : 'badge-cielo') : 'badge-ok'}">${a.count}</span>
-                  </div>
-                  <p style="margin:0; font-size:0.9rem; color:var(--texto-suave);">${escapeHtml(a.desc)}</p>
-                </div>
-                <button type="button" class="btn ${a.urgent ? 'btn-primary' : 'btn-outline'} btn-sm" data-jump-admin="${a.targetTab}">${escapeHtml(a.btnLabel)}</button>
-              </div>
-            `
-            )
-            .join('')}
+      <div class="panel-card admin-exec-grid">
+        <div class="admin-exec-col">
+          <h3 style="margin:0 0 6px;">Ingresos propios BioTour</h3>
+          <p class="field-hint" style="margin:0 0 12px;">Suscripciones activas y espacios de Portada 15d.</p>
+          ${revSvg}
+        </div>
+        <div class="admin-exec-col">
+          <div class="item-card-head" style="margin-bottom:10px;">
+            <h3 style="margin:0;">Cola de urgencias activas</h3>
+            <span class="badge ${activeActions.length > 0 ? 'badge-warn' : 'badge-ok'}">${activeActions.length > 0 ? `${activeActions.length} área(s)` : 'Al día'}</span>
+          </div>
+          ${
+            activeActions.length === 0
+              ? '<div class="notice notice-ok" style="margin:0;">Todo al día — no hay tareas urgentes pendientes en este momento.</div>'
+              : `<div class="flat-alert-list">
+                  ${activeActions
+                    .map(
+                      (a) => `
+                      <div class="flat-alert-row ${a.urgent ? 'is-urgent' : ''}">
+                        <div>
+                          <strong>${escapeHtml(a.title)}</strong>
+                          <span class="badge ${a.urgent ? 'badge-cupon' : 'badge-cielo'}" style="margin-left:8px;">${a.count}</span>
+                        </div>
+                        <button type="button" class="btn ${a.urgent ? 'btn-primary' : 'btn-outline'} btn-xs" data-jump-admin="${a.targetTab}">${escapeHtml(a.btnLabel)}</button>
+                      </div>
+                    `
+                    )
+                    .join('')}
+                </div>`
+          }
         </div>
       </div>
     `;
@@ -7413,161 +8142,238 @@
 
   async function renderAdminModeracionTab(container) {
     const [allMedia, fichas] = await Promise.all([Store.getAllMedia(), Store.getFichas({ includePaused: true })]);
-    const pending = allMedia.filter((m) => m.estado === 'pendiente');
-    const histFilter = appState.adminFilters.modHistoryFilter;
-    const reviewed = allMedia.filter((m) => m.estado !== 'pendiente' && (histFilter === 'todos' || m.estado === histFilter));
     const getFichaName = (fid) => { const f = fichas.find((x) => x.id === fid); return f ? f.titulo : fid; };
+    const viewMode = appState.adminFilters.modViewMode || 'preview';
+    const searchQ = (appState.adminFilters.modSearch || '').trim().toLowerCase();
+    const matchesSearch = (m) => {
+      if (!searchQ) return true;
+      return `${m.titulo || ''} ${getFichaName(m.fichaId)} ${m.seccionGaleria || ''}`.toLowerCase().includes(searchQ);
+    };
+
+    const pending = allMedia.filter((m) => m.estado === 'pendiente' && matchesSearch(m));
+    const histFilter = appState.adminFilters.modHistoryFilter;
+    const histGroup = appState.adminFilters.modHistGroupBy || 'none';
+    const reviewed = allMedia.filter((m) => m.estado !== 'pendiente' && (histFilter === 'todos' || m.estado === histFilter) && matchesSearch(m));
+    const reviewedPg = paginateSlice(reviewed, 'modHistPage', 'modHistPageSize');
+    const renderRevRow = (m) => {
+      const isIdb = m.src && m.src.startsWith('idb:');
+      const attr = isIdb ? `data-idb-key="${escapeHtml(m.blobKey)}"` : `src="${escapeHtml(m.src)}"`;
+      return `
+        <tr>
+          ${
+            viewMode === 'preview'
+              ? `<td><div class="sheet-thumb" data-mod-preview="${escapeHtml(m.id)}" title="Ampliar">${
+                  m.tipo === 'video' ? `<video preload="metadata" ${attr}></video>` : `<img ${attr} alt="${escapeHtml(m.titulo)}">`
+                }</div></td>`
+              : ''
+          }
+          <td><strong>${escapeHtml(m.titulo)}</strong></td>
+          <td>${escapeHtml(getFichaName(m.fichaId))}</td>
+          <td><span class="badge badge-bosque">${escapeHtml(Store.getSeccionGaleriaLabel(m.seccionGaleria))}</span></td>
+          <td><span class="badge ${m.estado === 'aprobado' ? 'badge-ok' : 'badge-danger'}">${escapeHtml(m.estado)}</span></td>
+          <td>
+            <div class="sheet-actions">
+              <button type="button" class="btn btn-outline btn-xs" data-mod-preview="${escapeHtml(m.id)}">Ver</button>
+              <button type="button" class="btn btn-dark btn-xs" data-mod-revert="${escapeHtml(m.id)}">Volver a pendiente</button>
+              <button type="button" class="btn btn-danger btn-xs" data-mod-delete="${escapeHtml(m.id)}">Eliminar</button>
+            </div>
+          </td>
+        </tr>
+      `;
+    };
+    let reviewedTbody = '';
+    if (reviewedPg.items.length === 0) {
+      reviewedTbody = `<tr><td colspan="${viewMode === 'preview' ? 6 : 5}" class="field-hint" style="text-align:center; padding:16px;">Sin archivos revisados para este filtro.</td></tr>`;
+    } else if (histGroup === 'none') {
+      reviewedTbody = reviewedPg.items.map(renderRevRow).join('');
+    } else {
+      const rGroups = {};
+      reviewedPg.items.forEach((m) => {
+        const gk = histGroup === 'ficha' ? getFichaName(m.fichaId) : (m.estado === 'aprobado' ? 'Aprobados' : 'Rechazados');
+        if (!rGroups[gk]) rGroups[gk] = [];
+        rGroups[gk].push(m);
+      });
+      reviewedTbody = Object.entries(rGroups)
+        .map(([gl, arr]) => `<tr class="sheet-group-row"><td colspan="${viewMode === 'preview' ? 6 : 5}"><strong>${escapeHtml(gl)}</strong> <span class="field-hint">(${arr.length})</span></td></tr>` + arr.map(renderRevRow).join(''))
+        .join('');
+    }
 
     container.innerHTML = `
       <div class="panel-card" data-tour="admin-moderacion">
-        <h3>Cola de moderación multimedia (${pending.length} pendiente(s) · plazo 24 h)</h3>
-        ${
-          pending.length === 0
-            ? '<div class="notice">No hay archivos pendientes de moderación.</div>'
-            : `<div class="media-grid">
-                ${pending
-                  .map((m) => {
-                    const sla = Store.getMediaSlaInfo(m);
-                    const isIdb = m.src && m.src.startsWith('idb:');
-                    const attr = isIdb ? `data-idb-key="${escapeHtml(m.blobKey)}"` : `src="${escapeHtml(m.src)}"`;
-                    return `
-                      <div class="media-tile">
-                        <div class="media-tile-preview">${m.tipo === 'video' ? `<video preload="metadata" ${attr}></video>` : `<img ${attr} alt="${escapeHtml(m.titulo)}">`}</div>
-                        <div class="media-tile-body">
-                          <strong>${escapeHtml(m.titulo)}</strong>
-                          <span class="field-hint">${escapeHtml(getFichaName(m.fichaId))}</span>
-                          <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                            <span class="badge ${sla.expired ? 'badge-danger' : 'badge-warn'}">${escapeHtml(sla.label)}</span>
-                            <span class="badge badge-bosque">${escapeHtml(Store.getSeccionGaleriaLabel(m.seccionGaleria))}</span>
-                          </div>
-                          <button type="button" class="btn btn-outline btn-xs" data-mod-preview="${escapeHtml(m.id)}">Ampliar</button>
-                          <input type="text" id="rej-reason-${escapeHtml(m.id)}" placeholder="Motivo rechazo (opcional)" style="min-height:38px; padding:6px 8px; border-radius:8px; border:1px solid var(--borde); font-size:0.86rem;">
-                          <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:auto;">
-                            <button type="button" class="btn btn-forest btn-xs" style="flex:1;" data-mod-approve="${escapeHtml(m.id)}">Aprobar</button>
-                            <button type="button" class="btn btn-outline btn-xs" style="flex:1;" data-mod-reject="${escapeHtml(m.id)}">Rechazar</button>
-                            <button type="button" class="btn btn-danger btn-xs" data-mod-delete="${escapeHtml(m.id)}">Eliminar foto</button>
-                          </div>
-                        </div>
-                      </div>
-                    `;
-                  })
-                  .join('')}
-              </div>`
-        }
-      </div>
+        <div class="sheet-toolbar">
+          <input type="search" id="mod-search-input" class="sheet-search" value="${escapeHtml(appState.adminFilters.modSearch || '')}" placeholder="Buscar por título, emprendimiento o etiqueta...">
+          <div class="sheet-view-toggle" role="group" aria-label="Modo de visualización">
+            <button type="button" class="btn btn-xs ${viewMode === 'preview' ? 'btn-forest' : 'btn-outline'}" data-mod-view="preview">Con vista previa</button>
+            <button type="button" class="btn btn-xs ${viewMode === 'table' ? 'btn-forest' : 'btn-outline'}" data-mod-view="table">Solo tabla</button>
+          </div>
+        </div>
 
-      <div class="panel-card">
-        <div class="item-card-head" style="margin-bottom:12px;">
-          <h3 style="margin:0;">Historial revisado (${reviewed.length})</h3>
-          <select id="mod-hist-filter" style="min-height:44px; padding:6px 12px; border-radius:10px; border:1.5px solid #b8c29c;">
-            <option value="todos" ${histFilter === 'todos' ? 'selected' : ''}>Todos</option>
-            <option value="aprobado" ${histFilter === 'aprobado' ? 'selected' : ''}>Aprobados</option>
-            <option value="rechazado" ${histFilter === 'rechazado' ? 'selected' : ''}>Rechazados</option>
-          </select>
-        </div>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>Título</th><th>Emprendimiento</th><th>Etiqueta</th><th>Estado</th><th>Acciones</th></tr></thead>
-            <tbody>
-              ${reviewed
-                .slice(0, 18)
-                .map(
-                  (m) => `
-                  <tr>
-                    <td><strong>${escapeHtml(m.titulo)}</strong></td>
-                    <td>${escapeHtml(getFichaName(m.fichaId))}</td>
-                    <td><span class="badge badge-bosque">${escapeHtml(Store.getSeccionGaleriaLabel(m.seccionGaleria))}</span></td>
-                    <td><span class="badge ${m.estado === 'aprobado' ? 'badge-ok' : 'badge-danger'}">${escapeHtml(m.estado)}</span></td>
-                    <td>
-                      <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                        <button type="button" class="btn btn-outline btn-xs" data-mod-preview="${escapeHtml(m.id)}">Ver</button>
-                        <button type="button" class="btn btn-dark btn-xs" data-mod-revert="${escapeHtml(m.id)}">Revertir</button>
-                        <button type="button" class="btn btn-danger btn-xs" data-mod-delete="${escapeHtml(m.id)}">Eliminar foto</button>
-                      </div>
-                    </td>
-                  </tr>
-                `
-                )
-                .join('')}
-            </tbody>
-          </table>
-        </div>
-      </div>
+        <section class="panel-section-flat" style="padding-top:10px;">
+          <div class="item-card-head" style="margin-bottom:10px;">
+            <h3 style="margin:0;">Pendientes de moderación (${pending.length} · plazo 24 h)</h3>
+          </div>
+          ${
+            pending.length === 0
+              ? '<div class="notice" style="margin:0;">No hay archivos pendientes para este filtro.</div>'
+              : `<div class="table-wrap">
+                  <table class="sheet-table">
+                    <thead>
+                      <tr>
+                        ${viewMode === 'preview' ? '<th>Vista</th>' : ''}
+                        <th>Título</th>
+                        <th>Emprendimiento</th>
+                        <th>Categoría</th>
+                        <th>Plazo 24 h</th>
+                        <th>Acciones</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      ${pending
+                        .map((m) => {
+                          const sla = Store.getMediaSlaInfo(m);
+                          const isIdb = m.src && m.src.startsWith('idb:');
+                          const attr = isIdb ? `data-idb-key="${escapeHtml(m.blobKey)}"` : `src="${escapeHtml(m.src)}"`;
+                          return `
+                            <tr>
+                              ${
+                                viewMode === 'preview'
+                                  ? `<td><div class="sheet-thumb" data-mod-preview="${escapeHtml(m.id)}" title="Ampliar">${
+                                      m.tipo === 'video' ? `<video preload="metadata" ${attr}></video>` : `<img ${attr} alt="${escapeHtml(m.titulo)}">`
+                                    }</div></td>`
+                                  : ''
+                              }
+                              <td><strong>${escapeHtml(m.titulo)}</strong></td>
+                              <td>${escapeHtml(getFichaName(m.fichaId))}</td>
+                              <td><span class="badge badge-bosque">${escapeHtml(Store.getSeccionGaleriaLabel(m.seccionGaleria))}</span></td>
+                              <td><span class="badge ${sla.expired ? 'badge-danger' : 'badge-warn'}">${escapeHtml(sla.label)}</span></td>
+                              <td>
+                                <div class="sheet-actions">
+                                  <button type="button" class="btn btn-outline btn-xs" data-mod-preview="${escapeHtml(m.id)}">Ver</button>
+                                  <button type="button" class="btn btn-forest btn-xs" data-mod-approve="${escapeHtml(m.id)}">Aprobar</button>
+                                  <button type="button" class="btn btn-outline btn-xs" data-mod-reject="${escapeHtml(m.id)}">Rechazar</button>
+                                  <button type="button" class="btn btn-danger btn-xs" data-mod-delete="${escapeHtml(m.id)}">Eliminar</button>
+                                </div>
+                              </td>
+                            </tr>
+                          `;
+                        })
+                        .join('')}
+                    </tbody>
+                  </table>
+                </div>`
+          }
+        </section>
 
-      <div class="panel-card">
-        <h3>Control de Fichas en el Portal</h3>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>Emprendimiento</th><th>Comuna</th><th>Estado</th><th>Acciones</th></tr></thead>
-            <tbody>
-              ${fichas
-                .map(
-                  (f) => `
-                  <tr>
-                    <td><strong>${escapeHtml(f.titulo)}</strong></td>
-                    <td>${escapeHtml(f.comuna)}</td>
-                    <td><span class="badge ${f.publicada !== false ? 'badge-ok' : 'badge-danger'}">${f.publicada !== false ? 'Publicada' : 'Pausada'}</span></td>
-                    <td>
-                      <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                        <button type="button" class="btn btn-outline btn-xs" data-toggle-ficha-pub="${escapeHtml(f.id)}">${f.publicada !== false ? 'Pausar' : 'Publicar'}</button>
-                        <button type="button" class="btn btn-forest btn-xs" data-toggle-ficha-dest="${escapeHtml(f.id)}">${f.destacado ? 'Quitar destaque' : 'Destacar'}</button>
-                      </div>
-                    </td>
-                  </tr>
-                `
-                )
-                .join('')}
-            </tbody>
-          </table>
-        </div>
+        <section class="panel-section-flat">
+          <div class="item-card-head" style="margin-bottom:10px; gap:8px; flex-wrap:wrap;">
+            <h3 style="margin:0;">Historial revisado (${reviewed.length})</h3>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <select id="mod-hist-group" class="sheet-select" aria-label="Agrupar historial revisado">
+                <option value="none" ${histGroup === 'none' ? 'selected' : ''}>Sin agrupar</option>
+                <option value="ficha" ${histGroup === 'ficha' ? 'selected' : ''}>Agrupar por Emprendimiento</option>
+                <option value="estado" ${histGroup === 'estado' ? 'selected' : ''}>Agrupar por Estado</option>
+              </select>
+              <select id="mod-hist-filter" class="sheet-select" aria-label="Filtrar estado historial">
+                <option value="todos" ${histFilter === 'todos' ? 'selected' : ''}>Todos los estados</option>
+                <option value="aprobado" ${histFilter === 'aprobado' ? 'selected' : ''}>Aprobados</option>
+                <option value="rechazado" ${histFilter === 'rechazado' ? 'selected' : ''}>Rechazados</option>
+              </select>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="sheet-table">
+              <thead>
+                <tr>
+                  ${viewMode === 'preview' ? '<th>Vista</th>' : ''}
+                  <th>Título</th>
+                  <th>Emprendimiento</th>
+                  <th>Categoría</th>
+                  <th>Estado</th>
+                  <th>Acciones</th>
+                </tr>
+              </thead>
+              <tbody>${reviewedTbody}</tbody>
+            </table>
+          </div>
+          ${renderPaginationBar(reviewedPg, 'mod-hist')}
+        </section>
       </div>
     `;
 
     await hydrateIdbMedia(container);
 
-    document.getElementById('mod-hist-filter').addEventListener('change', (e) => { appState.adminFilters.modHistoryFilter = e.target.value; renderAdminPanel(); });
+    const modSearch = document.getElementById('mod-search-input');
+    if (modSearch) {
+      modSearch.addEventListener('input', (e) => {
+        appState.adminFilters.modSearch = e.target.value;
+        renderAdminPanel();
+      });
+    }
+    container.querySelectorAll('[data-mod-view]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        appState.adminFilters.modViewMode = btn.getAttribute('data-mod-view');
+        renderAdminPanel();
+      });
+    });
+    const modHistGroupEl = document.getElementById('mod-hist-group');
+    if (modHistGroupEl) {
+      modHistGroupEl.addEventListener('change', (e) => {
+        appState.adminFilters.modHistGroupBy = e.target.value;
+        appState.adminFilters.modHistPage = 1;
+        renderAdminPanel();
+      });
+    }
+    document.getElementById('mod-hist-filter').addEventListener('change', (e) => {
+      appState.adminFilters.modHistoryFilter = e.target.value;
+      appState.adminFilters.modHistPage = 1;
+      renderAdminPanel();
+    });
+    bindPaginationEvents('mod-hist', 'modHistPage', 'modHistPageSize');
     container.querySelectorAll('[data-mod-preview]').forEach((btn) => btn.addEventListener('click', () => {
       const item = allMedia.find((m) => m.id === btn.getAttribute('data-mod-preview'));
       if (item) openFilePreview(item.titulo, item);
     }));
     container.querySelectorAll('[data-mod-approve]').forEach((btn) => btn.addEventListener('click', async () => {
-      await Store.moderateMedia(btn.getAttribute('data-mod-approve'), 'aprobado');
-      showToast('Archivo aprobado.');
+      const id = btn.getAttribute('data-mod-approve');
+      await Store.moderateMedia(id, 'aprobado');
+      showUndoToast('Archivo aprobado.', async () => {
+        await Store.moderateMedia(id, 'pendiente');
+        await refreshNotificationBadge();
+        renderAdminPanel();
+      });
       await refreshNotificationBadge();
       renderAdminPanel();
     }));
     container.querySelectorAll('[data-mod-reject]').forEach((btn) => btn.addEventListener('click', async () => {
       const id = btn.getAttribute('data-mod-reject');
-      const rEl = document.getElementById('rej-reason-' + id);
-      await Store.moderateMedia(id, 'rechazado', rEl ? rEl.value : '');
-      showToast('Archivo rechazado.');
+      await Store.moderateMedia(id, 'rechazado', 'No cumple estándares visuales BioTour');
+      showUndoToast('Archivo rechazado.', async () => {
+        await Store.moderateMedia(id, 'pendiente');
+        await refreshNotificationBadge();
+        renderAdminPanel();
+      });
       await refreshNotificationBadge();
       renderAdminPanel();
     }));
     container.querySelectorAll('[data-mod-revert]').forEach((btn) => btn.addEventListener('click', async () => {
       await Store.moderateMedia(btn.getAttribute('data-mod-revert'), 'pendiente');
-      showToast('Moderación revertida.');
+      showToast('Moderación revertida a pendiente.');
       renderAdminPanel();
     }));
     container.querySelectorAll('[data-mod-delete]').forEach((btn) => btn.addEventListener('click', async () => {
+      const ok = await showConfirmDialog('¿Eliminar definitivamente este archivo multimedia? Esta acción no se puede deshacer.', { okLabel: 'Sí, eliminar', danger: true });
+      if (!ok) return;
       await Store.deleteMedia(btn.getAttribute('data-mod-delete'), 'Admin BioTour (Catalina Carrasco)');
-      showToast('Foto eliminada del sistema.');
+      showToast('Archivo eliminado del sistema.');
       await refreshNotificationBadge();
-      renderAdminPanel();
-    }));
-    container.querySelectorAll('[data-toggle-ficha-pub]').forEach((btn) => btn.addEventListener('click', async () => {
-      await Store.toggleFichaFlag(btn.getAttribute('data-toggle-ficha-pub'), 'publicada');
-      renderAdminPanel();
-    }));
-    container.querySelectorAll('[data-toggle-ficha-dest]').forEach((btn) => btn.addEventListener('click', async () => {
-      await Store.toggleFichaFlag(btn.getAttribute('data-toggle-ficha-dest'), 'destacado');
       renderAdminPanel();
     }));
   }
 
   async function renderAdminMovimientosTab(container) {
-    const [emps, reservas, subs, plans, allContacts, ctrMetrics] = await Promise.all([
+    const [emps, fichasAll, reservas, subs, plans, allContacts, ctrMetrics] = await Promise.all([
       Store.getEmprendedores(),
+      Store.getFichas({ includePaused: true }),
       Store.getReservas(),
       Store.getSubscriptions(),
       Store.getPlans(),
@@ -7575,120 +8381,271 @@
       Store.getConversionMetrics()
     ]);
 
-    const empFilter = appState.adminFilters.movEmpFilter;
-    const confirmadas = reservas.filter((r) => r.estado === 'Reservado' || r.estado === 'Completada');
-    const visibleEmps = empFilter === 'Todos' ? emps : emps.filter((e) => e.id === empFilter);
+    const fState = appState.adminFilters;
+    const q = (fState.dirSearch || '').trim().toLowerCase();
+    const fComuna = fState.dirComunaFilter || 'Todas';
+    const fPlan = fState.dirPlanFilter || 'Todos';
+    const fTipo = fState.dirTipoFilter || 'Todos';
+    const fGroup = fState.dirGroupBy || 'none';
+    const fPeriod = fState.dirPeriod || 'all';
 
-    const impactRows = visibleEmps.map((emp) => {
-      const empReservas = reservas.filter((r) => r.emprendedorId === emp.id);
+    const confirmadas = reservas.filter(
+      (r) => (r.estado === 'Reservado' || r.estado === 'Completada') && matchesPeriodFilter(r.creadaEn || r.fechaInicio, fPeriod)
+    );
+
+    const allRows = emps.map((emp) => {
+      const ficha = fichasAll.find((f) => f.emprendedorId === emp.id) || null;
       const empConfirmed = confirmadas.filter((r) => r.emprendedorId === emp.id);
-      const totalVentas = empConfirmed.reduce((acc, r) => acc + Number(r.totalTransferir || 0), 0);
-      const empLeads = allContacts.filter((c) => c.emprendedorId === emp.id);
+      const empLeads = allContacts.filter((c) => c.emprendedorId === emp.id && matchesPeriodFilter(c.fecha || c.creadoEn, fPeriod));
       const sub = subs.find((s) => s.emprendedorId === emp.id);
       const plan = plans.find((p) => p.id === (sub && sub.planId)) || plans[0];
       const ctr = ctrMetrics.find((m) => m.emprendedorId === emp.id) || { vistasFicha: 0, clicsUnidad: 0, reservasConfirmadas: empConfirmed.length, ctrClicReserva: 0 };
-      const planPrecio = plan ? Number(plan.precioMensual) || 0 : 0;
-      const ratio = planPrecio > 0 && totalVentas > 0 ? (totalVentas / planPrecio).toFixed(1) + '×' : '—';
-      return { emp, plan, planPrecio, empReservas, empConfirmed, totalVentas, totalLeads: empLeads.length, ctr, ratio };
+      const isFormal = global.BioTourFormalizacion ? global.BioTourFormalizacion.isFormalizedBusiness(emp) : emp.rutTipo === 'empresa';
+      const uIni = Number(emp.unidadesIniciales || 1);
+      const uAct = Number(emp.unidadesActuales || Math.max(uIni, 1));
+      return {
+        emp,
+        ficha,
+        plan,
+        planPrecio: plan ? Number(plan.precioMensual) || 0 : 0,
+        empConfirmed,
+        totalLeads: empLeads.length,
+        ctr,
+        isFormal,
+        tipoLabel: isFormal ? 'Empresa' : 'Vitrina',
+        uIni,
+        uAct,
+        crecimientoTxt: uAct > uIni ? `${uIni} → ${uAct} (+${uAct - uIni})` : `${uAct} un.`
+      };
     });
 
-    const comunaSalesMap = {};
-    impactRows.forEach((r) => {
-      const c = r.emp.comuna || 'Sin comuna';
-      if (!comunaSalesMap[c]) comunaSalesMap[c] = { comuna: c, ventas: 0, reservas: 0 };
-      comunaSalesMap[c].ventas += r.totalVentas;
-      comunaSalesMap[c].reservas += r.empConfirmed.length;
+    const filteredRows = allRows.filter((r) => {
+      if (q) {
+        const hay = `${r.emp.nombreComercial} ${r.emp.titular || ''} ${r.emp.comuna || ''} ${r.plan.nombre}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      if (fComuna !== 'Todas' && r.emp.comuna !== fComuna) return false;
+      if (fPlan !== 'Todos' && r.plan.id !== fPlan) return false;
+      if (fTipo === 'empresa' && !r.isFormal) return false;
+      if (fTipo === 'vitrina' && r.isFormal) return false;
+      return true;
     });
-    const comunaBars = Object.values(comunaSalesMap).sort((a, b) => b.reservas - a.reservas);
 
-    const planRevMap = {};
-    impactRows.forEach((r) => {
-      const pName = r.plan.nombre;
-      planRevMap[pName] = (planRevMap[pName] || 0) + r.planPrecio;
-    });
-    const planBars = Object.entries(planRevMap).map(([label, val]) => ({ label, val }));
-    const maxPlanBar = Math.max(1, ...planBars.map((x) => x.val));
+    const formalCount = allRows.filter((r) => r.isFormal).length;
+    const vitrinaCount = allRows.length - formalCount;
+    const planSegments = plans.map((p, idx) => ({
+      label: p.codigo || p.nombre,
+      value: allRows.filter((r) => r.plan.id === p.id).length,
+      color: ['#7bacca', '#4d6d48', '#ed832b'][idx % 3]
+    }));
+
+    const renderRowHtml = (row) => {
+      const f = row.ficha;
+      const isPub = !f || f.publicada !== false;
+      const isDest = Boolean(f && f.destacado);
+      return `
+        <tr>
+          <td>
+            <strong>${escapeHtml(row.emp.nombreComercial)}</strong>
+            <div class="field-hint" style="font-size:0.78rem;">${escapeHtml(row.emp.titular || '')}</div>
+          </td>
+          <td>${escapeHtml(row.emp.comuna || '—')}</td>
+          <td><span class="badge ${row.isFormal ? 'badge-ok' : 'badge-cielo'}">${row.isFormal ? 'Reservas online' : 'Solo WhatsApp'}</span></td>
+          <td>${escapeHtml(row.plan.codigo || row.plan.nombre)}</td>
+          <td><strong>${escapeHtml(row.crecimientoTxt)}</strong></td>
+          <td>${row.empConfirmed.length} res. · ${row.ctr.ctrClicReserva}%</td>
+          <td>
+            <span class="badge ${isPub ? 'badge-ok' : 'badge-danger'}">${isPub ? 'Publicada' : 'Pausada'}</span>
+            ${isDest ? '<span class="badge badge-cupon" style="margin-left:4px;">Destacado</span>' : ''}
+          </td>
+          <td>
+            <div class="sheet-actions">
+              <button type="button" class="btn btn-outline btn-xs" data-adm-pyme-360="${escapeHtml(row.emp.id)}">Ver detalle</button>
+              ${f ? `<button type="button" class="btn btn-outline btn-xs" data-dir-toggle-pub="${escapeHtml(f.id)}">${isPub ? 'Pausar' : 'Publicar'}</button>` : ''}
+              ${f ? `<button type="button" class="btn btn-outline btn-xs" data-dir-toggle-dest="${escapeHtml(f.id)}">${isDest ? 'Quitar destacado' : 'Destacar'}</button>` : ''}
+              <button type="button" class="btn ${row.isFormal ? 'btn-outline' : 'btn-forest'} btn-xs" data-dir-toggle-formal="${escapeHtml(row.emp.id)}" data-dir-is-emp="${row.isFormal ? '1' : '0'}">${row.isFormal ? 'Pasar a Vitrina' : '✓ Formalizar (SII)'}</button>
+              <button type="button" class="btn btn-forest btn-xs" data-impact-report="${escapeHtml(row.emp.id)}">Mensaje resumen</button>
+            </div>
+          </td>
+        </tr>
+      `;
+    };
+
+    const dirPg = paginateSlice(filteredRows, 'dirPage', 'dirPageSize');
+    let tbodyHtml = '';
+    if (dirPg.items.length === 0) {
+      tbodyHtml = `<tr><td colspan="8" style="text-align:center; padding:22px;" class="field-hint">Sin emprendimientos para los filtros actuales. <button type="button" class="link-btn" id="btn-dir-clear-filters">Limpiar filtros</button></td></tr>`;
+    } else if (fGroup === 'none') {
+      tbodyHtml = dirPg.items.map(renderRowHtml).join('');
+    } else {
+      const groups = {};
+      dirPg.items.forEach((r) => {
+        const gKey = fGroup === 'comuna' ? (r.emp.comuna || 'Sin comuna') : fGroup === 'plan' ? r.plan.nombre : r.tipoLabel;
+        if (!groups[gKey]) groups[gKey] = [];
+        groups[gKey].push(r);
+      });
+      tbodyHtml = Object.entries(groups)
+        .sort((a, b) => b[1].length - a[1].length)
+        .map(
+          ([gLabel, items]) =>
+            `<tr class="sheet-group-row"><td colspan="8"><strong>${escapeHtml(gLabel)}</strong> <span class="field-hint">(${items.length})</span></td></tr>` +
+            items.map(renderRowHtml).join('')
+        )
+        .join('');
+    }
+
+    const impactRows = allRows;
 
     container.innerHTML = `
-      <div class="charts-2col">
-        <div class="panel-card" style="margin-bottom:0;">
-          <h3 style="margin-bottom:4px;">Actividad y Reservas por Comuna</h3>
-          <p class="field-hint" style="margin-top:0; margin-bottom:12px;">Volumen operativo territorial (los montos privados de ventas de cada PYME permanecen reservados).</p>
-          <div class="hbar-list">
-            ${comunaBars
-              .map((cb) => {
-                const maxRes = Math.max(1, ...comunaBars.map((x) => x.reservas));
-                const pct = Math.max(10, Math.round((cb.reservas / maxRes) * 100));
-                return `<div class="hbar-row"><div class="hbar-meta"><span><strong>${escapeHtml(cb.comuna)}</strong></span><strong>${cb.reservas} reservas</strong></div><div class="hbar-track"><div class="hbar-fill" style="width:${pct}%;"></div></div></div>`;
-              })
-              .join('')}
-          </div>
-        </div>
-        <div class="panel-card" style="margin-bottom:0;">
-          <h3 style="margin-bottom:4px;">Ingresos BioTour por Plan (Mes)</h3>
-          <p class="field-hint" style="margin-top:0; margin-bottom:12px;">Distribución de suscripciones activas por nivel.</p>
-          <div class="hbar-list">
-            ${planBars
-              .map((pb) => {
-                const pct = Math.max(10, Math.round((pb.val / maxPlanBar) * 100));
-                return `<div class="hbar-row"><div class="hbar-meta"><span>${escapeHtml(pb.label)}</span><strong>${formatCLP(pb.val)}/mes</strong></div><div class="hbar-track"><div class="hbar-fill accent" style="width:${pct}%;"></div></div></div>`;
-              })
-              .join('')}
-          </div>
-        </div>
-      </div>
-
       <div class="panel-card" data-tour="admin-movimientos">
-        <div class="item-card-head" style="margin-bottom:12px;">
+        <div class="admin-charts-strip">
           <div>
-            <h3 style="margin-bottom:4px;">Crecimiento e Impacto PYMEs (Sin montos privados de ventas)</h3>
-            <p class="field-hint" style="margin:0;">Muestra evolución de capacidad operativa (ej. de 1 a 10 cabañas), estado de formalización y conversión de clics sin exponer recaudación privada de terceros.</p>
+            <h4 style="margin:0 0 8px;">Formalización tributaria</h4>
+            ${renderSvgDonutChart(
+              [
+                { label: 'Empresa (Reservas + IVA)', value: formalCount, color: '#4d6d48' },
+                { label: 'Vitrina (Solo WhatsApp)', value: vitrinaCount, color: '#7bacca' }
+              ],
+              allRows.length,
+              'PYMEs'
+            )}
           </div>
-          <select id="mov-emp-filter" style="min-height:44px; padding:6px 12px; border-radius:10px; border:1.5px solid #b8c29c;">
-            <option value="Todos">Todas las PYMES</option>
-            ${emps.map((e) => `<option value="${escapeHtml(e.id)}" ${empFilter === e.id ? 'selected' : ''}>${escapeHtml(e.nombreComercial)}</option>`).join('')}
+          <div>
+            <h4 style="margin:0 0 8px;">Distribución por Plan</h4>
+            ${renderSvgDonutChart(planSegments, allRows.length, 'Negocios')}
+          </div>
+        </div>
+
+        <div class="sheet-toolbar" style="margin-top:14px;">
+          <input type="search" id="dir-search" class="sheet-search" value="${escapeHtml(fState.dirSearch || '')}" placeholder="Buscar PYME, titular o comuna...">
+          <select id="dir-f-comuna-sel" class="sheet-select" aria-label="Filtrar por comuna">
+            <option value="Todas">Todas las comunas</option>
+            ${Store.COMUNAS_BIOBIO.map((c) => `<option value="${escapeHtml(c)}" ${fComuna === c ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('')}
           </select>
+          <select id="dir-f-plan-sel" class="sheet-select" aria-label="Filtrar por plan">
+            <option value="Todos">Todos los planes</option>
+            ${plans.map((p) => `<option value="${escapeHtml(p.id)}" ${fPlan === p.id ? 'selected' : ''}>${escapeHtml(p.codigo || p.nombre)}</option>`).join('')}
+          </select>
+          <select id="dir-f-tipo-sel" class="sheet-select" aria-label="Filtrar por formalización">
+            <option value="Todos" ${fTipo === 'Todos' ? 'selected' : ''}>Empresa y Vitrina</option>
+            <option value="empresa" ${fTipo === 'empresa' ? 'selected' : ''}>Solo Empresa (IVA)</option>
+            <option value="vitrina" ${fTipo === 'vitrina' ? 'selected' : ''}>Solo Vitrina (WA)</option>
+          </select>
+          <select id="dir-group-sel" class="sheet-select" aria-label="Agrupar filas">
+            <option value="none" ${fGroup === 'none' ? 'selected' : ''}>Sin agrupar</option>
+            <option value="comuna" ${fGroup === 'comuna' ? 'selected' : ''}>Agrupar por Comuna</option>
+            <option value="plan" ${fGroup === 'plan' ? 'selected' : ''}>Agrupar por Plan</option>
+            <option value="tipo" ${fGroup === 'tipo' ? 'selected' : ''}>Agrupar por Tipo</option>
+          </select>
+          <select id="dir-period-sel" class="sheet-select" aria-label="Filtrar período">
+            <option value="all" ${fPeriod === 'all' ? 'selected' : ''}>Todo el período</option>
+            <option value="30d" ${fPeriod === '30d' ? 'selected' : ''}>Últimos 30 días</option>
+            <option value="90d" ${fPeriod === '90d' ? 'selected' : ''}>Últimos 3 meses</option>
+          </select>
+          <button type="button" class="btn btn-forest btn-xs" id="btn-export-pymes-csv" ${filteredRows.length === 0 ? 'disabled' : ''}>
+            &#128196; Exportar Excel (${filteredRows.length})
+          </button>
         </div>
 
-        <div class="item-list">
-          ${impactRows
-            .map(
-              (row) => {
-                const isFormal = global.BioTourFormalizacion ? global.BioTourFormalizacion.isFormalizedBusiness(row.emp) : row.emp.rutTipo === 'empresa';
-                const uIni = Number(row.emp.unidadesIniciales || 1);
-                const uAct = Number(row.emp.unidadesActuales || Math.max(uIni, 1));
-                const crecimientoTxt = uAct > uIni ? `${uIni} → ${uAct} unidades (+${uAct - uIni})` : `${uAct} unidad(es)`;
-                return `
-              <div class="item-card">
-                <div class="item-card-head">
-                  <div>
-                    <strong style="font-size:1.12rem;">${escapeHtml(row.emp.nombreComercial)} (${escapeHtml(row.emp.comuna)})</strong>
-                    <div class="field-hint">${escapeHtml(row.plan.nombre)} · <span class="badge ${isFormal ? 'badge-ok' : 'badge-cielo'}">${isFormal ? 'Empresa · Reservas + IVA' : 'Vitrina · Solo WhatsApp'}</span></div>
-                  </div>
-                  <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
-                    <button type="button" class="btn btn-outline btn-sm" data-adm-pyme-360="${escapeHtml(row.emp.id)}">Ver ficha PYME</button>
-                    <button type="button" class="btn btn-forest btn-sm" data-impact-report="${escapeHtml(row.emp.id)}">Reporte</button>
-                  </div>
-                </div>
-
-                <div class="impact-metrics-row">
-                  <div class="impact-metric-box"><span class="impact-metric-lbl">Crecimiento capacidad</span><strong class="impact-metric-val">${escapeHtml(crecimientoTxt)}</strong></div>
-                  <div class="impact-metric-box"><span class="impact-metric-lbl">Vistas / Clics unidad</span><strong class="impact-metric-val">${row.ctr.vistasFicha} / ${row.ctr.clicsUnidad}</strong></div>
-                  <div class="impact-metric-box"><span class="impact-metric-lbl">Reservas confirmadas</span><strong class="impact-metric-val">${row.empConfirmed.length}</strong></div>
-                  <div class="impact-metric-box"><span class="impact-metric-lbl">Conversión (% clics → reserva)</span><strong class="impact-metric-val">${row.ctr.ctrClicReserva}%</strong></div>
-                </div>
-              </div>
-            `;
-              }
-            )
-            .join('')}
+        <div class="table-wrap">
+          <table class="sheet-table">
+            <thead>
+              <tr>
+                <th>Emprendimiento</th>
+                <th>Comuna</th>
+                <th>Formalización ${infoTip('Empresas con Inicio de Actividades aceptan reservas online e IVA; sin formalizar operan solo como vitrina WhatsApp.')}</th>
+                <th>Plan</th>
+                <th>Capacidad ${infoTip('Muestra cuántas unidades/cabañas tenía el negocio al entrar y cuántas tiene hoy (crecimiento en BioTour).')}</th>
+                <th>Actividad ${infoTip('Reservas confirmadas y % de visitantes que reservaron tras abrir esta ficha.')}</th>
+                <th>Estado ${infoTip('Destacar resalta el negocio gratis dentro del catálogo; es independiente del espacio pagado en Portada.')}</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody>${tbodyHtml}</tbody>
+          </table>
         </div>
+        ${renderPaginationBar(dirPg, 'dir')}
       </div>
     `;
 
-    document.getElementById('mov-emp-filter').addEventListener('change', (e) => {
-      appState.adminFilters.movEmpFilter = e.target.value;
-      renderAdminPanel();
+    document.getElementById('dir-search').addEventListener('input', (e) => { fState.dirSearch = e.target.value; fState.dirPage = 1; renderAdminPanel(); });
+    document.getElementById('dir-f-comuna-sel').addEventListener('change', (e) => { fState.dirComunaFilter = e.target.value; fState.dirPage = 1; renderAdminPanel(); });
+    document.getElementById('dir-f-plan-sel').addEventListener('change', (e) => { fState.dirPlanFilter = e.target.value; fState.dirPage = 1; renderAdminPanel(); });
+    document.getElementById('dir-f-tipo-sel').addEventListener('change', (e) => { fState.dirTipoFilter = e.target.value; fState.dirPage = 1; renderAdminPanel(); });
+    document.getElementById('dir-group-sel').addEventListener('change', (e) => { fState.dirGroupBy = e.target.value; fState.dirPage = 1; renderAdminPanel(); });
+    document.getElementById('dir-period-sel').addEventListener('change', (e) => { fState.dirPeriod = e.target.value; fState.dirPage = 1; renderAdminPanel(); });
+    bindPaginationEvents('dir', 'dirPage', 'dirPageSize');
+
+    const clearBtn = document.getElementById('btn-dir-clear-filters');
+    if (clearBtn) {
+      clearBtn.addEventListener('click', () => {
+        fState.dirSearch = '';
+        fState.dirComunaFilter = 'Todas';
+        fState.dirPlanFilter = 'Todos';
+        fState.dirTipoFilter = 'Todos';
+        fState.dirGroupBy = 'none';
+        fState.dirPeriod = 'all';
+        renderAdminPanel();
+      });
+    }
+
+    document.getElementById('btn-export-pymes-csv').addEventListener('click', () => {
+      exportSheetToCsv(
+        `biotour-emprendimientos-${fPeriod}.csv`,
+        ['Emprendimiento', 'Titular', 'Comuna', 'Formalización', 'Plan', 'Unidades Iniciales', 'Unidades Actuales', 'Reservas Confirmadas', 'CTR (%)', 'Estado Portal'],
+        filteredRows.map((r) => [
+          r.emp.nombreComercial,
+          r.emp.titular || '',
+          r.emp.comuna || '',
+          r.isFormal ? 'Empresa (Reservas + IVA)' : 'Vitrina (Solo WhatsApp)',
+          r.plan.nombre,
+          r.uIni,
+          r.uAct,
+          r.empConfirmed.length,
+          r.ctr.ctrClicReserva,
+          !r.ficha || r.ficha.publicada !== false ? 'Publicada' : 'Pausada'
+        ])
+      );
+    });
+
+    container.querySelectorAll('[data-dir-toggle-pub]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const fid = btn.getAttribute('data-dir-toggle-pub');
+        await Store.toggleFichaFlag(fid, 'publicada');
+        showUndoToast('Estado de publicación actualizado.', async () => {
+          await Store.toggleFichaFlag(fid, 'publicada');
+          renderAdminPanel();
+        });
+        renderAdminPanel();
+      });
+    });
+
+    container.querySelectorAll('[data-dir-toggle-dest]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const fid = btn.getAttribute('data-dir-toggle-dest');
+        await Store.toggleFichaFlag(fid, 'destacado');
+        showUndoToast('Destacado del catálogo actualizado.', async () => {
+          await Store.toggleFichaFlag(fid, 'destacado');
+          renderAdminPanel();
+        });
+        renderAdminPanel();
+      });
+    });
+
+    container.querySelectorAll('[data-dir-toggle-formal]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const eid = btn.getAttribute('data-dir-toggle-formal');
+        const currentlyFormal = btn.getAttribute('data-dir-is-emp') === '1';
+        const targetE = emps.find((x) => x.id === eid);
+        const msg = currentlyFormal
+          ? `¿Pasar a "${(targetE && targetE.nombreComercial) || eid}" a Modo Vitrina (solo WhatsApp, sin reservas online)?`
+          : `¿Confirmas que "${(targetE && targetE.nombreComercial) || eid}" acreditó Inicio de Actividades en el SII? Se habilitarán reservas online y pagos con IVA.`;
+        const ok = await showConfirmDialog(msg, { okLabel: currentlyFormal ? 'Pasar a Vitrina' : 'Sí, formalizar Empresa', danger: currentlyFormal });
+        if (!ok) return;
+        await Store.setEmprendedorFormalizacion(eid, !currentlyFormal);
+        showToast(currentlyFormal ? 'Emprendimiento pasado a Modo Vitrina (WhatsApp).' : '¡Formalización SII aprobada! Reservas online habilitadas.');
+        renderAdminPanel();
+      });
     });
 
     container.querySelectorAll('[data-adm-pyme-360]').forEach((btn) => {
@@ -7868,174 +8825,162 @@
 
     const getEmp = (id) => emps.find((x) => x.id === id);
     const getPlan = (id) => plans.find((x) => x.id === id);
+    const comPeriod = appState.adminFilters.comPeriod || 'all';
+    const filteredSubs = subs.filter((s) => matchesPeriodFilter(s.fechaInicio || s.fechaVencimiento, comPeriod));
+    const filteredPortadas = portadas.filter((p) => matchesPeriodFilter(p.fechaInicio, comPeriod));
 
     container.innerHTML = `
-      <!-- S1: 3 Planes Oficiales Configurables por Catalina -->
       <div class="panel-card" data-tour="admin-planes">
-        <h3>Configurar los 3 Planes Oficiales BioTour (Valores Referenciales Editables)</h3>
-        <p class="field-hint" style="margin-top:0;">
-          Edita nombre, costo mensual referencial y capacidades de <strong>Plan 1 — Presencia Digital</strong> ($24.990), <strong>Plan 2 — Impulso BioTour</strong> ($119.990) y <strong>Plan 3 — BioTour a tu Medida</strong> (Conversemos). Todos los planes mantienen <strong>0% comisión por reserva</strong> y <strong>5 días corridos de gracia</strong> tras vencimiento.
-        </p>
-        <div class="item-list">
-          ${plans
-            .map(
-              (p) => `
-              <form class="plan-edit-card form-edit-plan" data-plan-id="${escapeHtml(p.id)}">
-                <div class="form-grid-3">
-                  <div class="field"><label>Nombre plan</label><input type="text" name="nombre" value="${escapeHtml(p.nombre)}" required></div>
-                  <div class="field"><label>Precio mensual referencial (CLP)</label><input type="number" name="precioMensual" value="${p.precioMensual}" min="0" required></div>
-                  <div class="field"><label>Máx. modalidades</label><input type="number" name="maxUnidades" value="${p.maxUnidades}" min="1" required></div>
-                  <div class="field"><label>Máx. fotos</label><input type="number" name="maxFotos" value="${p.maxFotos}" min="1" required></div>
-                  <div class="field"><label>Máx. videos</label><input type="number" name="maxVideos" value="${p.maxVideos}" min="0" required></div>
-                  <div class="field"><label>Máx. fichas</label><input type="number" name="maxFichas" value="${p.maxFichas}" min="1" required></div>
-                </div>
-                <div class="field"><label>Descripción / beneficios</label><input type="text" name="beneficios" value="${escapeHtml(p.beneficios)}"></div>
-                <div class="toggle-checks-row">
-                  <label><input type="checkbox" name="permiteGoogleCalendar" ${p.permiteGoogleCalendar !== false ? 'checked' : ''}> Google Calendar bidireccional</label>
-                  <label><input type="checkbox" name="permiteIcal" ${p.permiteIcal ? 'checked' : ''}> Exportación iCal (.ics)</label>
-                  <label><input type="checkbox" name="permiteAnaliticaCtr" ${p.permiteAnaliticaCtr ? 'checked' : ''}> Estadísticas de rendimiento</label>
-                  <label><input type="checkbox" name="permiteCupones" ${p.permiteCupones ? 'checked' : ''}> Cupones propios (Hospedaje)</label>
-                  <label><input type="checkbox" name="incluyeContenidoMensual" ${p.incluyeContenidoMensual ? 'checked' : ''}> Video mensual en redes BioTour</label>
-                  <label><input type="checkbox" name="esCotizable" ${p.esCotizable ? 'checked' : ''}> Plan cotizable ("Conversemos")</label>
-                </div>
-                <button type="submit" class="btn btn-forest btn-sm">Guardar cambios de ${escapeHtml(p.nombre)}</button>
-              </form>
-            `
-            )
-            .join('')}
-        </div>
-      </div>
-
-      <!-- S2 + S6: Portada Destacada 15 días -->
-      <div class="panel-card">
-        <h3>Portada Destacada (Add-on 15 días)</h3>
-        <form id="form-activate-portada" class="form-grid-3" style="align-items:end; margin-bottom:14px;">
-          <div class="field" style="margin-bottom:0;">
-            <label for="port-ficha">Seleccionar emprendimiento</label>
-            <select id="port-ficha">
-              ${fichas.map((f) => `<option value="${escapeHtml(f.id)}">${escapeHtml(f.titulo)}</option>`).join('')}
+        <div class="sheet-toolbar">
+          <strong style="font-size:1rem;">Operación comercial BioTour</strong>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-left:auto;">
+            <select id="com-period-sel" class="sheet-select" aria-label="Filtrar período comercial">
+              <option value="all" ${comPeriod === 'all' ? 'selected' : ''}>Todo el período</option>
+              <option value="30d" ${comPeriod === '30d' ? 'selected' : ''}>Últimos 30 días</option>
+              <option value="90d" ${comPeriod === '90d' ? 'selected' : ''}>Últimos 3 meses</option>
             </select>
+            <button type="button" class="btn btn-forest btn-xs" id="btn-export-comercial-csv">
+              &#128196; Exportar Ingresos BioTour (${filteredSubs.length + filteredPortadas.length})
+            </button>
           </div>
-          <div class="field" style="margin-bottom:0;"><label for="port-monto">Valor 15 días (CLP)</label><input type="number" id="port-monto" value="14990" min="0"></div>
-          <button type="submit" class="btn btn-primary">Activar / Extender 15 días</button>
-        </form>
-        <div class="item-list">
-          ${portadas
-            .map(
-              (pt) => `
-              <div class="item-card" style="padding:12px;">
-                <div class="item-card-head">
-                  <div><strong>${escapeHtml(pt.titulo)}</strong><div class="field-hint">${formatDateLabel(pt.fechaInicio)} al ${formatDateLabel(pt.fechaFin)} (${pt.dias} días) · ${formatCLP(pt.montoPagado)}</div></div>
-                  <div style="display:flex; gap:8px; align-items:center;">
-                    <span class="badge ${pt.activo ? 'badge-ok' : 'badge-danger'}">${pt.activo ? 'Activa en Portada' : 'Pausada'}</span>
-                    <button type="button" class="btn btn-outline btn-xs" data-toggle-port="${escapeHtml(pt.id)}">${pt.activo ? 'Pausar' : 'Activar'}</button>
-                  </div>
-                </div>
-              </div>
-            `
-            )
-            .join('')}
         </div>
-      </div>
 
-      <!-- S1: Entregables Video Mensual en Redes BioTour -->
-      <div class="panel-card">
-        <h3>Producción Mensual de Video en Redes BioTour (Plan Impulso / A tu Medida)</h3>
-        <div class="item-list">
-          ${deliverables
-            .map((d) => {
-              const emp = getEmp(d.emprendedorId);
-              return `
-                <div class="item-card" style="padding:12px;">
-                  <div class="item-card-head">
-                    <div>
-                      <strong>${escapeHtml(emp ? emp.nombreComercial : d.emprendedorId)} — ${escapeHtml(d.formato)}</strong>
-                      <div class="field-hint">${escapeHtml(d.mes)} · ${escapeHtml(d.nota)}</div>
-                    </div>
-                    <select data-cnt-status="${escapeHtml(d.id)}" style="min-height:40px; padding:4px 8px; border-radius:8px; border:1px solid #b8c29c;">
-                      ${['Programado', 'En producción', 'Publicado'].map((st) => `<option value="${st}" ${d.estado === st ? 'selected' : ''}>${st}</option>`).join('')}
-                    </select>
-                  </div>
-                </div>
-              `;
-            })
-            .join('')}
-        </div>
-      </div>
+        <section class="panel-section-flat" style="padding-top:10px;">
+          <h3>Suscripciones de PYMEs (${filteredSubs.length})</h3>
+          <div class="table-wrap">
+            <table class="sheet-table">
+              <thead><tr><th>Emprendimiento</th><th>Plan</th><th>Monto BioTour</th><th>Vencimiento</th><th>Estado</th><th>Acciones</th></tr></thead>
+              <tbody>
+                ${filteredSubs
+                  .map((s) => {
+                    const emp = getEmp(s.emprendedorId);
+                    const plan = getPlan(s.planId);
+                    const est = s.estadoCalculado || s.estado;
+                    return `
+                      <tr>
+                        <td><strong>${escapeHtml(emp ? emp.nombreComercial : s.emprendedorId)}</strong></td>
+                        <td>${escapeHtml(plan ? plan.nombre : s.planId)}</td>
+                        <td>${plan && plan.esCotizable ? 'A medida' : formatCLP(plan ? plan.precioMensual : 0)}</td>
+                        <td>${formatDateLabel(s.fechaVencimiento)}</td>
+                        <td>
+                          <span class="badge ${est === 'Activa' ? 'badge-ok' : (est === 'Suspendida por pago' || est === 'Vencida' || est === 'Rechazada') ? 'badge-danger' : 'badge-warn'}">${escapeHtml(est)}</span>
+                          ${
+                            s.reembolsoBaja
+                              ? `<div class="field-hint" style="margin:4px 0 0;">Baja voluntaria · ${s.reembolsoBaja.periodosFuturos || 0} período(s) futuro(s): <strong>${formatCLP(s.reembolsoBaja.monto || 0)}</strong> — ${
+                                  s.reembolsoBaja.estado === 'procesado'
+                                    ? '✓ Reembolsado' + (s.reembolsoBaja.comprobante ? ` (${escapeHtml(s.reembolsoBaja.comprobante)})` : '')
+                                    : s.reembolsoBaja.estado === 'pendiente'
+                                    ? '⏳ Pendiente de transferir'
+                                    : 'Sin períodos futuros por reembolsar'
+                                }</div>`
+                              : ''
+                          }
+                        </td>
+                        <td>
+                          <div class="sheet-actions">
+                            ${
+                              s.reembolsoBaja && s.reembolsoBaja.estado === 'pendiente'
+                                ? `<button type="button" class="btn btn-primary btn-xs" data-sub-refund-done="${escapeHtml(s.id)}">Registrar reembolso (${formatCLP(s.reembolsoBaja.monto || 0)})</button>`
+                                : ''
+                            }
+                            ${s.voucher ? `<button type="button" class="btn btn-outline btn-xs" data-view-sub-v="${escapeHtml(s.id)}">Comprobante</button>` : ''}
+                            ${
+                              est === 'Pendiente de pago'
+                                ? `<button type="button" class="btn btn-forest btn-xs" data-approve-sub="${escapeHtml(s.id)}">Aprobar</button>
+                                   <button type="button" class="btn btn-danger btn-xs" data-reject-sub="${escapeHtml(s.id)}">Rechazar</button>`
+                                : '<span class="field-hint">—</span>'
+                            }
+                          </div>
+                        </td>
+                      </tr>
+                    `;
+                  })
+                  .join('')}
+              </tbody>
+            </table>
+          </div>
+        </section>
 
-      <div class="panel-card">
-        <h3>Suscripciones de PYMES (${subs.length})</h3>
-        <div class="item-list">
-          ${subs
-            .map((s) => {
-              const emp = getEmp(s.emprendedorId);
-              const plan = getPlan(s.planId);
-              const est = s.estadoCalculado || s.estado;
-              return `
-                <div class="item-card">
-                  <div class="item-card-head">
-                    <div>
-                      <strong>${escapeHtml(emp ? emp.nombreComercial : s.emprendedorId)}</strong>
-                      <div class="field-hint">Plan: <strong>${escapeHtml(plan ? plan.nombre : s.planId)}</strong> · Vence: ${formatDateLabel(s.fechaVencimiento)}</div>
-                    </div>
-                    <span class="badge ${est === 'Activa' ? 'badge-ok' : (est === 'Suspendida por pago' || est === 'Vencida' || est === 'Rechazada') ? 'badge-danger' : 'badge-warn'}">${escapeHtml(est)}</span>
-                  </div>
-                  ${
-                    s.reembolsoBaja
-                      ? `<div class="field-hint" style="margin:6px 0 0;">Baja voluntaria · ${s.reembolsoBaja.periodosFuturos || 0} período(s) futuro(s) por reembolsar: <strong>${formatCLP(s.reembolsoBaja.monto || 0)}</strong> — ${
-                          s.reembolsoBaja.estado === 'procesado'
-                            ? '✓ Reembolsado' + (s.reembolsoBaja.comprobante ? ` (${escapeHtml(s.reembolsoBaja.comprobante)})` : '')
-                            : s.reembolsoBaja.estado === 'pendiente'
-                            ? '⏳ Pendiente de transferir'
-                            : 'Sin períodos futuros por reembolsar'
-                        }</div>`
-                      : ''
-                  }
-                  <div class="item-actions">
-                    ${s.voucher ? `<button type="button" class="btn btn-outline btn-xs" data-view-sub-v="${escapeHtml(s.id)}">Ver comprobante</button>` : ''}
-                    ${
-                      est === 'Pendiente de pago'
-                        ? `<button type="button" class="btn btn-forest btn-xs" data-approve-sub="${escapeHtml(s.id)}">Aprobar</button>
-                           <button type="button" class="btn btn-danger btn-xs" data-reject-sub="${escapeHtml(s.id)}">Rechazar</button>`
-                        : ''
-                    }
-                    ${
-                      s.reembolsoBaja && s.reembolsoBaja.estado === 'pendiente'
-                        ? `<button type="button" class="btn btn-primary btn-xs" data-sub-refund-done="${escapeHtml(s.id)}">Registrar reembolso (${formatCLP(s.reembolsoBaja.monto || 0)})</button>`
-                        : ''
-                    }
-                  </div>
-                </div>
-              `;
-            })
-            .join('')}
-        </div>
+        <section class="panel-section-flat">
+          <h3>Destacado en portada (15 días) ${infoTip('Espacio promocional pagado que rota en la parte superior de la página principal por 15 días.')}</h3>
+          <form id="form-activate-portada" class="form-grid-3" style="align-items:end; margin-bottom:12px;">
+            <div class="field" style="margin-bottom:0;">
+              <label for="port-ficha">Emprendimiento</label>
+              <select id="port-ficha">
+                ${fichas.map((f) => `<option value="${escapeHtml(f.id)}">${escapeHtml(f.titulo)}</option>`).join('')}
+              </select>
+            </div>
+            <div class="field" style="margin-bottom:0;"><label for="port-monto">Valor 15 días (CLP)</label><input type="number" id="port-monto" value="14990" min="0"></div>
+            <button type="submit" class="btn btn-primary btn-sm">Activar / Extender 15 días</button>
+          </form>
+          <div class="table-wrap">
+            <table class="sheet-table">
+              <thead><tr><th>Emprendimiento</th><th>Vigencia</th><th>Monto</th><th>Estado</th><th>Acción</th></tr></thead>
+              <tbody>
+                ${filteredPortadas
+                  .map(
+                    (pt) => `
+                    <tr>
+                      <td><strong>${escapeHtml(pt.titulo)}</strong></td>
+                      <td>${formatDateLabel(pt.fechaInicio)} → ${formatDateLabel(pt.fechaFin)} (${pt.dias} d)</td>
+                      <td>${formatCLP(pt.montoPagado)}</td>
+                      <td><span class="badge ${pt.activo ? 'badge-ok' : 'badge-danger'}">${pt.activo ? 'Activa' : 'Pausada'}</span></td>
+                      <td><button type="button" class="btn btn-outline btn-xs" data-toggle-port="${escapeHtml(pt.id)}">${pt.activo ? 'Pausar' : 'Activar'}</button></td>
+                    </tr>
+                  `
+                  )
+                  .join('')}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="panel-section-flat">
+          <h3>Videos mensuales en redes BioTour ${infoTip('Entregables audiovisuales mensuales para Instagram, Facebook, YouTube y TikTok incluidos en Plan 2.')}</h3>
+          <div class="table-wrap">
+            <table class="sheet-table">
+              <thead><tr><th>Emprendimiento</th><th>Formato</th><th>Mes</th><th>Nota</th><th>Estado</th></tr></thead>
+              <tbody>
+                ${deliverables
+                  .map((d) => {
+                    const emp = getEmp(d.emprendedorId);
+                    return `
+                      <tr>
+                        <td><strong>${escapeHtml(emp ? emp.nombreComercial : d.emprendedorId)}</strong></td>
+                        <td>${escapeHtml(d.formato)}</td>
+                        <td>${escapeHtml(d.mes)}</td>
+                        <td class="field-hint">${escapeHtml(d.nota || '')}</td>
+                        <td>
+                          <select data-cnt-status="${escapeHtml(d.id)}" class="sheet-select">
+                            ${['Programado', 'En producción', 'Publicado'].map((st) => `<option value="${st}" ${d.estado === st ? 'selected' : ''}>${st}</option>`).join('')}
+                          </select>
+                        </td>
+                      </tr>
+                    `;
+                  })
+                  .join('')}
+              </tbody>
+            </table>
+          </div>
+        </section>
       </div>
     `;
 
-    container.querySelectorAll('.form-edit-plan').forEach((form) => {
-      form.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const planId = form.getAttribute('data-plan-id');
-        await Store.savePlan({
-          id: planId,
-          nombre: form.querySelector('[name="nombre"]').value,
-          precioMensual: form.querySelector('[name="precioMensual"]').value,
-          maxUnidades: form.querySelector('[name="maxUnidades"]').value,
-          maxFotos: form.querySelector('[name="maxFotos"]').value,
-          maxVideos: form.querySelector('[name="maxVideos"]').value,
-          maxFichas: form.querySelector('[name="maxFichas"]').value,
-          beneficios: form.querySelector('[name="beneficios"]').value,
-          permiteGoogleCalendar: form.querySelector('[name="permiteGoogleCalendar"]').checked,
-          permiteIcal: form.querySelector('[name="permiteIcal"]').checked,
-          permiteAnaliticaCtr: form.querySelector('[name="permiteAnaliticaCtr"]').checked,
-          permiteCupones: form.querySelector('[name="permiteCupones"]').checked,
-          incluyeContenidoMensual: form.querySelector('[name="incluyeContenidoMensual"]').checked,
-          esCotizable: form.querySelector('[name="esCotizable"]').checked
-        });
-        showToast('Plan actualizado en vivo. Los paneles de las PYMES reflejan los nuevos límites.');
-        renderAdminPanel();
-      });
+    document.getElementById('com-period-sel').addEventListener('change', (e) => {
+      appState.adminFilters.comPeriod = e.target.value;
+      renderAdminPanel();
+    });
+
+    document.getElementById('btn-export-comercial-csv').addEventListener('click', () => {
+      const rows = [
+        ...filteredSubs.map((s) => {
+          const emp = getEmp(s.emprendedorId);
+          const plan = getPlan(s.planId);
+          return ['Suscripción', emp ? emp.nombreComercial : s.emprendedorId, plan ? plan.nombre : s.planId, plan ? plan.precioMensual : 0, s.fechaVencimiento || '', s.estadoCalculado || s.estado];
+        }),
+        ...filteredPortadas.map((pt) => ['Portada 15d', pt.titulo, 'Destacado Portada 15d', pt.montoPagado || 0, pt.fechaFin || '', pt.activo ? 'Activa' : 'Pausada'])
+      ];
+      exportSheetToCsv(`biotour-ingresos-propios-${comPeriod}.csv`, ['Concepto', 'Emprendimiento', 'Detalle', 'Monto CLP BioTour', 'Vigencia / Vencimiento', 'Estado'], rows);
     });
 
     document.getElementById('form-activate-portada').addEventListener('submit', async (e) => {
@@ -8046,7 +8991,12 @@
     });
 
     container.querySelectorAll('[data-toggle-port]').forEach((btn) => btn.addEventListener('click', async () => {
-      await Store.togglePortada15d(btn.getAttribute('data-toggle-port'));
+      const pid = btn.getAttribute('data-toggle-port');
+      await Store.togglePortada15d(pid);
+      showUndoToast('Estado de Portada 15d actualizado.', async () => {
+        await Store.togglePortada15d(pid);
+        renderAdminPanel();
+      });
       renderAdminPanel();
     }));
 
@@ -8066,6 +9016,8 @@
       renderAdminPanel();
     }));
     container.querySelectorAll('[data-reject-sub]').forEach((btn) => btn.addEventListener('click', async () => {
+      const ok = await showConfirmDialog('¿Rechazar este comprobante de suscripción?', { okLabel: 'Sí, rechazar', danger: true });
+      if (!ok) return;
       await Store.rejectSubscription(btn.getAttribute('data-reject-sub'), 'Rechazada en revisión');
       showToast('Suscripción rechazada.');
       renderAdminPanel();
@@ -8083,87 +9035,329 @@
   }
 
   async function renderAdminCoberturaBitacoraTab(container) {
-    const [fichas, categorias, auditoria] = await Promise.all([
+    const [fichas, auditoria] = await Promise.all([
       Store.getFichas({ includePaused: true }),
-      Store.getCategoriasExperiencia(),
       Store.getAuditoria()
     ]);
 
+    const fState = appState.adminFilters;
+    const auditQ = (fState.auditSearch || '').trim().toLowerCase();
+    const auditPeriod = fState.auditPeriod || 'all';
+
+    const comunaStats = Store.COMUNAS_BIOBIO.map((comuna) => ({
+      comuna,
+      fichas: fichas.filter((f) => f.comuna === comuna && f.publicada !== false).length
+    })).sort((a, b) => b.fichas - a.fichas);
+    const maxF = Math.max(1, ...comunaStats.map((c) => c.fichas));
+    const cubiertas = comunaStats.filter((c) => c.fichas > 0).length;
+
+    const filteredAudit = auditoria.filter((ev) => {
+      if (!matchesPeriodFilter(ev.fecha || ev.timestamp, auditPeriod)) return false;
+      if (auditQ) {
+        const hay = `${ev.actor || ''} ${ev.accion || ''} ${ev.detalle || ''}`.toLowerCase();
+        if (!hay.includes(auditQ)) return false;
+      }
+      return true;
+    });
+
+    const auditPg = paginateSlice(filteredAudit, 'auditPage', 'auditPageSize');
+
     container.innerHTML = `
-      <div class="panel-card">
-        <h3>Categorías de Experiencias y servicios (${categorias.length} activas · editables)</h3>
-        <p class="field-hint" style="margin-top:0;">Las categorías configuradas aquí se sincronizan con el buscador público de Experiencias y servicios.</p>
-        <form id="form-admin-add-cat" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
-          <input type="text" id="adm-new-cat" required placeholder="Ej: Observación de Aves o Termas" style="flex:1; min-width:220px; min-height:42px; padding:6px 10px; border-radius:8px; border:1.5px solid #b8c29c;">
-          <button type="submit" class="btn btn-forest btn-sm">+ Agregar categoría</button>
-        </form>
-        <div style="display:flex; flex-wrap:wrap; gap:8px;">
-          ${categorias
-            .map(
-              (cat) => `
-              <span class="badge badge-bosque" style="display:inline-flex; align-items:center; gap:6px; padding:6px 10px; font-size:0.86rem;">
-                ${escapeHtml(cat)}
-                <button type="button" data-adm-del-cat="${escapeHtml(cat)}" aria-label="Eliminar ${escapeHtml(cat)}" style="background:none; border:none; color:inherit; cursor:pointer; font-weight:800; padding:0 2px;">✕</button>
-              </span>
-            `
-            )
-            .join('')}
-        </div>
-      </div>
+      <div class="panel-card" data-tour="admin-reportes">
+        <section class="panel-section-flat" style="padding-top:0;">
+          <div class="item-card-head" style="margin-bottom:10px;">
+            <div>
+              <h3 style="margin:0;">Cobertura Territorial — 14 Comunas (${cubiertas}/14 activas)</h3>
+              <p class="field-hint" style="margin:2px 0 0;">Las comunas en gris (0 negocios) marcan oportunidad comercial de captación.</p>
+            </div>
+            <button type="button" class="btn btn-forest btn-xs" id="btn-export-cobertura-csv">&#128196; Exportar Cobertura</button>
+          </div>
+          <div class="hbar-list" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:10px 22px;">
+            ${comunaStats
+              .map((c) => {
+                const pct = c.fichas > 0 ? Math.max(14, Math.round((c.fichas / maxF) * 100)) : 0;
+                return `
+                  <div class="hbar-row">
+                    <div class="hbar-meta">
+                      <span><strong>${escapeHtml(c.comuna)}</strong></span>
+                      <span class="badge ${c.fichas > 0 ? 'badge-ok' : 'badge-comuna'}">${c.fichas} ficha(s)</span>
+                    </div>
+                    <div class="hbar-track"><div class="hbar-fill ${c.fichas === 0 ? 'empty' : ''}" style="width:${pct}%;"></div></div>
+                  </div>
+                `;
+              })
+              .join('')}
+          </div>
+        </section>
 
-      <div class="panel-card">
-        <h3>Cobertura Territorial — 14 Comunas de la Provincia de Biobío</h3>
-        <div class="coverage-grid">
-          ${Store.COMUNAS_BIOBIO.map((comuna) => {
-            const countFichas = fichas.filter((f) => f.comuna === comuna && f.publicada !== false).length;
-            return `<div class="coverage-tile ${countFichas > 0 ? 'covered' : ''}"><strong>${escapeHtml(comuna)}</strong><div class="field-hint">${countFichas} ficha(s)</div></div>`;
-          }).join('')}
-        </div>
-      </div>
-
-      <div class="panel-card">
-        <h3>Bitácora de Auditoría reciente (${auditoria.length} eventos)</h3>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>Fecha / Hora</th><th>Actor</th><th>Acción</th><th>Detalle</th></tr></thead>
-            <tbody>
-              ${auditoria
-                .slice(0, 20)
-                .map(
-                  (ev) => `
-                  <tr>
-                    <td>${escapeHtml(formatDateTime(ev.fecha || ev.timestamp || new Date().toISOString()))}</td>
-                    <td><strong>${escapeHtml(ev.actor || 'Sistema')}</strong></td>
-                    <td>${escapeHtml(ev.accion || '')}</td>
-                    <td>${escapeHtml(ev.detalle || '')}</td>
-                  </tr>
-                `
-                )
-                .join('')}
-            </tbody>
-          </table>
-        </div>
+        <section class="panel-section-flat">
+          <div class="sheet-toolbar">
+            <strong style="font-size:1rem;">Historial de cambios (${filteredAudit.length}) ${infoTip('Registro automático de quién creó, aprobó o modificó cada dato para respaldo y transparencia.')}</strong>
+            <input type="search" id="audit-search" class="sheet-search" value="${escapeHtml(fState.auditSearch || '')}" placeholder="Buscar persona, acción o detalle...">
+            <select id="audit-period" class="sheet-select" aria-label="Filtrar período auditoría">
+              <option value="all" ${auditPeriod === 'all' ? 'selected' : ''}>Todo el período</option>
+              <option value="30d" ${auditPeriod === '30d' ? 'selected' : ''}>Últimos 30 días</option>
+              <option value="90d" ${auditPeriod === '90d' ? 'selected' : ''}>Últimos 3 meses</option>
+            </select>
+            <button type="button" class="btn btn-forest btn-xs" id="btn-export-audit-csv" ${filteredAudit.length === 0 ? 'disabled' : ''}>
+              &#128196; Exportar Excel (${filteredAudit.length})
+            </button>
+          </div>
+          <div class="table-wrap">
+            <table class="sheet-table">
+              <thead><tr><th>Fecha / Hora</th><th>Quién lo hizo</th><th>Acción</th><th>Detalle</th></tr></thead>
+              <tbody>
+                ${
+                  auditPg.items.length === 0
+                    ? '<tr><td colspan="4" class="field-hint" style="text-align:center; padding:16px;">Sin eventos para los filtros actuales.</td></tr>'
+                    : auditPg.items
+                        .map(
+                          (ev) => `
+                          <tr>
+                            <td>${escapeHtml(formatDateTime(ev.fecha || ev.timestamp || new Date().toISOString()))}</td>
+                            <td><strong>${escapeHtml(ev.actor || 'Sistema')}</strong></td>
+                            <td>${escapeHtml(ev.accion || '')}</td>
+                            <td>${escapeHtml(ev.detalle || '')}</td>
+                          </tr>
+                        `
+                        )
+                        .join('')
+                }
+              </tbody>
+            </table>
+          </div>
+          ${renderPaginationBar(auditPg, 'audit')}
+        </section>
       </div>
     `;
 
-    document.getElementById('form-admin-add-cat').addEventListener('submit', async (e) => {
+    document.getElementById('audit-search').addEventListener('input', (e) => { fState.auditSearch = e.target.value; fState.auditPage = 1; renderAdminPanel(); });
+    document.getElementById('audit-period').addEventListener('change', (e) => { fState.auditPeriod = e.target.value; fState.auditPage = 1; renderAdminPanel(); });
+    bindPaginationEvents('audit', 'auditPage', 'auditPageSize');
+    document.getElementById('btn-export-cobertura-csv').addEventListener('click', () => {
+      exportSheetToCsv('biotour-cobertura-14-comunas.csv', ['Comuna', 'Fichas Publicadas', 'Estado Cobertura'], comunaStats.map((c) => [c.comuna, c.fichas, c.fichas > 0 ? 'Activa' : 'Sin cobertura']));
+    });
+    document.getElementById('btn-export-audit-csv').addEventListener('click', () => {
+      exportSheetToCsv('biotour-auditoria.csv', ['Fecha / Hora', 'Actor', 'Acción', 'Detalle'], filteredAudit.map((ev) => [formatDateTime(ev.fecha || ev.timestamp || ''), ev.actor || 'Sistema', ev.accion || '', ev.detalle || '']));
+    });
+  }
+
+  async function renderAdminConfigTab(container) {
+    const [cfg, plans, categorias] = await Promise.all([
+      Store.getBioTourConfig(),
+      Store.getPlans(),
+      Store.getCategoriasExperiencia()
+    ]);
+    const bank = (cfg && (cfg.banco || cfg.cuentaBancaria)) || {};
+    const sbConfigured = Boolean(global.BioTourSupabase && global.BioTourSupabase.isConfigured());
+
+    container.innerHTML = `
+      <div class="panel-card" data-tour="admin-config">
+        <section class="panel-section-flat" style="padding-top:0;">
+          <h3>Cuenta bancaria oficial de BioTour</h3>
+          <p class="field-hint" style="margin-top:0;">Se muestra a los emprendedores para el pago de suscripciones y Portada Destacada.</p>
+          <form id="form-cfg-biotour-bank" class="form-grid-3">
+            <div class="field"><label for="cfg-b-inst">Banco *</label><input type="text" id="cfg-b-inst" required value="${escapeHtml(bank.institucion || '')}"></div>
+            <div class="field"><label for="cfg-b-tipo">Tipo cuenta *</label><input type="text" id="cfg-b-tipo" required value="${escapeHtml(bank.tipoCuenta || '')}"></div>
+            <div class="field"><label for="cfg-b-num">N° cuenta *</label><input type="text" id="cfg-b-num" required value="${escapeHtml(bank.numero || '')}"></div>
+            <div class="field"><label for="cfg-b-tit">Titular *</label><input type="text" id="cfg-b-tit" required value="${escapeHtml(bank.titular || '')}"></div>
+            <div class="field"><label for="cfg-b-rut">RUT *</label><input type="text" id="cfg-b-rut" required value="${escapeHtml(bank.rut || '')}"></div>
+            <div class="field"><label for="cfg-b-mail">Correo comprobantes *</label><input type="email" id="cfg-b-mail" required value="${escapeHtml(bank.correoComprobante || '')}"></div>
+            <div style="grid-column:1 / -1;"><button type="submit" class="btn btn-primary btn-sm">Guardar cuenta bancaria BioTour</button></div>
+          </form>
+        </section>
+
+        <section class="panel-section-flat">
+          <h3>Planes oficiales BioTour (precios, topes y permisos) ${infoTip('Cada plan habilita automáticamente topes y herramientas en el panel del emprendedor. Usa Detalle y permisos para editar beneficios y funciones.')}</h3>
+          <div class="table-wrap">
+            <table class="sheet-table">
+              <thead>
+                <tr>
+                  <th>Nombre del plan</th>
+                  <th>Precio mensual (CLP) ${infoTip('En planes cotizables ("A medida") el valor se acuerda directamente con el emprendedor.')}</th>
+                  <th>Máx. cabañas / servicios ${infoTip('Cantidad máxima de cabañas, habitaciones o experiencias distintas que una PYME puede publicar en su ficha.')}</th>
+                  <th>Máx. fotos ${infoTip('Tope total de fotografías que el emprendedor puede subir a su galería.')}</th>
+                  <th>Máx. videos ${infoTip('Tope total de videos que el emprendedor puede subir a su galería.')}</th>
+                  <th>Video mensual ${infoTip('Activa el módulo de producción mensual de video en redes BioTour dentro del panel del emprendedor.')}</th>
+                  <th>Acciones</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${plans
+                  .map(
+                    (p) => `
+                    <tr data-cfg-plan-row="${escapeHtml(p.id)}">
+                      <td><input type="text" class="sheet-inline-input" name="nombre" value="${escapeHtml(p.nombre)}" style="min-width:240px;"></td>
+                      <td>${
+                        p.esCotizable
+                          ? `<span class="badge badge-cielo">A medida</span><input type="hidden" name="precioMensual" value="${p.precioMensual}">`
+                          : `<input type="number" class="sheet-inline-input" name="precioMensual" value="${p.precioMensual}" min="0" style="width:110px;">`
+                      }</td>
+                      <td><input type="number" class="sheet-inline-input" name="maxUnidades" value="${p.maxUnidades}" min="1" style="width:74px;"></td>
+                      <td><input type="number" class="sheet-inline-input" name="maxFotos" value="${p.maxFotos}" min="1" style="width:74px;"></td>
+                      <td><input type="number" class="sheet-inline-input" name="maxVideos" value="${p.maxVideos}" min="0" style="width:74px;"></td>
+                      <td style="text-align:center;"><input type="checkbox" name="incluyeContenidoMensual" ${p.incluyeContenidoMensual ? 'checked' : ''} aria-label="Video mensual ${escapeHtml(p.nombre)}"></td>
+                      <td>
+                        <div class="sheet-actions">
+                          <button type="button" class="btn btn-forest btn-xs" data-cfg-save-plan="${escapeHtml(p.id)}">Guardar</button>
+                          <button type="button" class="btn btn-outline btn-xs" data-cfg-plan-detail="${escapeHtml(p.id)}">Detalle y permisos</button>
+                        </div>
+                      </td>
+                    </tr>
+                  `
+                  )
+                  .join('')}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="panel-section-flat">
+          <h3>Categorías de Experiencias y Servicios (${categorias.length}) ${infoTip('Se sincronizan automáticamente con el buscador público, chips y "Te orientamos en 3 clics". Se recomienda mantener entre 8 y 15 categorías macro para no saturar la pantalla (lo específico se encuentra con el buscador con lupa).')}</h3>
+          <form id="form-cfg-add-cat" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
+            <input type="text" id="cfg-new-cat" class="sheet-search" required placeholder="Ej: Observación de Aves o Termas">
+            <button type="submit" class="btn btn-forest btn-sm">+ Agregar categoría</button>
+          </form>
+          <div style="display:flex; flex-wrap:wrap; gap:8px;">
+            ${categorias
+              .map(
+                (cat) => `
+                <span class="badge badge-bosque" style="display:inline-flex; align-items:center; gap:6px; padding:6px 10px; font-size:0.86rem;">
+                  ${escapeHtml(cat)}
+                  <button type="button" data-cfg-del-cat="${escapeHtml(cat)}" aria-label="Eliminar ${escapeHtml(cat)}" style="background:none; border:none; color:inherit; cursor:pointer; font-weight:800; padding:0 2px;">✕</button>
+                </span>
+              `
+              )
+              .join('')}
+          </div>
+        </section>
+
+        <section class="panel-section-flat">
+          <div class="item-card-head">
+            <div>
+              <h3 style="margin:0;">Estado de conexión y respaldo (Soporte técnico) ${infoTip('Indica si la plataforma está guardando datos en la nube (Supabase) o en modo de prueba local. Uso exclusivo de soporte técnico.')}</h3>
+              <p class="field-hint" style="margin:2px 0 0;">Modo actual: <strong>${sbConfigured ? 'Conectado a la nube (Supabase)' : 'Guardado solo en este equipo (modo prueba)'}</strong></p>
+            </div>
+            <button type="button" class="btn btn-outline btn-sm" id="btn-cfg-open-supabase">&#9729; Ver estado técnico</button>
+          </div>
+        </section>
+      </div>
+    `;
+
+    document.getElementById('form-cfg-biotour-bank').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      await Store.saveBioTourBank({
+        institucion: document.getElementById('cfg-b-inst').value,
+        tipoCuenta: document.getElementById('cfg-b-tipo').value,
+        numero: document.getElementById('cfg-b-num').value,
+        titular: document.getElementById('cfg-b-tit').value,
+        rut: document.getElementById('cfg-b-rut').value,
+        correoComprobante: document.getElementById('cfg-b-mail').value
+      });
+      showToast('Cuenta bancaria oficial BioTour actualizada.');
+    });
+
+    container.querySelectorAll('[data-cfg-save-plan]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const pid = btn.getAttribute('data-cfg-save-plan');
+        const tr = container.querySelector(`[data-cfg-plan-row="${pid}"]`);
+        const orig = plans.find((p) => p.id === pid);
+        if (!tr || !orig) return;
+        await Store.savePlan({
+          ...orig,
+          nombre: tr.querySelector('[name="nombre"]').value,
+          precioMensual: tr.querySelector('[name="precioMensual"]').value,
+          maxUnidades: tr.querySelector('[name="maxUnidades"]').value,
+          maxFotos: tr.querySelector('[name="maxFotos"]').value,
+          maxVideos: tr.querySelector('[name="maxVideos"]').value,
+          incluyeContenidoMensual: tr.querySelector('[name="incluyeContenidoMensual"]').checked
+        });
+        showToast('Plan actualizado en vivo.');
+        renderAdminPanel();
+      });
+    });
+
+    container.querySelectorAll('[data-cfg-plan-detail]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const pid = btn.getAttribute('data-cfg-plan-detail');
+        const p = plans.find((x) => x.id === pid);
+        if (!p) return;
+        document.getElementById('email-title').textContent = `Detalle y permisos — ${p.nombre}`;
+        document.getElementById('email-body').innerHTML = `
+          <form id="form-modal-plan-detail">
+            <div class="field"><label for="mp-desc">Descripción / beneficios visibles al emprendedor</label><textarea id="mp-desc" rows="3">${escapeHtml(p.beneficios || '')}</textarea></div>
+            <div class="field"><label for="mp-precio">Precio mensual referencial (CLP)</label><input type="number" id="mp-precio" value="${p.precioMensual}" min="0"></div>
+            <div class="field">
+              <label>Herramientas que habilita esta suscripción:</label>
+              <div class="check-list-grid">
+                <label><input type="checkbox" id="mp-gcal" ${p.permiteGoogleCalendar !== false ? 'checked' : ''}> Sincronización con Google Calendar</label>
+                <label><input type="checkbox" id="mp-ical" ${p.permiteIcal ? 'checked' : ''}> Exportación iCal (.ics para Booking / Airbnb)</label>
+                <label><input type="checkbox" id="mp-ctr" ${p.permiteAnaliticaCtr ? 'checked' : ''}> Estadísticas de visitas y rendimiento</label>
+                <label><input type="checkbox" id="mp-cup" ${p.permiteCupones ? 'checked' : ''}> Cupones de descuento propios</label>
+                <label><input type="checkbox" id="mp-vid" ${p.incluyeContenidoMensual ? 'checked' : ''}> Producción mensual de video en redes BioTour</label>
+                <label><input type="checkbox" id="mp-cot" ${p.esCotizable ? 'checked' : ''}> Plan cotizable ("A medida / Conversemos")</label>
+              </div>
+            </div>
+            <button type="submit" class="btn btn-forest btn-block">Guardar detalle y permisos</button>
+          </form>
+        `;
+        document.getElementById('form-modal-plan-detail').addEventListener('submit', async (ev) => {
+          ev.preventDefault();
+          await Store.savePlan({
+            ...p,
+            beneficios: document.getElementById('mp-desc').value,
+            precioMensual: document.getElementById('mp-precio').value,
+            permiteGoogleCalendar: document.getElementById('mp-gcal').checked,
+            permiteIcal: document.getElementById('mp-ical').checked,
+            permiteAnaliticaCtr: document.getElementById('mp-ctr').checked,
+            permiteCupones: document.getElementById('mp-cup').checked,
+            incluyeContenidoMensual: document.getElementById('mp-vid').checked,
+            esCotizable: document.getElementById('mp-cot').checked
+          });
+          closeModal('modal-email');
+          showToast('Detalle y permisos del plan guardados.');
+          renderAdminPanel();
+        });
+        openModal('modal-email');
+      });
+    });
+
+    document.getElementById('form-cfg-add-cat').addEventListener('submit', async (e) => {
       e.preventDefault();
       try {
-        await Store.addCategoriaExperiencia(document.getElementById('adm-new-cat').value);
-        showToast('Categoría agregada al catálogo.');
+        await Store.addCategoriaExperiencia(document.getElementById('cfg-new-cat').value);
+        await syncPublicExperienceCategories();
+        showToast('Categoría agregada al portal y sincronizada en el buscador.');
         renderAdminPanel();
       } catch (err) { showToast(err.message, true); }
     });
 
-    container.querySelectorAll('[data-adm-del-cat]').forEach((btn) => {
+    container.querySelectorAll('[data-cfg-del-cat]').forEach((btn) => {
       btn.addEventListener('click', async () => {
+        const cat = btn.getAttribute('data-cfg-del-cat');
+        const ok = await showConfirmDialog(`¿Eliminar la categoría "${cat}" del catálogo?`, { okLabel: 'Sí, eliminar', danger: true });
+        if (!ok) return;
         try {
-          await Store.deleteCategoriaExperiencia(btn.getAttribute('data-adm-del-cat'));
-          showToast('Categoría eliminada.');
+          await Store.deleteCategoriaExperiencia(cat);
+          await syncPublicExperienceCategories();
+          showUndoToast(`Categoría "${cat}" eliminada.`, async () => {
+            await Store.addCategoriaExperiencia(cat);
+            await syncPublicExperienceCategories();
+            showToast(`Categoría "${cat}" restaurada.`);
+            renderAdminPanel();
+          });
           renderAdminPanel();
         } catch (err) { showToast(err.message, true); }
       });
     });
+
+    const sbBtn = document.getElementById('btn-cfg-open-supabase');
+    if (sbBtn) {
+      sbBtn.addEventListener('click', () => {
+        openModal('modal-supabase-live');
+        renderSupabaseLiveModal();
+      });
+    }
   }
 
   async function renderAdminCuponesCoberturaTab(container) {
@@ -8244,23 +9438,128 @@
 
   /* --- S3 + S4: ADMIN TAB PERMANENCIA POR CALIDAD (< 3,0 con >= 5), MODERACIÓN OBLIGATORIA Y LISTA NEGRA --- */
   async function renderAdminResenasTab(container) {
-    const [reviews, alerts, allPerm, blacklist, fichas] = await Promise.all([
+    const [reviews, alerts, allPerm, blacklist, fichas, emps] = await Promise.all([
       Store.getReviews(),
       Store.getPermanenceAlerts(),
       Store.getAllPermanenceStatuses(),
       Store.getBlacklist(),
-      Store.getFichas({ includePaused: true })
+      Store.getFichas({ includePaused: true }),
+      Store.getEmprendedores()
     ]);
+    const fState = appState.adminFilters;
     const getFichaTitle = (fid) => { const f = fichas.find((x) => x.id === fid); return f ? f.titulo : fid; };
+    const getEmpById = (eid) => emps.find((e) => e.id === eid) || null;
     const pendingReviews = reviews.filter((r) => r.estadoModeracion === 'pendiente' || (!r.revisadaAdmin && r.visiblePublica === false));
+
+    // Filtros y paginación: Permanencia por Calidad
+    const permQuery = (fState.permSearch || '').trim().toLowerCase();
+    const permEstado = fState.permEstado || 'todos';
+    const filteredPerm = allPerm.filter((pm) => {
+      if (permQuery && !(pm.fichaTitulo || '').toLowerCase().includes(permQuery)) return false;
+      if (permEstado === 'suspendidos') return Boolean(pm.suspendido);
+      if (permEstado === 'alerta') return Boolean(pm.enAlerta || pm.suspendido || (pm.totalVerificadas > 0 && Number(pm.promedioReal) < 3.5));
+      if (permEstado === 'cumplen') return !pm.suspendido && !pm.enAlerta;
+      return true;
+    });
+    const permPg = paginateSlice(filteredPerm, 'permPage', 'permSize');
+
+    // Filtros, agrupación y paginación: Moderación de Evaluaciones
+    const revQuery = (fState.revSearch || '').trim().toLowerCase();
+    const revEstado = fState.revEstado || 'todas';
+    const revGroupBy = fState.revGroupBy || 'none';
+    const getRevStatusKey = (r) => {
+      if (r.estadoModeracion === 'pendiente' || (!r.revisadaAdmin && !r.visiblePublica)) return 'pendiente';
+      if (r.estadoModeracion === 'rechazada') return 'rechazada';
+      return r.visiblePublica ? 'publicada' : 'oculta';
+    };
+    const getRevStatusLabel = (key) => ({ pendiente: 'Pendiente de revisión', publicada: 'Publicada', rechazada: 'Rechazada', oculta: 'Oculta' }[key] || key);
+    const filteredReviews = reviews.filter((r) => {
+      const stKey = getRevStatusKey(r);
+      if (revEstado !== 'todas' && stKey !== revEstado) return false;
+      if (revQuery) {
+        const hay = `${getFichaTitle(r.fichaId)} ${r.clienteNombre || ''} ${r.reservaCodigo || ''} ${r.comentario || ''}`.toLowerCase();
+        if (!hay.includes(revQuery)) return false;
+      }
+      return true;
+    });
+    const sortedReviews = [...filteredReviews].sort((a, b) => {
+      if (revGroupBy === 'ficha') return getFichaTitle(a.fichaId).localeCompare(getFichaTitle(b.fichaId), 'es');
+      if (revGroupBy === 'estado') return getRevStatusKey(a).localeCompare(getRevStatusKey(b), 'es');
+      return 0;
+    });
+    const revPg = paginateSlice(sortedReviews, 'revPage', 'revSize');
+
+    const renderReviewRow = (r) => {
+      const stKey = getRevStatusKey(r);
+      const isPending = stKey === 'pendiente';
+      const isRejected = stKey === 'rechazada';
+      const badgeCls = isPending ? 'badge-warn' : isRejected ? 'badge-danger' : stKey === 'publicada' ? 'badge-ok' : 'badge-comuna';
+      return `
+        <tr style="${isPending ? 'background:#fffdf5;' : Number(r.calificacion) <= 2 ? 'background:#fff8f8;' : ''}">
+          <td><strong>${escapeHtml(getFichaTitle(r.fichaId))}</strong></td>
+          <td>
+            <strong>${escapeHtml(r.clienteNombre)}</strong>
+            <div class="field-hint" style="font-size:0.78rem;">${escapeHtml(r.reservaCodigo || '')}</div>
+          </td>
+          <td style="white-space:nowrap;">
+            <span class="star-rating">${'★'.repeat(r.calificacion)}<span class="star-empty">${'☆'.repeat(5 - r.calificacion)}</span></span>
+            <span class="field-hint">(${r.calificacion}/5)</span>
+          </td>
+          <td style="max-width:300px;">
+            ${r.comentario ? `<div style="font-size:0.86rem;">${escapeHtml(r.comentario)}</div>` : '<span class="field-hint">Sin comentario</span>'}
+            ${r.respuestaEmprendedor && r.respuestaEmprendedor.texto ? `<div class="field-hint" style="font-size:0.78rem; margin-top:3px;"><strong>Resp. PYME:</strong> ${escapeHtml(r.respuestaEmprendedor.texto)}</div>` : ''}
+          </td>
+          <td><span class="badge ${badgeCls}">${escapeHtml(getRevStatusLabel(stKey))}</span></td>
+          <td style="white-space:nowrap;">
+            <div style="display:flex; gap:4px; flex-wrap:wrap;">
+              ${
+                isPending
+                  ? `<button type="button" class="btn btn-forest btn-xs" data-rev-approve="${escapeHtml(r.id)}">✓ Aprobar</button>
+                     <button type="button" class="btn btn-outline btn-xs" data-rev-reject="${escapeHtml(r.id)}">Rechazar</button>`
+                  : `<button type="button" class="btn btn-outline btn-xs" data-rev-toggle-vis="${escapeHtml(r.id)}">${r.visiblePublica ? 'Ocultar' : 'Publicar'}</button>`
+              }
+              <button type="button" class="btn btn-danger btn-xs" data-rev-blacklist="${escapeHtml(r.id)}">Lista Negra</button>
+            </div>
+          </td>
+        </tr>
+      `;
+    };
+
+    let revTbodyHtml = '';
+    if (revPg.items.length === 0) {
+      revTbodyHtml = '<tr><td colspan="6" style="text-align:center; padding:18px;" class="field-hint">No hay evaluaciones que coincidan con este filtro.</td></tr>';
+    } else if (revGroupBy === 'none') {
+      revTbodyHtml = revPg.items.map(renderReviewRow).join('');
+    } else {
+      let lastGroup = null;
+      revTbodyHtml = revPg.items
+        .map((r) => {
+          const gLabel = revGroupBy === 'ficha' ? getFichaTitle(r.fichaId) : getRevStatusLabel(getRevStatusKey(r));
+          const hdr = gLabel !== lastGroup ? `<tr class="sheet-group-row"><td colspan="6"><strong>${escapeHtml(gLabel)}</strong></td></tr>` : '';
+          lastGroup = gLabel;
+          return hdr + renderReviewRow(r);
+        })
+        .join('');
+    }
 
     container.innerHTML = `
       <!-- S3: Monitor de Permanencia por Calidad (< 3,0 con >= 5 evaluaciones verificadas) -->
-      <div class="panel-card" data-tour="admin-resenas">
-        <h3>Estándares de Permanencia por Calidad (&lt; 3,0 ★ con &ge; 5 evaluaciones) y Reincorporación</h3>
-        <p class="field-hint" style="margin-top:0;">
-          Regla oficial BioTour: promedio real (sin redondear) inferior a <strong>3,0 ★</strong> con mínimo <strong>5 evaluaciones verificadas</strong> activa notificación y suspensión inmediata de la publicación (manteniendo reservas confirmadas). Reincorporación tras mínimo <strong>30 días corridos</strong>, resolución en <strong>10 días hábiles</strong> y seguimiento de <strong>90 días corridos</strong>.
-        </p>
+      <section class="panel-section-flat" data-tour="admin-resenas">
+        <div class="sheet-toolbar">
+          <div>
+            <h3 style="margin:0;">Estándares de Permanencia por Calidad (${filteredPerm.length}) ${infoTip('Regla oficial: promedio real < 3,0 ★ con ≥ 5 evaluaciones verificadas activa suspensión. También puedes suspender o reactivar manualmente con notificación por correo.')}</h3>
+            <p class="field-hint" style="margin:2px 0 0;">Suspensión mantiene reservas confirmadas · Reincorporación tras 30 días y seguimiento 90 días.</p>
+          </div>
+          <div class="sheet-toolbar-controls">
+            <input type="search" id="perm-search" class="sheet-search" value="${escapeHtml(fState.permSearch || '')}" placeholder="Buscar emprendimiento...">
+            <select id="perm-estado" class="sheet-select" aria-label="Filtrar estado permanencia">
+              <option value="todos" ${permEstado === 'todos' ? 'selected' : ''}>Todos los estados</option>
+              <option value="alerta" ${permEstado === 'alerta' ? 'selected' : ''}>En alerta / riesgo</option>
+              <option value="suspendidos" ${permEstado === 'suspendidos' ? 'selected' : ''}>Suspendidos</option>
+              <option value="cumplen" ${permEstado === 'cumplen' ? 'selected' : ''}>Cumplen estándar</option>
+            </select>
+          </div>
+        </div>
 
         ${
           alerts.length > 0
@@ -8278,8 +9577,8 @@
                       <div style="display:flex; gap:8px; flex-wrap:wrap;">
                         ${
                           !al.suspendido
-                            ? `<button type="button" class="btn btn-danger btn-sm" data-perm-suspend="${escapeHtml(al.emprendedorId)}">Suspender publicación por calidad</button>`
-                            : `<button type="button" class="btn btn-forest btn-sm" data-perm-reinstate-ok="${escapeHtml(al.emprendedorId)}">Aprobar reincorporación (90d)</button>
+                            ? `<button type="button" class="btn btn-danger btn-sm" data-perm-suspend="${escapeHtml(al.emprendedorId)}">Suspender y notificar correo</button>`
+                            : `<button type="button" class="btn btn-forest btn-sm" data-perm-reinstate-ok="${escapeHtml(al.emprendedorId)}">Reactivar (90d)</button>
                                <button type="button" class="btn btn-outline btn-sm" data-perm-reinstate-no="${escapeHtml(al.emprendedorId)}">Rechazar reincorporación</button>`
                         }
                       </div>
@@ -8293,93 +9592,99 @@
                 `
                 )
                 .join('')
-            : '<div class="notice">Todos los prestadores cumplen con el estándar de permanencia BioTour.</div>'
+            : '<div class="notice" style="margin-bottom:12px;">Todos los prestadores cumplen con el estándar automático (&ge; 3,0 ★).</div>'
         }
 
-        <div class="table-wrap" style="margin-bottom:14px;">
-          <table>
-            <thead><tr><th>Emprendimiento</th><th>Promedio real</th><th>Evaluaciones verificadas</th><th>Estado de permanencia</th></tr></thead>
+        <div class="table-wrap">
+          <table class="sheet-table">
+            <thead>
+              <tr>
+                <th>Emprendimiento</th>
+                <th>Promedio real</th>
+                <th>Evaluaciones</th>
+                <th>Estado de permanencia</th>
+                <th>Acción ${infoTip('Suspende o reactiva la publicación del negocio y genera el correo automático con el motivo y pasos de apelación (30 días).')}</th>
+              </tr>
+            </thead>
             <tbody>
-              ${allPerm
-                .map(
-                  (pm) => `
-                  <tr>
-                    <td><strong>${escapeHtml(pm.fichaTitulo)}</strong></td>
-                    <td>${pm.totalVerificadas === 0 ? 'Sin evaluaciones todavía' : `<strong>${escapeHtml(pm.promedioRealTexto)} ★</strong>`}</td>
-                    <td>${pm.totalVerificadas}</td>
-                    <td><span class="badge ${pm.badgeClass}">${escapeHtml(pm.estadoLabel)}</span></td>
-                  </tr>
-                `
-                )
-                .join('')}
+              ${
+                permPg.items.length === 0
+                  ? '<tr><td colspan="5" style="text-align:center; padding:16px;" class="field-hint">Sin emprendimientos para este filtro.</td></tr>'
+                  : permPg.items
+                      .map(
+                        (pm) => `
+                        <tr>
+                          <td><strong>${escapeHtml(pm.fichaTitulo)}</strong></td>
+                          <td>${pm.totalVerificadas === 0 ? '<span class="field-hint">Sin evaluaciones</span>' : `<strong>${escapeHtml(pm.promedioRealTexto)} ★</strong>`}</td>
+                          <td>${pm.totalVerificadas}</td>
+                          <td><span class="badge ${pm.badgeClass}">${escapeHtml(pm.estadoLabel)}</span></td>
+                          <td style="white-space:nowrap;">
+                            ${
+                              pm.suspendido
+                                ? `<button type="button" class="btn btn-forest btn-xs" data-perm-reinstate-ok="${escapeHtml(pm.emprendedorId)}">Habilitar / Reactivar (90d)</button>`
+                                : `<button type="button" class="btn btn-danger btn-xs" data-perm-suspend="${escapeHtml(pm.emprendedorId)}">Suspender</button>`
+                            }
+                          </td>
+                        </tr>
+                      `
+                      )
+                      .join('')
+              }
             </tbody>
           </table>
         </div>
-      </div>
+        ${renderPaginationBar(permPg, 'perm')}
+      </section>
 
       <!-- S4: Filtro Obligatorio de Moderación de Reseñas por BioTour -->
-      <div class="panel-card">
-        <div class="item-card-head" style="margin-bottom:8px;">
-          <h3 style="margin:0;">Filtro de Moderación de Evaluaciones (${reviews.length} total · ${pendingReviews.length} pendiente(s))</h3>
-          ${pendingReviews.length > 0 ? `<span class="badge badge-warn">${pendingReviews.length} por aprobar antes de publicar</span>` : '<span class="badge badge-ok">Al día</span>'}
+      <section class="panel-section-flat" style="margin-top:22px;">
+        <div class="sheet-toolbar">
+          <div>
+            <h3 style="margin:0;">Filtro de Moderación de Evaluaciones (${filteredReviews.length} · ${pendingReviews.length} pendiente(s)) ${infoTip('Todas las evaluaciones ingresan en estado Pendiente antes de publicarse. Las críticas honestas deben aprobarse; solo se rechazan insultos o spam.')}</h3>
+          </div>
+          <div class="sheet-toolbar-controls">
+            <input type="search" id="rev-search" class="sheet-search" value="${escapeHtml(fState.revSearch || '')}" placeholder="Buscar negocio, viajero o comentario...">
+            <select id="rev-estado" class="sheet-select" aria-label="Filtrar estado de evaluación">
+              <option value="todas" ${revEstado === 'todas' ? 'selected' : ''}>Todas</option>
+              <option value="pendiente" ${revEstado === 'pendiente' ? 'selected' : ''}>Pendientes</option>
+              <option value="publicada" ${revEstado === 'publicada' ? 'selected' : ''}>Publicadas</option>
+              <option value="rechazada" ${revEstado === 'rechazada' ? 'selected' : ''}>Rechazadas</option>
+              <option value="oculta" ${revEstado === 'oculta' ? 'selected' : ''}>Ocultas</option>
+            </select>
+            <select id="rev-group" class="sheet-select" aria-label="Agrupar evaluaciones">
+              <option value="none" ${revGroupBy === 'none' ? 'selected' : ''}>Sin agrupar</option>
+              <option value="ficha" ${revGroupBy === 'ficha' ? 'selected' : ''}>Agrupar por emprendimiento</option>
+              <option value="estado" ${revGroupBy === 'estado' ? 'selected' : ''}>Agrupar por estado</option>
+            </select>
+          </div>
         </div>
-        <p class="field-hint" style="margin-top:0;">
-          <strong>Moderación obligatoria:</strong> Todas las evaluaciones de viajeros ingresan en estado <em>Pendiente</em> y no son visibles públicamente hasta ser aprobadas por BioTour. Las críticas negativas honestas deben respetarse y aprobarse.
-        </p>
 
-        <div class="item-list">
-          ${reviews
-            .map((r) => {
-              const isPending = r.estadoModeracion === 'pendiente' || (!r.revisadaAdmin && !r.visiblePublica);
-              const isRejected = r.estadoModeracion === 'rechazada';
-              return `
-              <div class="item-card" style="${isPending ? 'border-color:var(--acento); background:#fffdf5;' : Number(r.calificacion) <= 2 ? 'border-color:var(--peligro); background:#fff8f8;' : ''}">
-                <div class="item-card-head">
-                  <div>
-                    <strong>${escapeHtml(getFichaTitle(r.fichaId))}</strong> ·
-                    <span>${escapeHtml(r.clienteNombre)} (${escapeHtml(r.reservaCodigo)})</span>
-                    <div class="star-rating">${'★'.repeat(r.calificacion)}<span class="star-empty">${'☆'.repeat(5 - r.calificacion)}</span> (${r.calificacion}/5)</div>
-                    ${r.comentario ? `<p style="margin:4px 0 0; font-size:0.92rem;">${escapeHtml(r.comentario)}</p>` : '<p class="field-hint" style="margin:4px 0 0;">Sin comentario escrito.</p>'}
-                    ${
-                      r.respuestaEmprendedor && r.respuestaEmprendedor.texto
-                        ? `<div class="field-hint" style="margin-top:4px;"><strong>Respuesta del prestador:</strong> ${escapeHtml(r.respuestaEmprendedor.texto)}</div>`
-                        : ''
-                    }
-                  </div>
-                  <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                    <span class="badge ${isPending ? 'badge-warn' : isRejected ? 'badge-danger' : r.visiblePublica ? 'badge-ok' : 'badge-comuna'}">
-                      ${isPending ? 'Pendiente de revisión' : isRejected ? 'Rechazada' : r.visiblePublica ? 'Publicada' : 'Oculta'}
-                    </span>
-                  </div>
-                </div>
-                <div class="item-actions">
-                  ${
-                    isPending
-                      ? `<button type="button" class="btn btn-forest btn-xs" data-rev-approve="${escapeHtml(r.id)}">✓ Aprobar y publicar</button>
-                         <button type="button" class="btn btn-outline btn-xs" data-rev-reject="${escapeHtml(r.id)}">Rechazar</button>`
-                      : `<button type="button" class="btn btn-outline btn-xs" data-rev-toggle-vis="${escapeHtml(r.id)}">
-                          ${r.visiblePublica ? 'Ocultar en ficha' : 'Publicar en ficha'}
-                        </button>`
-                  }
-                  <button type="button" class="btn btn-danger btn-xs" data-rev-blacklist="${escapeHtml(r.id)}">
-                    Eliminar y agregar a Lista Negra
-                  </button>
-                </div>
-              </div>
-            `;
-            })
-            .join('')}
+        <div class="table-wrap">
+          <table class="sheet-table">
+            <thead>
+              <tr>
+                <th>Emprendimiento</th>
+                <th>Viajero / Reserva</th>
+                <th>Nota</th>
+                <th>Comentario</th>
+                <th>Estado</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody>${revTbodyHtml}</tbody>
+          </table>
         </div>
-      </div>
+        ${renderPaginationBar(revPg, 'rev')}
+      </section>
 
-      <div class="panel-card">
+      <section class="panel-section-flat" style="margin-top:22px;">
         <h3>Lista Negra de Usuarios (Bloqueo reversible)</h3>
         <p class="field-hint" style="margin-top:0;">Las cuentas en Lista Negra quedan bloqueadas para calificar o reservar. Puedes revertir cualquier bloqueo con <strong>Deshacer</strong>.</p>
         ${
           blacklist.length === 0
             ? '<div class="notice">No hay usuarios en Lista Negra.</div>'
             : `<div class="table-wrap">
-                <table>
+                <table class="sheet-table">
                   <thead><tr><th>Usuario</th><th>Código de bloqueo</th><th>Motivo</th><th>Fecha</th><th>Acción</th></tr></thead>
                   <tbody>
                     ${blacklist
@@ -8390,7 +9695,7 @@
                           <td><code>${escapeHtml(String(b.emailHash || '').slice(0, 18))}...</code></td>
                           <td>${escapeHtml(b.motivo)}</td>
                           <td>${formatDateLabel(b.fechaBloqueo)}</td>
-                          <td><button type="button" class="btn btn-outline btn-sm" data-undo-bl="${escapeHtml(b.id)}">Deshacer</button></td>
+                          <td><button type="button" class="btn btn-outline btn-xs" data-undo-bl="${escapeHtml(b.id)}">Deshacer</button></td>
                         </tr>
                       `
                       )
@@ -8399,25 +9704,92 @@
                 </table>
               </div>`
         }
-      </div>
+      </section>
     `;
 
-    container.querySelectorAll('[data-perm-suspend]').forEach((btn) => btn.addEventListener('click', async () => {
-      await Store.suspendEntrepreneurForQuality(btn.getAttribute('data-perm-suspend'));
-      showToast('Publicación suspendida por estándar de calidad (< 3,0 ★). Reservas confirmadas siguen vigentes.');
-      await refreshNotificationBadge();
-      renderAdminPanel();
+    // Bind filtros y paginación de Permanencia y Evaluaciones
+    const permSearchEl = document.getElementById('perm-search');
+    if (permSearchEl) permSearchEl.addEventListener('input', (e) => { fState.permSearch = e.target.value; fState.permPage = 1; renderAdminPanel(); });
+    const permEstadoEl = document.getElementById('perm-estado');
+    if (permEstadoEl) permEstadoEl.addEventListener('change', (e) => { fState.permEstado = e.target.value; fState.permPage = 1; renderAdminPanel(); });
+    bindPaginationEvents('perm', 'permPage', 'permSize');
+
+    const revSearchEl = document.getElementById('rev-search');
+    if (revSearchEl) revSearchEl.addEventListener('input', (e) => { fState.revSearch = e.target.value; fState.revPage = 1; renderAdminPanel(); });
+    const revEstadoEl = document.getElementById('rev-estado');
+    if (revEstadoEl) revEstadoEl.addEventListener('change', (e) => { fState.revEstado = e.target.value; fState.revPage = 1; renderAdminPanel(); });
+    const revGroupEl = document.getElementById('rev-group');
+    if (revGroupEl) revGroupEl.addEventListener('change', (e) => { fState.revGroupBy = e.target.value; fState.revPage = 1; renderAdminPanel(); });
+    bindPaginationEvents('rev', 'revPage', 'revSize');
+
+    // Suspender con motivo + vista previa de correo automático al emprendedor
+    container.querySelectorAll('[data-perm-suspend]').forEach((btn) => btn.addEventListener('click', () => {
+      const empId = btn.getAttribute('data-perm-suspend');
+      const emp = getEmpById(empId);
+      const pm = allPerm.find((x) => x.emprendedorId === empId);
+      const empEmail = (emp && (emp.correo || emp.email)) || 'contacto@emprendimiento.cl';
+      const defaultReason = pm && pm.enAlerta
+        ? `Promedio real inferior a 3,0 ★ (${pm.promedioRealTexto} ★ con ${pm.totalVerificadas} evaluaciones verificadas).`
+        : 'Incumplimiento de estándares de calidad y servicio BioTour.';
+
+      document.getElementById('email-title').textContent = `Suspender publicación — ${(emp && emp.nombreComercial) || (pm && pm.fichaTitulo) || empId}`;
+      document.getElementById('email-body').innerHTML = `
+        <form id="form-confirm-suspend-quality">
+          <div class="notice notice-warn" style="margin-bottom:12px;">
+            Al confirmar, la ficha dejará de aparecer en el catálogo público (las reservas ya confirmadas siguen vigentes) y se enviará automáticamente este correo al prestador.
+          </div>
+          <div class="field">
+            <label for="susp-reason">Motivo de suspensión (incluido en el correo) *</label>
+            <textarea id="susp-reason" rows="2" required>${escapeHtml(defaultReason)}</textarea>
+          </div>
+          <div class="panel-card" style="background:#f8faf3; margin-bottom:14px; font-size:0.86rem;">
+            <div><strong>Para:</strong> ${escapeHtml(empEmail)}</div>
+            <div><strong>Asunto:</strong> [BioTour] Aviso de suspensión temporal de publicación</div>
+            <hr style="border:0; border-top:1px solid #d8e2c4; margin:8px 0;">
+            <p style="margin:0 0 6px;">Estimado/a <strong>${escapeHtml((emp && emp.titular) || 'Prestador')}</strong>,</p>
+            <p style="margin:0 0 6px;">Informamos que la publicación de <strong>${escapeHtml((emp && emp.nombreComercial) || (pm && pm.fichaTitulo) || '')}</strong> ha sido suspendida temporalmente por el siguiente motivo: <em id="susp-email-reason-preview">${escapeHtml(defaultReason)}</em></p>
+            <p style="margin:0 0 6px;">Tus reservas ya confirmadas se mantienen vigentes. Pasados <strong>30 días corridos</strong> podrás solicitar tu reincorporación acreditando mejoras desde tu Panel Emprendedor o escribiendo a <strong>contacto@biotourbiobio.cl</strong>.</p>
+          </div>
+          <div style="display:flex; gap:8px; justify-content:flex-end;">
+            <button type="button" class="btn btn-outline btn-sm" data-close-modal="modal-email">Cancelar</button>
+            <button type="submit" class="btn btn-danger btn-sm">Confirmar suspensión y enviar correo</button>
+          </div>
+        </form>
+      `;
+      const reasonInput = document.getElementById('susp-reason');
+      const reasonPrev = document.getElementById('susp-email-reason-preview');
+      if (reasonInput && reasonPrev) {
+        reasonInput.addEventListener('input', () => { reasonPrev.textContent = reasonInput.value; });
+      }
+      document.getElementById('form-confirm-suspend-quality').addEventListener('submit', async (ev) => {
+        ev.preventDefault();
+        const motivo = reasonInput ? reasonInput.value.trim() : defaultReason;
+        await Store.suspendEntrepreneurForQuality(empId, motivo);
+        closeModal('modal-email');
+        showToast(`Publicación suspendida y correo enviado a ${empEmail}.`);
+        await refreshNotificationBadge();
+        renderAdminPanel();
+      });
+      openModal('modal-email');
     }));
 
     container.querySelectorAll('[data-perm-reinstate-ok]').forEach((btn) => btn.addEventListener('click', async () => {
-      await Store.resolveReinstatement(btn.getAttribute('data-perm-reinstate-ok'), true, 'Mejoras acreditadas. Reactivado bajo seguimiento de 90 días corridos.');
-      showToast('Reincorporación aprobada con seguimiento de 90 días.');
+      const empId = btn.getAttribute('data-perm-reinstate-ok');
+      const emp = getEmpById(empId);
+      const empEmail = (emp && (emp.correo || emp.email)) || 'contacto@emprendimiento.cl';
+      const ok = await showConfirmDialog(`¿Habilitar y reactivar a "${(emp && emp.nombreComercial) || empId}" con seguimiento de 90 días y notificar a ${empEmail}?`, { okLabel: 'Sí, reactivar' });
+      if (!ok) return;
+      await Store.resolveReinstatement(empId, true, 'Mejoras acreditadas. Reactivado bajo seguimiento de 90 días corridos.');
+      showToast(`Emprendimiento reactivado (seguimiento 90d) y aviso enviado a ${empEmail}.`);
       await refreshNotificationBadge();
       renderAdminPanel();
     }));
 
     container.querySelectorAll('[data-perm-reinstate-no]').forEach((btn) => btn.addEventListener('click', async () => {
-      await Store.resolveReinstatement(btn.getAttribute('data-perm-reinstate-no'), false, 'Se requieren evidencias adicionales de mejora antes de reactivar.');
+      const empId = btn.getAttribute('data-perm-reinstate-no');
+      const ok = await showConfirmDialog('¿Rechazar la solicitud de reincorporación y mantener la suspensión?', { okLabel: 'Sí, rechazar', danger: true });
+      if (!ok) return;
+      await Store.resolveReinstatement(empId, false, 'Se requieren evidencias adicionales de mejora antes de reactivar.');
       showToast('Solicitud de reincorporación rechazada.');
       await refreshNotificationBadge();
       renderAdminPanel();
@@ -8444,8 +9816,10 @@
     }));
 
     container.querySelectorAll('[data-rev-blacklist]').forEach((btn) => btn.addEventListener('click', async () => {
+      const ok = await showConfirmDialog('¿Borrar esta opinión y bloquear al usuario en la Lista Negra? (Podrás deshacerlo desde Lista Negra).', { okLabel: 'Sí, borrar y bloquear', danger: true });
+      if (!ok) return;
       await Store.deleteAndBlacklistReviewer(btn.getAttribute('data-rev-blacklist'), 'Calificación abusiva reiterada');
-      showToast('Calificador eliminado y agregado a Lista Negra (puedes usar Deshacer).');
+      showToast('Opinión borrada y usuario bloqueado en Lista Negra.');
       await refreshNotificationBadge();
       renderAdminPanel();
     }));
@@ -8512,77 +9886,215 @@
 
   async function renderAdminAfiliacionesTab(container) {
     const [solicitudes, plans] = await Promise.all([Store.getAffiliations(), Store.getPlans()]);
+    const fState = appState.adminFilters;
     const getPlanName = (pid) => { const p = plans.find((x) => x.id === pid); return p ? p.nombre : pid; };
 
+    const pendingList = solicitudes.filter((s) => s.estado === 'En revisión');
+    const historyList = solicitudes.filter((s) => s.estado !== 'En revisión');
+
+    const afiQuery = (fState.afiSearch || '').trim().toLowerCase();
+    const afiEstado = fState.afiEstado || 'todos';
+    const afiVia = fState.afiVia || 'todas';
+    const filteredHistory = historyList.filter((s) => {
+      if (afiEstado !== 'todos' && s.estado !== afiEstado) return false;
+      if (afiVia === 'asistida' && s.via !== 'asistida_adulto_mayor') return false;
+      if (afiVia === 'auto' && s.via === 'asistida_adulto_mayor') return false;
+      if (afiQuery) {
+        const hay = `${s.nombreComercial || ''} ${s.titular || ''} ${s.comuna || ''} ${s.rut || ''}`.toLowerCase();
+        if (!hay.includes(afiQuery)) return false;
+      }
+      return true;
+    });
+    const afiPg = paginateSlice(filteredHistory, 'afiPage', 'afiSize');
+
     container.innerHTML = `
-      <div class="panel-card" data-tour="admin-afiliaciones">
-        <div class="item-card-head" style="margin-bottom:14px;">
+      <section class="panel-section-flat" data-tour="admin-afiliaciones">
+        <div class="sheet-toolbar">
           <div>
-            <h3 style="margin-bottom:4px;">Afiliación Dual de Emprendimientos</h3>
-            <p class="field-hint" style="margin:0;">Acepta auto-registros con RUT personal (estado En revisión) o crea fichas asistidas para adultos mayores.</p>
+            <h3 style="margin:0;">Nuevas inscripciones y Alta asistida ${infoTip('Bandeja de entrada de postulantes. Dos vías: auto-registro web (Empresa con RUT empresa o Vitrina con RUT personal) o ficha asistida creada por BioTour para adultos mayores. Al aprobar, el negocio pasa automáticamente a Listado de negocios.')}</h3>
+            <p class="field-hint" style="margin:2px 0 0;">Revisa solicitudes nuevas antes de publicarlas o crea una ficha asistida para emprendedores sin acceso digital.</p>
           </div>
-          <button type="button" class="btn btn-primary" id="btn-open-assisted-afi">+ Crear ficha asistida (Adulto mayor)</button>
+          <button type="button" class="btn btn-primary btn-sm" id="btn-open-assisted-afi">+ Crear ficha asistida (Adulto mayor)</button>
         </div>
 
-        <div class="item-list">
-          ${solicitudes
-            .map(
-              (s) => `
-              <div class="item-card">
-                <div class="item-card-head">
-                  <div>
-                    <strong>${escapeHtml(s.nombreComercial)}</strong> (${escapeHtml(s.comuna)})
-                    <span class="badge badge-cielo" style="margin-left:6px;">${s.via === 'asistida_adulto_mayor' ? 'Asistida BioTour' : 'Auto-registro'}</span>
-                    <div class="field-hint">
-                      Titular: ${escapeHtml(s.titular)} · RUT (${escapeHtml(s.rutTipo)}): ${escapeHtml(s.rut)} · Tel: ${escapeHtml(s.telefono)} · Plan inicial: <strong>${escapeHtml(getPlanName(s.planInicialId))}</strong>
-                    </div>
-                  </div>
-                  <span class="badge ${s.estado === 'Aprobada' ? 'badge-ok' : s.estado === 'En revisión' ? 'badge-warn' : 'badge-danger'}">${escapeHtml(s.estado)}</span>
-                </div>
-                ${s.motivoRechazo ? `<div class="field-hint" style="color:var(--peligro);">Motivo rechazo: ${escapeHtml(s.motivoRechazo)}</div>` : ''}
-                <div class="item-actions">
-                  ${
-                    s.estado === 'En revisión'
-                      ? `<button type="button" class="btn btn-forest btn-sm" data-afi-approve-panel="${escapeHtml(s.id)}">Aprobar y publicar</button>
-                         <button type="button" class="btn btn-outline btn-sm" data-afi-approve-phone="${escapeHtml(s.id)}">Confirmar vía teléfono</button>
-                         <button type="button" class="btn btn-danger btn-sm" data-afi-reject="${escapeHtml(s.id)}">Rechazar</button>`
-                      : s.estado === 'Rechazada'
-                      ? `<button type="button" class="btn btn-outline btn-sm" data-afi-undo-reject="${escapeHtml(s.id)}">Deshacer rechazo</button>`
-                      : ''
-                  }
-                </div>
-              </div>
-            `
-            )
-            .join('')}
+        <h4 style="margin:10px 0 8px;">Pendientes por revisar (${pendingList.length})</h4>
+        ${
+          pendingList.length === 0
+            ? '<div class="notice" style="margin-bottom:16px;">No hay inscripciones pendientes de revisión.</div>'
+            : `<div class="table-wrap" style="margin-bottom:18px;">
+                <table class="sheet-table">
+                  <thead>
+                    <tr>
+                      <th>Emprendimiento</th>
+                      <th>Titular y RUT</th>
+                      <th>Vía / Tipo</th>
+                      <th>Plan inicial</th>
+                      <th>Acciones</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${pendingList
+                      .map(
+                        (s) => `
+                        <tr style="background:#fffdf5;">
+                          <td>
+                            <strong>${escapeHtml(s.nombreComercial)}</strong>
+                            <div class="field-hint" style="font-size:0.78rem;">${escapeHtml(s.comuna)} · ${escapeHtml(s.telefono || '')}</div>
+                          </td>
+                          <td>
+                            ${escapeHtml(s.titular)}
+                            <div class="field-hint" style="font-size:0.78rem;">RUT ${escapeHtml(s.rutTipo)}: ${escapeHtml(s.rut)}</div>
+                          </td>
+                          <td>
+                            <span class="badge ${s.via === 'asistida_adulto_mayor' ? 'badge-cielo' : 'badge-comuna'}">${s.via === 'asistida_adulto_mayor' ? 'Asistida BioTour' : 'Auto-registro'}</span>
+                            <div class="field-hint" style="font-size:0.76rem; margin-top:2px;">${s.rutTipo === 'empresa' ? 'Empresa (Reservas)' : 'Vitrina (WhatsApp)'}</div>
+                          </td>
+                          <td><strong>${escapeHtml(getPlanName(s.planInicialId))}</strong></td>
+                          <td style="white-space:nowrap;">
+                            <div style="display:flex; gap:5px; flex-wrap:wrap;">
+                              <button type="button" class="btn btn-forest btn-xs" data-afi-approve-panel="${escapeHtml(s.id)}">✓ Aprobar y publicar</button>
+                              <button type="button" class="btn btn-outline btn-xs" data-afi-approve-phone="${escapeHtml(s.id)}">Confirmar vía teléfono</button>
+                              <button type="button" class="btn btn-danger btn-xs" data-afi-reject="${escapeHtml(s.id)}">Rechazar</button>
+                            </div>
+                          </td>
+                        </tr>
+                      `
+                      )
+                      .join('')}
+                  </tbody>
+                </table>
+              </div>`
+        }
+
+        <div class="sheet-toolbar" style="margin-top:16px;">
+          <div>
+            <h4 style="margin:0;">Historial procesado (${filteredHistory.length})</h4>
+            <p class="field-hint" style="margin:2px 0 0;">Las solicitudes aprobadas ya operan en <strong>Listado de negocios</strong>. Si aprobaste o rechazaste por error, puedes revertirlo aquí.</p>
+          </div>
+          <div class="sheet-toolbar-controls">
+            <input type="search" id="afi-search" class="sheet-search" value="${escapeHtml(fState.afiSearch || '')}" placeholder="Buscar negocio, titular, RUT o comuna...">
+            <select id="afi-estado" class="sheet-select" aria-label="Filtrar estado inscripción">
+              <option value="todos" ${afiEstado === 'todos' ? 'selected' : ''}>Todos los estados</option>
+              <option value="Aprobada" ${afiEstado === 'Aprobada' ? 'selected' : ''}>Aprobadas</option>
+              <option value="Rechazada" ${afiEstado === 'Rechazada' ? 'selected' : ''}>Rechazadas</option>
+            </select>
+            <select id="afi-via" class="sheet-select" aria-label="Filtrar vía de ingreso">
+              <option value="todas" ${afiVia === 'todas' ? 'selected' : ''}>Todas las vías</option>
+              <option value="auto" ${afiVia === 'auto' ? 'selected' : ''}>Auto-registro web</option>
+              <option value="asistida" ${afiVia === 'asistida' ? 'selected' : ''}>Asistida adulto mayor</option>
+            </select>
+          </div>
         </div>
-      </div>
+
+        <div class="table-wrap">
+          <table class="sheet-table">
+            <thead>
+              <tr>
+                <th>Emprendimiento</th>
+                <th>Titular y RUT</th>
+                <th>Vía / Plan</th>
+                <th>Estado</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${
+                afiPg.items.length === 0
+                  ? '<tr><td colspan="5" style="text-align:center; padding:16px;" class="field-hint">No hay registros en el historial para este filtro.</td></tr>'
+                  : afiPg.items
+                      .map(
+                        (s) => `
+                        <tr>
+                          <td>
+                            <strong>${escapeHtml(s.nombreComercial)}</strong>
+                            <div class="field-hint" style="font-size:0.78rem;">${escapeHtml(s.comuna)}</div>
+                          </td>
+                          <td>
+                            ${escapeHtml(s.titular)}
+                            <div class="field-hint" style="font-size:0.78rem;">RUT ${escapeHtml(s.rutTipo)}: ${escapeHtml(s.rut)}</div>
+                          </td>
+                          <td>
+                            <span class="badge ${s.via === 'asistida_adulto_mayor' ? 'badge-cielo' : 'badge-comuna'}">${s.via === 'asistida_adulto_mayor' ? 'Asistida BioTour' : 'Auto-registro'}</span>
+                            <div class="field-hint" style="font-size:0.78rem; margin-top:2px;">${escapeHtml(getPlanName(s.planInicialId))}</div>
+                          </td>
+                          <td>
+                            <span class="badge ${s.estado === 'Aprobada' ? 'badge-ok' : 'badge-danger'}">${escapeHtml(s.estado)}</span>
+                            ${s.motivoRechazo ? `<div class="field-hint" style="color:var(--peligro); font-size:0.76rem; margin-top:2px;">${escapeHtml(s.motivoRechazo)}</div>` : ''}
+                          </td>
+                          <td style="white-space:nowrap;">
+                            <div style="display:flex; gap:5px; flex-wrap:wrap;">
+                              ${
+                                s.estado === 'Aprobada'
+                                  ? `<button type="button" class="btn btn-outline btn-xs" data-afi-go-dir="${escapeHtml(s.nombreComercial)}">Ver en Listado &rarr;</button>
+                                     <button type="button" class="btn btn-danger btn-xs" data-afi-undo-approve="${escapeHtml(s.id)}">Revocar aprobación</button>`
+                                  : `<button type="button" class="btn btn-outline btn-xs" data-afi-undo-reject="${escapeHtml(s.id)}">Deshacer rechazo</button>`
+                              }
+                            </div>
+                          </td>
+                        </tr>
+                      `
+                      )
+                      .join('')
+              }
+            </tbody>
+          </table>
+        </div>
+        ${renderPaginationBar(afiPg, 'afi')}
+      </section>
     `;
 
     document.getElementById('btn-open-assisted-afi').addEventListener('click', openAssistedAffiliationModal);
 
+    const afiSearchEl = document.getElementById('afi-search');
+    if (afiSearchEl) afiSearchEl.addEventListener('input', (e) => { fState.afiSearch = e.target.value; fState.afiPage = 1; renderAdminPanel(); });
+    const afiEstadoEl = document.getElementById('afi-estado');
+    if (afiEstadoEl) afiEstadoEl.addEventListener('change', (e) => { fState.afiEstado = e.target.value; fState.afiPage = 1; renderAdminPanel(); });
+    const afiViaEl = document.getElementById('afi-via');
+    if (afiViaEl) afiViaEl.addEventListener('change', (e) => { fState.afiVia = e.target.value; fState.afiPage = 1; renderAdminPanel(); });
+    bindPaginationEvents('afi', 'afiPage', 'afiSize');
+
     container.querySelectorAll('[data-afi-approve-panel]').forEach((btn) => btn.addEventListener('click', async () => {
       await Store.approveAffiliation(btn.getAttribute('data-afi-approve-panel'), 'panel');
-      showToast('Emprendimiento aprobado y publicado con plan inicial.');
+      showToast('Emprendimiento aprobado y publicado en Listado de negocios.');
       await refreshNotificationBadge();
       renderAdminPanel();
     }));
     container.querySelectorAll('[data-afi-approve-phone]').forEach((btn) => btn.addEventListener('click', async () => {
       await Store.approveAffiliation(btn.getAttribute('data-afi-approve-phone'), 'teléfono');
-      showToast('Confirmado vía teléfono y publicado.');
+      showToast('Confirmado vía teléfono y publicado en Listado de negocios.');
       await refreshNotificationBadge();
       renderAdminPanel();
     }));
     container.querySelectorAll('[data-afi-reject]').forEach((btn) => btn.addEventListener('click', async () => {
+      const ok = await showConfirmDialog('¿Rechazar esta solicitud de inscripción? (Podrás deshacerlo desde el historial).', { okLabel: 'Sí, rechazar', danger: true });
+      if (!ok) return;
       await Store.rejectAffiliation(btn.getAttribute('data-afi-reject'), 'Datos pendientes de verificación');
-      showToast('Solicitud rechazada (puedes usar Deshacer).');
+      showToast('Solicitud rechazada (puedes usar Deshacer en el historial).');
       await refreshNotificationBadge();
       renderAdminPanel();
     }));
     container.querySelectorAll('[data-afi-undo-reject]').forEach((btn) => btn.addEventListener('click', async () => {
       await Store.undoRejectAffiliation(btn.getAttribute('data-afi-undo-reject'));
-      showToast('Rechazo deshecho: la solicitud volvió a En revisión.');
+      showToast('Rechazo deshecho: la solicitud volvió a Pendientes.');
       await refreshNotificationBadge();
+      renderAdminPanel();
+    }));
+    container.querySelectorAll('[data-afi-undo-approve]').forEach((btn) => btn.addEventListener('click', async () => {
+      const ok = await showConfirmDialog('¿Revocar esta aprobación? El emprendimiento volverá a Pendientes por revisar y saldrá del catálogo público.', { okLabel: 'Sí, revocar', danger: true });
+      if (!ok) return;
+      try {
+        await Store.undoApproveAffiliation(btn.getAttribute('data-afi-undo-approve'));
+        showToast('Aprobación revocada: la solicitud volvió a Pendientes.');
+        await refreshNotificationBadge();
+        renderAdminPanel();
+      } catch (err) {
+        showToast(err.message || 'No se pudo revocar la aprobación.', true);
+      }
+    }));
+    container.querySelectorAll('[data-afi-go-dir]').forEach((btn) => btn.addEventListener('click', () => {
+      fState.dirSearch = btn.getAttribute('data-afi-go-dir') || '';
+      fState.dirPage = 1;
+      appState.adminSubTab.pymes = 'directorio';
       renderAdminPanel();
     }));
   }
@@ -8695,18 +10207,17 @@
       ],
       cliente: [
         {
-          shortLabel: 'Confirmación reserva 50/50',
-          trigger: 'Al enviar comprobante Voucher 1 y al confirmar la PYME',
+          shortLabel: 'Confirmación de reserva',
+          trigger: 'Al enviar pago total (100%) y al confirmar la PYME',
           from: 'reservas@biotourbiobio.cl',
           to: sampleRes ? sampleRes.clienteEmail : 'viajero@biotour.cl',
-          subject: `Confirmación reserva 50/50 (${sampleRes ? sampleRes.codigo : 'BT-2026-4155'})`,
-          heading: 'Resumen de tu reserva 50/50 en BioTour',
+          subject: `Confirmación de reserva (${sampleRes ? sampleRes.codigo : 'BT-2026-4155'})`,
+          heading: 'Resumen de tu reserva en BioTour',
           bodyHtml: `
             <p>Hola <strong>${escapeHtml(sampleRes ? sampleRes.clienteNombre : 'Viajero')}</strong>,</p>
             <div class="email-detail-box is-ok">
               <div><strong>Código:</strong> ${escapeHtml(sampleRes ? sampleRes.codigo : 'BT-2026-4155')}</div>
-              <div><strong>50% Anticipo (Voucher 1):</strong> ${formatCLP(anticipo)}</div>
-              <div><strong>50% Saldo al llegar (Voucher 2):</strong> ${formatCLP(saldo)}</div>
+              <div><strong>Total pagado (100%):</strong> ${formatCLP(sampleRes ? sampleRes.totalTransferir : 105400)} CLP</div>
               <div><strong>Política de Cancelación:</strong> ${escapeHtml(Store.getCancellationPolicyInfo(sampleRes && sampleRes.politicaCancelacion).nombre)}</div>
             </div>
           `,
@@ -8716,21 +10227,20 @@
       ],
       emprendedor: [
         {
-          shortLabel: 'Reserva 50/50 recibida',
-          trigger: 'Inmediato cuando el viajero sube Voucher 1',
+          shortLabel: 'Nueva reserva recibida',
+          trigger: 'Inmediato cuando el viajero envía su pago total',
           from: 'avisos@biotourbiobio.cl',
           to: currentEmp.correo,
-          subject: `Nueva reserva 50/50 por confirmar — ${sampleRes ? sampleRes.codigo : 'BT-2026-4155'}`,
-          heading: 'Confirma el anticipo del 50% (Voucher 1)',
+          subject: `Nueva reserva por confirmar — ${sampleRes ? sampleRes.codigo : 'BT-2026-4155'}`,
+          heading: 'Confirma el pago total recibido',
           bodyHtml: `
             <p>Hola <strong>${escapeHtml(currentEmp.titular)}</strong>,</p>
             <div class="email-detail-box">
-              <div><strong>50% Anticipo (Voucher 1):</strong> ${formatCLP(anticipo)}</div>
-              <div><strong>50% al llegar (Voucher 2):</strong> ${formatCLP(saldo)}</div>
+              <div><strong>Total pagado (100%):</strong> ${formatCLP(sampleRes ? sampleRes.totalTransferir : 105400)} CLP</div>
             </div>
-            <p>Sin comprobante aprobado la fecha no queda reservada. Confirma el abono en tu cuenta bancaria editable.</p>
+            <p>Sin comprobante aprobado la fecha no queda reservada. Confirma el pago en tu cuenta bancaria.</p>
           `,
-          ctaLabel: 'Ir a Reservas 50/50',
+          ctaLabel: 'Ir a Reservas',
           ctaAction: { role: 'emprendedor', tab: 'reservas' }
         }
       ]
@@ -8856,7 +10366,13 @@
     document.getElementById('btn-ver-mas-aloj').addEventListener('click', async () => {
       appState.filters.modalidad = 'alojamiento';
       appState.filters.categoria = 'Todas';
-      appState.filters.fromAssistant = false;
+      appState.filters.tipoEvento = 'Todos';
+      appState.filters.chipSelected = 'Hospedajes';
+      appState.filters.texto = '';
+      appState.filters.catalogPage = 1;
+      clearAssistantConstraints();
+      const ts = document.getElementById('catalog-text-search');
+      if (ts) ts.value = '';
       await renderClientCatalog();
       document.getElementById('catalogo-experiencias').scrollIntoView({ behavior: 'smooth' });
     });
@@ -8864,7 +10380,13 @@
     document.getElementById('btn-ver-mas-exp').addEventListener('click', async () => {
       appState.filters.modalidad = 'evento_dia';
       appState.filters.categoria = 'Todas';
-      appState.filters.fromAssistant = false;
+      appState.filters.tipoEvento = 'Todos';
+      appState.filters.chipSelected = 'Todas';
+      appState.filters.texto = '';
+      appState.filters.catalogPage = 1;
+      clearAssistantConstraints();
+      const ts = document.getElementById('catalog-text-search');
+      if (ts) ts.value = '';
       await renderClientCatalog();
       document.getElementById('catalogo-experiencias').scrollIntoView({ behavior: 'smooth' });
     });
@@ -8886,7 +10408,8 @@
     document.getElementById('tour-btn-skip').addEventListener('click', () => TourEngine.stop());
 
     document.getElementById('btn-open-emp-wizard').addEventListener('click', openEmpWizardModal);
-    document.getElementById('btn-edit-biotour-bank').addEventListener('click', openBioTourBankModal);
+    const editBankBtn = document.getElementById('btn-edit-biotour-bank');
+    if (editBankBtn) editBankBtn.addEventListener('click', openBioTourBankModal);
 
     const resetBtn = document.getElementById('btn-reset-demo');
     if (resetBtn) {
@@ -8907,27 +10430,37 @@
     document.getElementById('btn-open-assistant').addEventListener('click', openAssistantModal);
     document.getElementById('btn-clear-filters').addEventListener('click', clearClientFilters);
 
-    // Enlaces limpios de navegación en el header comercial (Hospedajes / Experiencias / Planes)
+    // Enlaces limpios de navegación en el header comercial (Hospedajes / Experiencias / Nosotros / Emprende)
     document.querySelectorAll('[data-header-nav]').forEach((navBtn) => {
       navBtn.addEventListener('click', async () => {
         const target = navBtn.getAttribute('data-header-nav');
-        document.querySelectorAll('[data-header-nav]').forEach((b) => b.classList.toggle('active', b === navBtn));
+        if (target === 'nosotros') {
+          openModal('modal-sobre-biotour');
+          return;
+        }
         if (target === 'emprende' || target === 'planes') {
           openModal('modal-emprende');
           return;
         }
         // Navega al catálogo conservando el carrito (incluso desde la página de carrito o una ficha).
+        document.querySelectorAll('[data-header-nav]').forEach((b) => b.classList.toggle('active', b === navBtn));
+        appState.filters.chipSelected = target === 'alojamiento' ? 'Hospedajes' : 'Todas';
+        clearAssistantConstraints();
         await goToCatalog(target);
+        syncSearchModeUI();
         const catEl = document.getElementById('catalogo-experiencias');
         if (catEl) catEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
       });
     });
 
+    const btnFooterAbout = document.getElementById('btn-footer-about');
+    if (btnFooterAbout) btnFooterAbout.addEventListener('click', () => openModal('modal-sobre-biotour'));
+
     const btnEmprendeFormal = document.getElementById('btn-emprende-formal');
     if (btnEmprendeFormal) {
       btnEmprendeFormal.addEventListener('click', () => {
         closeModal('modal-emprende');
-        openAuthModal('register_pyme', '');
+        openAuthModal('register_pyme', '', { pymeMode: 'empresa' });
       });
     }
     const btnEmprendeVitrina = document.getElementById('btn-emprende-vitrina');
@@ -8935,10 +10468,88 @@
       btnEmprendeVitrina.addEventListener('click', () => {
         closeModal('modal-emprende');
         showToast('Registro en modo Vitrina (sin IVA): tu ficha mostrará contacto directo por WhatsApp.');
-        openAuthModal('register_pyme', '');
+        openAuthModal('register_pyme', '', { pymeMode: 'vitrina' });
       });
     }
+    let pinnedInfoTipBtn = null;
+    const getInfoTipPortal = () => {
+      let el = document.getElementById('biotour-info-tip-portal');
+      if (!el) {
+        el = document.createElement('div');
+        el.id = 'biotour-info-tip-portal';
+        el.className = 'info-tip-portal';
+        el.setAttribute('role', 'tooltip');
+        document.body.appendChild(el);
+      }
+      return el;
+    };
+    const showFloatingInfoTip = (btn) => {
+      if (!btn) return;
+      const wrap = btn.closest('.info-tip-wrap');
+      const bubble = wrap && wrap.querySelector('.info-tip-bubble');
+      const text = (bubble && bubble.textContent) || btn.getAttribute('aria-label') || '';
+      if (!text.trim()) return;
+      const portal = getInfoTipPortal();
+      portal.textContent = text.trim();
+      portal.classList.add('is-visible');
+      const rect = btn.getBoundingClientRect();
+      const tipRect = portal.getBoundingClientRect();
+      let top = rect.top - tipRect.height - 8;
+      if (top < 10) top = rect.bottom + 8;
+      let left = rect.left + rect.width / 2 - tipRect.width / 2;
+      left = Math.max(12, Math.min(window.innerWidth - tipRect.width - 12, left));
+      portal.style.top = `${Math.round(top)}px`;
+      portal.style.left = `${Math.round(left)}px`;
+    };
+    const hideFloatingInfoTip = () => {
+      const portal = document.getElementById('biotour-info-tip-portal');
+      if (portal) portal.classList.remove('is-visible');
+    };
+
+    document.addEventListener('mouseover', (e) => {
+      const tipBtn = e.target && e.target.closest && e.target.closest('.info-tip-btn');
+      if (tipBtn) showFloatingInfoTip(tipBtn);
+    });
+    document.addEventListener('mouseout', (e) => {
+      const tipBtn = e.target && e.target.closest && e.target.closest('.info-tip-btn');
+      if (tipBtn && pinnedInfoTipBtn !== tipBtn) hideFloatingInfoTip();
+    });
+    document.addEventListener('focusin', (e) => {
+      const tipBtn = e.target && e.target.closest && e.target.closest('.info-tip-btn');
+      if (tipBtn) showFloatingInfoTip(tipBtn);
+    });
+    document.addEventListener('focusout', (e) => {
+      const tipBtn = e.target && e.target.closest && e.target.closest('.info-tip-btn');
+      if (tipBtn && pinnedInfoTipBtn !== tipBtn) hideFloatingInfoTip();
+    });
+    window.addEventListener('scroll', () => {
+      if (pinnedInfoTipBtn && document.body.contains(pinnedInfoTipBtn)) {
+        showFloatingInfoTip(pinnedInfoTipBtn);
+      } else {
+        hideFloatingInfoTip();
+      }
+    }, true);
+
     document.addEventListener('click', (e) => {
+      const tipBtn = e.target && e.target.closest && e.target.closest('.info-tip-btn');
+      document.querySelectorAll('.info-tip-wrap.is-open').forEach((w) => {
+        if (!tipBtn || !w.contains(tipBtn)) w.classList.remove('is-open');
+      });
+      if (tipBtn) {
+        e.preventDefault();
+        e.stopPropagation();
+        const wrap = tipBtn.closest('.info-tip-wrap');
+        const opening = pinnedInfoTipBtn !== tipBtn;
+        pinnedInfoTipBtn = opening ? tipBtn : null;
+        if (wrap) wrap.classList.toggle('is-open', opening);
+        if (opening) showFloatingInfoTip(tipBtn);
+        else hideFloatingInfoTip();
+        return;
+      }
+      if (pinnedInfoTipBtn) {
+        pinnedInfoTipBtn = null;
+        hideFloatingInfoTip();
+      }
       const trigger = e.target && e.target.closest && e.target.closest('[data-open-emprende]');
       if (trigger) openModal('modal-emprende');
     });
@@ -8971,13 +10582,15 @@
     document.querySelectorAll('[data-search-mode]').forEach((btn) => {
       btn.addEventListener('click', () => {
         appState.filters.modalidad = btn.getAttribute('data-search-mode');
-        appState.filters.fromAssistant = false;
+        appState.filters.catalogPage = 1;
+        clearAssistantConstraints();
         renderClientCatalog();
       });
     });
 
     document.getElementById('search-form').addEventListener('submit', (e) => {
       e.preventDefault();
+      appState.filters.catalogPage = 1;
       if (appState.filters.modalidad === 'evento_dia') {
         appState.filters.comuna = document.getElementById('filter-comuna-evento').value;
         appState.filters.tipoEvento = document.getElementById('filter-tipo-evento').value;
@@ -8989,27 +10602,55 @@
         appState.filters.fechaFin = document.getElementById('filter-fecha-fin').value;
         appState.filters.personas = Number(document.getElementById('filter-personas-aloj').value) || 0;
       }
-      appState.filters.fromAssistant = false;
+      clearAssistantConstraints();
       renderClientCatalog();
       document.getElementById('catalogo-experiencias').scrollIntoView({ behavior: 'smooth' });
     });
+
+    const catalogTextSearch = document.getElementById('catalog-text-search');
+    const clearTextSearchBtn = document.getElementById('btn-clear-text-search');
+    let catalogSearchTimer = null;
+    if (catalogTextSearch) {
+      catalogTextSearch.addEventListener('input', (e) => {
+        const val = String(e.target.value || '').slice(0, 100);
+        appState.filters.texto = val;
+        appState.filters.catalogPage = 1;
+        if (appState.filters.fromAssistant) clearAssistantConstraints();
+        if (clearTextSearchBtn) clearTextSearchBtn.hidden = val.trim().length === 0;
+        if (catalogSearchTimer) clearTimeout(catalogSearchTimer);
+        catalogSearchTimer = setTimeout(() => {
+          renderClientCatalog({ skipHomepage: true });
+        }, 120);
+      });
+    }
+    if (clearTextSearchBtn && catalogTextSearch) {
+      clearTextSearchBtn.addEventListener('click', () => {
+        if (catalogSearchTimer) clearTimeout(catalogSearchTimer);
+        catalogTextSearch.value = '';
+        appState.filters.texto = '';
+        appState.filters.catalogPage = 1;
+        clearTextSearchBtn.hidden = true;
+        renderClientCatalog({ skipHomepage: true });
+        catalogTextSearch.focus();
+      });
+    }
 
     document.getElementById('chips-categorias').addEventListener('click', (e) => {
       const btn = e.target.closest('[data-chip-cat]');
       if (!btn) return;
       const cat = btn.getAttribute('data-chip-cat');
-      appState.filters.categoria = cat;
-      appState.filters.fromAssistant = false;
+      appState.filters.chipSelected = cat;
+      appState.filters.categoria = 'Todas';
+      appState.filters.catalogPage = 1;
+      clearAssistantConstraints();
       if (cat === 'Todas') {
         appState.filters.tipoEvento = 'Todos';
       } else if (cat === 'Hospedajes') {
         appState.filters.modalidad = 'alojamiento';
-        appState.filters.categoria = 'Todas';
         appState.filters.tipoEvento = 'Todos';
         syncSearchModeUI();
       } else {
         appState.filters.modalidad = 'evento_dia';
-        appState.filters.categoria = 'Todas';
         appState.filters.tipoEvento = cat;
         const tipoSel = document.getElementById('filter-tipo-evento');
         if (tipoSel) tipoSel.value = cat;
@@ -9304,6 +10945,25 @@
     await Store.init();
     await Store.recordVisit('portal');
     initStaticClientElements();
+    // Scroll-reveal liviano solo en secciones bajo el Hero (no afecta LCP ni Lighthouse)
+    if (typeof IntersectionObserver !== 'undefined' && !(global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches)) {
+      const revealEls = document.querySelectorAll('#portada-destacada-section, #destacados-duales-section, #catalogo-experiencias, .trust-strip');
+      const io = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((en) => {
+            if (en.isIntersecting) {
+              en.target.classList.add('is-revealed');
+              io.unobserve(en.target);
+            }
+          });
+        },
+        { threshold: 0.05 }
+      );
+      revealEls.forEach((el) => {
+        el.classList.add('reveal-on-scroll');
+        io.observe(el);
+      });
+    }
     applyLanguageTranslations();
     bindGlobalEvents();
     // Los botones ya responden: avisa a services/bootCheck.js que la app inició.
