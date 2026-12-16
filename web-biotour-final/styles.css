@@ -4617,7 +4617,7 @@ button.today-rail-row:hover {
 
 .gcal-slot-edit-row {
   display: grid;
-  grid-template-columns: minmax(110px, 1.4fr) minmax(95px, 1fr) minmax(95px, 1fr) auto;
+  grid-template-columns: minmax(110px, 1.4fr) minmax(95px, 1fr) minmax(95px, 1fr) 76px auto;
   gap: 8px;
   align-items: center;
 }
@@ -6801,3 +6801,44 @@ button.today-rail-row:hover {
   font-weight: 700;
   cursor: pointer;
 }
+
+/* ---------- Reserva del viajero: calendario, fechas y horarios ---------- */
+.rsv-guia { margin: 0 0 8px; font-weight: 600; }
+.rsv-cal { border: 1px solid #e1e5d6; border-radius: 12px; overflow: hidden; background: #fff; }
+.rsv-cal-cab { display: flex; align-items: center; justify-content: space-between; background: #212c02; color: #fcfdde; padding: 8px 10px; font-family: 'Oswald', sans-serif; font-size: 1.15rem; }
+.rsv-cal-cab button { width: 44px; height: 44px; border: 0; border-radius: 50%; background: rgba(255,255,255,.12); color: inherit; font-size: 1.5rem; line-height: 1; cursor: pointer; }
+.rsv-cal-cab button:disabled { opacity: .3; cursor: default; }
+.rsv-cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); row-gap: 3px; padding: 8px 4px; }
+.rsv-cal-sem { text-align: center; font-size: .78rem; font-weight: 700; color: #555f44; }
+.rsv-dia { border: 0; background: none; padding: 0; height: 42px; min-width: 0; display: grid; place-items: center; font: inherit; font-weight: 700; color: #212c02; cursor: pointer; }
+.rsv-dia span { display: grid; place-items: center; width: 38px; height: 38px; max-width: 100%; border-radius: 50%; }
+.rsv-dia:hover:not(:disabled) span { background: #e8efdd; }
+.rsv-dia.hoy span { box-shadow: inset 0 0 0 2px #7bacca; }
+.rsv-dia:disabled { color: #a9ad9a; cursor: default; }
+.rsv-dia.ocupado span { text-decoration: line-through; }
+.rsv-dia.entre { background: #e8efdd; }
+.rsv-dia.primero { background: linear-gradient(90deg, transparent 50%, #e8efdd 50%); }
+.rsv-dia.ultimo { background: linear-gradient(90deg, #e8efdd 50%, transparent 50%); }
+.rsv-dia.extremo span, .rsv-dia.extremo:hover span { background: #ed832b; color: #212c02; text-decoration: none; }
+.rsv-tira { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 10px; }
+.rsv-fecha { flex: 0 0 66px; display: flex; flex-direction: column; align-items: center; padding: 8px 0; border: 1.5px solid #d5dbc4; border-radius: 34px; background: #fff; color: #212c02; font: inherit; cursor: pointer; }
+.rsv-fecha b { font-family: 'Oswald', sans-serif; font-size: 1.6rem; line-height: 1.15; }
+.rsv-fecha small { color: #555f44; font-weight: 600; }
+.rsv-fecha.activa { background: #4d6d48; border-color: #4d6d48; color: #fff; }
+.rsv-fecha.activa small { color: #fff; }
+.rsv-fecha:disabled { opacity: .4; text-decoration: line-through; cursor: default; }
+.rsv-enlace { background: none; border: 0; padding: 8px 0; font: inherit; font-weight: 700; color: #3c5738; text-decoration: underline; cursor: pointer; }
+.rsv-horas { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; margin-top: 10px; }
+.rsv-hora { min-height: 48px; padding: 8px; border: 1.5px solid #d5dbc4; border-radius: 12px; background: #fff; color: #212c02; font: inherit; cursor: pointer; display: flex; flex-direction: column; align-items: center; }
+.rsv-hora b { font-family: 'Oswald', sans-serif; font-size: 1.3rem; line-height: 1.2; }
+.rsv-hora small { color: #555f44; font-weight: 600; text-align: center; }
+.rsv-hora.activa { border-color: #ed832b; background: #ed832b; }
+.rsv-hora.activa small { color: #212c02; }
+.rsv-hora:disabled { opacity: .45; cursor: default; }
+.gcal-slot-cupos { width: 100%; min-width: 0; }
+.gcal-slot-edit-row input { min-width: 0; width: 100%; }
+@media (max-width: 600px) {
+  .gcal-slot-edit-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .gcal-slot-edit-row > input:first-child { grid-column: 1 / -1; }
+}
+.day-slot-content > .day-slot-simple + .day-slot-simple { margin-top: 6px; }

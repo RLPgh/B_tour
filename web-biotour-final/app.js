@@ -3816,12 +3816,13 @@
       return;
     }
 
-    const [emps, media, disp, couponsAll, reviewsAll] = await Promise.all([
+    const [emps, media, disp, couponsAll, reviewsAll, cupos] = await Promise.all([
       Store.getEmprendedores(),
       Store.getMediaByFicha(ficha.id, false),
       Store.getDisponibilidad(ficha.id),
       Store.getCoupons(),
-      Store.getReviews({ fichaId: ficha.id, onlyPublic: true })
+      Store.getReviews({ fichaId: ficha.id, onlyPublic: true }),
+      Store.getCupos(ficha.id)
     ]);
 
     const emp = emps.find((e) => e.id === ficha.emprendedorId);
@@ -3962,7 +3963,12 @@
                     const cartEntry = b.cartItems.find((c) => c.unidadId === u.id);
                     const qty = cartEntry ? cartEntry.cantidad : 0;
                     const isExp = u.tipo === 'experiencia';
-                    const slotVal = (cartEntry && cartEntry.bloqueHorario) || b.unitSlotDraft[u.id] || (u.bloquesHorarios && u.bloquesHorarios[0]) || '';
+                    let slotVal = (cartEntry && cartEntry.bloqueHorario) || b.unitSlotDraft[u.id] || (u.bloquesHorarios && u.bloquesHorarios[0]) || '';
+                    // Si el horario quedó agotado para la fecha elegida, pasa al primero con cupo.
+                    if (!cartEntry && isExp && b.fechaInicio && slotVal && cupos(u, b.fechaInicio, slotVal) === 0) {
+                      slotVal = (u.bloquesHorarios || []).find((sl) => cupos(u, b.fechaInicio, sl) > 0) || slotVal;
+                      b.unitSlotDraft[u.id] = slotVal;
+                    }
                     const paxVal = (cartEntry && cartEntry.personas) || b.unitPaxDraft[u.id] || 2;
                     return `
                       <div class="unit-row ${qty > 0 ? 'in-cart' : ''}">
@@ -3980,15 +3986,6 @@
                             opMode.canUseBookings && isExp && ((Array.isArray(u.bloquesHorarios) && u.bloquesHorarios.length > 0) || u.porPersona)
                               ? `<div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;">
                                   ${
-                                    Array.isArray(u.bloquesHorarios) && u.bloquesHorarios.length > 0
-                                      ? `<select data-unit-slot="${escapeHtml(u.id)}" aria-label="Horario ${escapeHtml(u.nombre)}" style="min-height:38px; padding:4px 8px; border-radius:8px; border:1px solid #b8c29c; font-size:0.86rem;">
-                                          ${u.bloquesHorarios
-                                            .map((sl) => `<option value="${escapeHtml(sl)}" ${slotVal === sl ? 'selected' : ''}>${escapeHtml(sl)}</option>`)
-                                            .join('')}
-                                        </select>`
-                                      : ''
-                                  }
-                                  ${
                                     u.porPersona
                                       ? `<label style="font-size:0.84rem; display:inline-flex; align-items:center; gap:4px;">
                                           Personas:
@@ -3996,6 +3993,25 @@
                                         </label>`
                                       : ''
                                   }
+                                </div>`
+                              : ''
+                          }
+                          ${
+                            opMode.canUseBookings && isExp && Array.isArray(u.bloquesHorarios) && u.bloquesHorarios.length > 0
+                              ? `<div class="rsv-horas" role="group" aria-label="Horario ${escapeHtml(u.nombre)}">
+                                  ${u.bloquesHorarios
+                                    .map((sl) => {
+                                      const h = parseSlotToInputs(sl);
+                                      const n = b.fechaInicio ? cupos(u, b.fechaInicio, sl) : Store.cuposDe(u, sl);
+                                      const que = u.porPersona ? (n === 1 ? 'cupo' : 'cupos') : (n === 1 ? 'disponible' : 'disponibles');
+                                      const texto = !b.fechaInicio ? `${n} ${que}` : n === 0 ? 'Agotado' : `${n === 1 ? 'Queda' : 'Quedan'} ${n} ${que}`;
+                                      return `<button type="button" class="rsv-hora ${slotVal === sl ? 'activa' : ''}" data-unit-slot="${escapeHtml(u.id)}" data-slot="${escapeHtml(sl)}" aria-pressed="${slotVal === sl}" ${n === 0 ? 'disabled' : ''}>
+                                        <b>${escapeHtml(h.inicio ? `${h.inicio}–${h.fin}` : sl)}</b>
+                                        <small>${escapeHtml(h.inicio ? h.nombre : '')}</small>
+                                        <small>${texto}</small>
+                                      </button>`;
+                                    })
+                                    .join('')}
                                 </div>`
                               : ''
                           }
@@ -4264,14 +4280,12 @@
 
     // Multi-unit handlers
     container.querySelectorAll('[data-unit-slot]').forEach((sel) => {
-      sel.addEventListener('change', () => {
+      sel.addEventListener('click', () => {
         const uid = sel.getAttribute('data-unit-slot');
-        b.unitSlotDraft[uid] = sel.value;
+        b.unitSlotDraft[uid] = sel.getAttribute('data-slot');
         const entry = b.cartItems.find((c) => c.unidadId === uid);
-        if (entry) {
-          entry.bloqueHorario = sel.value;
-          renderFichaDetailView();
-        }
+        if (entry) entry.bloqueHorario = b.unitSlotDraft[uid];
+        renderFichaDetailView();
       });
     });
 
@@ -4564,10 +4578,11 @@
       if (ex) ex.addEventListener('click', () => switchRole('cliente'));
       return;
     }
-    const [emps, disp, couponsAll] = await Promise.all([
+    const [emps, disp, couponsAll, cupos] = await Promise.all([
       Store.getEmprendedores(),
       Store.getDisponibilidad(ficha.id),
-      Store.getCoupons()
+      Store.getCoupons(),
+      Store.getCupos(ficha.id)
     ]);
     const emp = emps.find((e) => e.id === ficha.emprendedorId);
     const coupons = couponsAll.filter((c) => c.activo && (c.alcance === 'global' || c.fichaId === ficha.id));
@@ -4585,7 +4600,7 @@
     `;
     const back = document.getElementById('btn-carrito-back');
     if (back) back.addEventListener('click', () => openFichaDetail(b.fichaId));
-    bindStickyBookingEvents(view, ficha, emp, disp, renderCarritoPage);
+    bindStickyBookingEvents(view, ficha, emp, disp, renderCarritoPage, cupos);
   }
 
   async function buildPropertyCartAndCheckoutHtml(ficha, emp, _disp, coupons, policy) {
@@ -4645,20 +4660,9 @@
       return `
         <div>
           <h3 style="margin:0 0 8px;">Carrito del Emprendimiento</h3>
-          <div class="form-grid-2">
-            <div class="field">
-              <label for="bk-inicio">${hasAloj || (b.cartItems.length === 0 && fichaHasAloj) ? 'Fecha ingreso' : 'Fecha'}</label>
-              <input type="date" id="bk-inicio" value="${escapeHtml(b.fechaInicio)}">
-            </div>
-            ${
-              hasAloj || (b.cartItems.length === 0 && fichaHasAloj)
-                ? `<div class="field">
-                    <label for="bk-fin">Fecha salida</label>
-                    <input type="date" id="bk-fin" value="${escapeHtml(b.fechaFin)}">
-                  </div>`
-                : ''
-            }
-          </div>
+          <input type="hidden" id="bk-inicio" value="${escapeHtml(b.fechaInicio)}">
+          ${hasAloj || (b.cartItems.length === 0 && fichaHasAloj) ? `<input type="hidden" id="bk-fin" value="${escapeHtml(b.fechaFin)}">` : ''}
+          <div id="bk-calendario" style="margin-bottom:12px;"></div>
 
           ${
             cartPricing.items.length === 0
@@ -4858,7 +4862,7 @@
     return '';
   }
 
-  function bindStickyBookingEvents(container, ficha, _emp, disp, rerender) {
+  function bindStickyBookingEvents(container, ficha, _emp, disp, rerender, cupos) {
     const b = appState.booking;
     const reRender = rerender || renderCarritoPage;
     const card = container.querySelector('#sticky-booking-card');
@@ -4886,6 +4890,38 @@
           pruneIncompatibleAddons(ficha);
           reRender();
         });
+      });
+
+      // Calendario: un día está ocupado si no queda cupo para lo que hay en el carrito.
+      const unidades = (ficha.unidades || []).filter((u) => u.activa !== false && u.activo !== false);
+      const rango = b.cartItems.length
+        ? b.cartItems.some((c) => c.tipo === 'alojamiento')
+        : Array.isArray(ficha.modalidades) && ficha.modalidades.includes('alojamiento');
+      const hayPara = (u, fecha, pide) =>
+        (u.tipo === 'experiencia' && u.bloquesHorarios && u.bloquesHorarios.length ? u.bloquesHorarios : [null])
+          .some((sl) => cupos(u, fecha, sl) >= pide);
+      const ocupada = (fecha) => {
+        if (b.cartItems.length) {
+          return b.cartItems.some((c) => {
+            const u = unidades.find((x) => x.id === c.unidadId);
+            return u && !hayPara(u, fecha, u.porPersona ? (c.personas || 1) * (c.cantidad || 1) : c.cantidad || 1);
+          });
+        }
+        const candidatas = unidades.filter((u) => (u.tipo === 'alojamiento') === rango);
+        return candidatas.length > 0 && !candidatas.some((u) => hayPara(u, fecha, 1));
+      };
+      if (!b.calVista || b.calVista.fichaId !== ficha.id) b.calVista = { fichaId: ficha.id };
+      if (cupos) window.BioTourCalendario.montar(container.querySelector('#bk-calendario'), {
+        rango,
+        inicio: b.fechaInicio,
+        fin: rango ? b.fechaFin : '',
+        ocupada,
+        vista: b.calVista,
+        onElegir: (ini, fin) => {
+          b.fechaInicio = ini;
+          b.fechaFin = fin;
+          reRender();
+        }
       });
 
       const applyCouponNow = async (code) => {
@@ -4923,6 +4959,16 @@
             return;
           }
           const hasAloj = b.cartItems.some((c) => c.tipo === 'alojamiento');
+          for (const c of b.cartItems) {
+            const u = (ficha.unidades || []).find((x) => x.id === c.unidadId);
+            if (!u) continue;
+            const pide = u.porPersona ? (c.personas || 1) * (c.cantidad || 1) : c.cantidad || 1;
+            const quedan = cupos ? cupos(u, b.fechaInicio, c.bloqueHorario) : pide;
+            if (pide > quedan) {
+              showToast(`"${c.nombre}": quedan ${quedan} para esa fecha u horario.`, true);
+              return;
+            }
+          }
           if (hasAloj) {
             if (!b.fechaFin || b.fechaFin <= b.fechaInicio) {
               showToast('La fecha de salida debe ser posterior al ingreso.', true);
@@ -5360,8 +5406,14 @@
       ? (Array.isArray(targetUnit.bloquesHorarios) && targetUnit.bloquesHorarios.length > 0 ? targetUnit.bloquesHorarios : ['Día completo'])
       : (Array.isArray(ficha.bloquesHorarios) && ficha.bloquesHorarios.length > 0 ? ficha.bloquesHorarios : ['Día completo']);
     const hasCustomSlots = rawSlots.some((s) => s !== 'Día completo');
-    const calendarSlots = hasCustomSlots ? ['Día completo', ...rawSlots.filter((s) => s !== 'Día completo')] : ['Día completo'];
-    const defaultSlot = calendarSlots.includes(prefillSlot || appState.calSlot) ? prefillSlot || appState.calSlot : 'Día completo';
+    const calendarSlots = hasCustomSlots ? rawSlots.filter((s) => s !== 'Día completo') : ['Día completo'];
+    const defaultSlot = calendarSlots.includes(prefillSlot || appState.calSlot) ? prefillSlot || appState.calSlot : calendarSlots[0];
+    const cantidadFieldHtml = (u) => {
+      if (!u) return '';
+      const total = Store.cuposDe(u, null);
+      if (total <= 1) return '<input type="hidden" id="quick-manual-qty" value="1">';
+      return `<div class="field"><label for="quick-manual-qty">${u.porPersona ? 'Número de personas' : 'Cantidad de unidades'} *</label><input type="number" id="quick-manual-qty" min="1" step="1" required value="1"></div>`;
+    };
     const defaultDate = prefillDate || appState.calSelectedDate || isoOffset(2);
 
     titleEl.textContent = '+ Reserva teléfono / WhatsApp';
@@ -5371,8 +5423,8 @@
         : (Array.isArray(ficha.bloquesHorarios) && ficha.bloquesHorarios.length > 0 ? ficha.bloquesHorarios : ['Día completo']);
       const hasCustom = slotsRaw.some((s) => s !== 'Día completo');
       if (!hasCustom) return '';
-      const opts = ['Día completo', ...slotsRaw.filter((s) => s !== 'Día completo')];
-      const active = opts.includes(selSlot) ? selSlot : 'Día completo';
+      const opts = slotsRaw.filter((s) => s !== 'Día completo');
+      const active = opts.includes(selSlot) ? selSlot : opts[0];
       return `<div class="field"><label for="quick-manual-slot">Bloque horario</label><select id="quick-manual-slot">${opts.map((sl) => `<option value="${escapeHtml(sl)}" ${active === sl ? 'selected' : ''}>${escapeHtml(sl)}</option>`).join('')}</select></div>`;
     };
 
@@ -5385,8 +5437,9 @@
         }
         <div class="field"><label for="quick-manual-date">Fecha</label><input type="date" id="quick-manual-date" required value="${escapeHtml(defaultDate)}"></div>
         <div id="quick-manual-slot-wrap">${buildSlotFieldHtml(targetUnit, defaultSlot)}</div>
+        <div id="quick-manual-qty-wrap">${cantidadFieldHtml(targetUnit)}</div>
         <div class="field"><label for="quick-manual-note">Nombre o nota *</label><input type="text" id="quick-manual-note" required placeholder="Ej: Familia Muñoz"></div>
-        <button type="submit" class="btn btn-primary btn-block">Bloquear fecha</button>
+        <button type="submit" class="btn btn-primary btn-block">Anotar reserva</button>
       </form>
     `;
     openModal('modal-emp-quick-action');
@@ -5395,7 +5448,8 @@
       unitSelectEl.addEventListener('change', () => {
         const nextU = units.find((u) => u.id === unitSelectEl.value) || null;
         const wrap = document.getElementById('quick-manual-slot-wrap');
-        if (wrap) wrap.innerHTML = buildSlotFieldHtml(nextU, 'Día completo');
+        if (wrap) wrap.innerHTML = buildSlotFieldHtml(nextU, null);
+        document.getElementById('quick-manual-qty-wrap').innerHTML = cantidadFieldHtml(nextU);
       });
     }
     document.getElementById('form-emp-quick-manual').addEventListener('submit', async (e) => {
@@ -5408,10 +5462,11 @@
           document.getElementById('quick-manual-date').value,
           document.getElementById('quick-manual-note').value,
           slotEl ? slotEl.value : 'Día completo',
-          unitEl ? unitEl.value : targetUnitId
+          unitEl ? unitEl.value : targetUnitId,
+          (document.getElementById('quick-manual-qty') || {}).value || 1
         );
         closeModal('modal-emp-quick-action');
-        showToast('Bloqueo registrado.');
+        showToast('Reserva anotada.');
         await renderEmprendedorPanel();
       } catch (err) {
         showToast(err.message, true);
@@ -5708,6 +5763,16 @@
     return { nombre: clean || 'Turno', inicio: '10:00', fin: '13:00' };
   }
 
+  // Reservas anotadas y cupos de la ficha que se está viendo en el calendario del emprendedor.
+  let calAnotaciones = [];
+  let calCupos = () => 0;
+
+  function renderAnotacionesHtml(lista) {
+    return lista
+      .map((a) => `<div class="day-slot-simple"><div><span class="badge badge-comuna">Tel/WA · ${a.cantidad}</span><span class="day-slot-note">${escapeHtml(a.nota)}</span></div><button type="button" class="btn btn-outline btn-xs" data-anot-del="${escapeHtml(a.id)}" aria-label="Quitar anotación de ${escapeHtml(a.nota)}">Quitar</button></div>`)
+      .join('');
+  }
+
   function getDaySnapshot(isoDate, ficha, disp, reservasEmp, activeUnit = null) {
     const rawSlots = activeUnit
       ? (Array.isArray(activeUnit.bloquesHorarios) && activeUnit.bloquesHorarios.length > 0 ? activeUnit.bloquesHorarios : ['Día completo'])
@@ -5725,7 +5790,9 @@
     );
     const stockTotal = activeUnit ? Math.max(1, Number(activeUnit.stock) || 1) : 1;
     const stockUsado = activeUnit && activeUnit.tipo !== 'experiencia' ? getUnitReservedQtyForDate(fullDayReservas, activeUnit) : fullDayReservas.length;
-    const stockLibre = Math.max(0, stockTotal - stockUsado);
+    const anotaciones = activeUnit ? calAnotaciones.filter((a) => a.unidadId === activeUnit.id && a.fecha === isoDate) : [];
+    const anotDia = anotaciones.filter((a) => !a.bloqueHorario);
+    const stockLibre = Math.max(0, stockTotal - stockUsado - anotDia.reduce((n, a) => n + a.cantidad, 0));
 
     const slotStates = customSlots.map((slot) => {
       const key = Store.makeAvailabilityKey(isoDate, slot, unitIdKey);
@@ -5742,7 +5809,10 @@
       else if (entry && entry.estado === 'pendiente') status = 'pendiente';
       else if (entry && entry.estado === 'ocupado') status = 'ocupado';
       else if ((entry && entry.estado === 'manual') || isWholeDayManual) status = 'manual';
-      return { slot, status, dispEntry: entry, blockedByWholeDay: !entry && isWholeDayManual, reservas: slotReservas };
+      const anot = anotaciones.filter((a) => a.bloqueHorario === slot);
+      const quedan = activeUnit ? calCupos(activeUnit, isoDate, slot) : 0;
+      if (status === 'libre' && anot.length > 0 && quedan === 0) status = 'manual';
+      return { slot, status, dispEntry: entry, blockedByWholeDay: !entry && isWholeDayManual, reservas: slotReservas, anot, quedan };
     });
 
     const manualCount = (isWholeDayManual ? 1 : 0) + slotStates.filter((s) => s.dispEntry && s.dispEntry.estado === 'manual').length;
@@ -5757,6 +5827,8 @@
       fullDayReservas,
       wholeDayDisp,
       isWholeDayManual,
+      anotDia,
+      anotCount: anotaciones.length,
       slotStates,
       manualCount,
       freeSlotsCount,
@@ -5819,6 +5891,15 @@
       } else {
         bodyHtml = `<div class="day-slot-simple"><span class="day-slot-free-text">Disponible${stockInfo}</span><div class="day-slot-mini-actions"><button type="button" class="btn btn-outline btn-xs" data-slot-toggle-date="${escapeHtml(snap.isoDate)}" data-slot-toggle-name="Día completo" ${unitAttr}>Bloquear</button><button type="button" class="btn btn-outline btn-xs" data-slot-manual-date="${escapeHtml(snap.isoDate)}" data-slot-manual-name="Día completo" ${unitAttr}>+ Tel/WA</button></div></div>`;
       }
+      if (snap.anotDia.length > 0 && !snap.isWholeDayManual) {
+        if (snap.fullDayReservas.length === 0) {
+          bandCls = snap.stockLibre > 0 ? 'parcial' : 'manual';
+          bodyHtml = snap.stockLibre > 0
+            ? `<div class="day-slot-simple"><span class="day-slot-free-text">Quedan ${snap.stockLibre} de ${snap.stockTotal}</span><button type="button" class="btn btn-outline btn-xs" data-slot-manual-date="${escapeHtml(snap.isoDate)}" data-slot-manual-name="Día completo" ${unitAttr}>+ Tel/WA</button></div>`
+            : '';
+        }
+        bodyHtml = renderAnotacionesHtml(snap.anotDia) + bodyHtml;
+      }
       rows.push(`<div class="day-slot-row status-${bandCls}"><div class="day-slot-time"><strong>${isExp ? 'Día completo' : 'Hospedaje / Por noche'}</strong></div><div class="day-slot-content">${bodyHtml}</div></div>`);
     }
 
@@ -5834,6 +5915,12 @@
         }</div>`;
       } else {
         bodyHtml = `<div class="day-slot-simple"><span class="day-slot-free-text">Turno disponible</span><div class="day-slot-mini-actions"><button type="button" class="btn btn-outline btn-xs" data-slot-toggle-date="${escapeHtml(snap.isoDate)}" data-slot-toggle-name="${escapeHtml(st.slot)}" ${unitAttr}>Bloquear</button><button type="button" class="btn btn-outline btn-xs" data-slot-manual-date="${escapeHtml(snap.isoDate)}" data-slot-manual-name="${escapeHtml(st.slot)}" ${unitAttr}>+ Tel/WA</button></div></div>`;
+      }
+      if (unit && !(st.dispEntry && st.dispEntry.estado === 'manual') && !st.blockedByWholeDay && (st.anot.length > 0 || st.reservas.length > 0)) {
+        const libre = st.quedan > 0
+          ? `<div class="day-slot-simple"><span class="day-slot-free-text">Quedan ${st.quedan} de ${Store.cuposDe(unit, st.slot)} cupos</span><div class="day-slot-mini-actions">${st.reservas.length === 0 ? `<button type="button" class="btn btn-outline btn-xs" data-slot-toggle-date="${escapeHtml(snap.isoDate)}" data-slot-toggle-name="${escapeHtml(st.slot)}" ${unitAttr}>Bloquear</button>` : ''}<button type="button" class="btn btn-outline btn-xs" data-slot-manual-date="${escapeHtml(snap.isoDate)}" data-slot-manual-name="${escapeHtml(st.slot)}" ${unitAttr}>+ Tel/WA</button></div></div>`
+          : '<span class="day-slot-free-text">Sin cupos</span>';
+        bodyHtml = (st.reservas.length > 0 ? `<div class="day-booking-stack">${st.reservas.map(renderAgendaBookingMiniRow).join('')}</div>` : '') + renderAnotacionesHtml(st.anot) + libre;
       }
       rows.push(`<div class="day-slot-row status-${st.status}"><div class="day-slot-time"><strong>${escapeHtml(st.slot)}</strong></div><div class="day-slot-content">${bodyHtml}</div></div>`);
     });
@@ -5894,7 +5981,7 @@
         <div class="day-agenda-head">
           <div>
             <h4 class="day-agenda-title">${escapeHtml(formatCalDateHuman(snap.isoDate))}${activeUnit ? ` — ${escapeHtml(activeUnit.nombre)}` : ''}</h4>
-            <p class="day-agenda-summary">${snap.activeReservas.length} reserva(s) · ${snap.manualCount} bloqueo(s)${activeUnit && activeUnit.tipo !== 'experiencia' ? ` · Stock ${snap.stockLibre}/${snap.stockTotal}` : ''}</p>
+            <p class="day-agenda-summary">${snap.activeReservas.length} reserva(s) · ${snap.manualCount} bloqueo(s)${snap.anotCount ? ` · ${snap.anotCount} anotada(s)` : ''}${activeUnit && activeUnit.tipo !== 'experiencia' ? ` · Stock ${snap.stockLibre}/${snap.stockTotal}` : ''}</p>
           </div>
           <div class="day-agenda-head-actions">
             <button type="button" class="btn btn-primary btn-xs" data-slot-manual-date="${escapeHtml(snap.isoDate)}" data-slot-manual-name="${escapeHtml(snap.customSlots.length > 0 ? snap.customSlots[0] : 'Día completo')}" ${unitAttr}>+ Anotar tel/WA</button>
@@ -5912,6 +5999,8 @@
       container.innerHTML = '<div class="panel-tab-loading" role="status">Cargando calendario…</div>';
     }
     const disp = await Store.getDisponibilidad(ficha.id);
+    calAnotaciones = await Store.getAnotaciones(ficha.id);
+    calCupos = await Store.getCupos(ficha.id);
     const reservasEmp = reservasEmpArg || (await Store.getReservas({ emprendedorId: emp.id }));
     const gcalBackendReady = await gcalReady();
     let gcalRealStatus = null;
@@ -5998,7 +6087,7 @@
           <div class="gcal-horarios-head">
             <div>
               <strong>Horarios personalizados — ${escapeHtml(activeUnit.nombre)}</strong>
-              <div class="field-hint" style="margin:0;">Define turnos por horario (ej. tinajas, rafting, piscina) o déjalo por noche/día completo.</div>
+              <div class="field-hint" style="margin:0;">Define cada turno con su hora de inicio, término y cupos, o déjalo por noche/día completo.</div>
             </div>
             <button type="button" class="btn btn-outline btn-xs" id="btn-close-horarios-editor">Cerrar</button>
           </div>
@@ -6010,11 +6099,12 @@
           <div class="gcal-slot-edit-list" id="gcal-slot-edit-list">
             ${parsedRows
               .map(
-                (row) => `
+                (row, idx) => `
                 <div class="gcal-slot-edit-row">
                   <input type="text" class="gcal-slot-name" value="${escapeHtml(row.nombre)}" placeholder="Nombre (ej: Atardecer)">
                   <input type="time" class="gcal-slot-start" value="${escapeHtml(row.inicio)}">
                   <input type="time" class="gcal-slot-end" value="${escapeHtml(row.fin)}">
+                  <input type="number" min="1" class="gcal-slot-cupos" aria-label="Cupos" title="Cupos" value="${(activeUnit.cuposHorario && activeUnit.cuposHorario[currentSlots[idx]]) || Store.cuposDe(activeUnit, null)}">
                   <button type="button" class="btn btn-outline btn-xs gcal-slot-del">✕</button>
                 </div>
               `
@@ -6048,6 +6138,7 @@
           let anyPending = false;
           let anyOccupied = false;
           let anyManual = false;
+          let anyAnot = false;
           let totalDayRes = 0;
           units.forEach((u, idx) => {
             const uSnap = getDaySnapshot(iso, ficha, disp, reservasEmp, u);
@@ -6055,13 +6146,16 @@
             if (uSnap.pendingReservas.length > 0) anyPending = true;
             if (uSnap.activeReservas.length > 0) anyOccupied = true;
             if (uSnap.manualCount > 0) anyManual = true;
-            if (uSnap.activeReservas.length > 0 || uSnap.manualCount > 0) {
+            if (uSnap.anotCount > 0) anyAnot = true;
+            if (uSnap.activeReservas.length > 0 || uSnap.manualCount > 0 || uSnap.anotCount > 0) {
               const shortName = u.nombre.length > 13 ? `${u.nombre.slice(0, 12)}…` : u.nombre;
               const statusTxt = uSnap.pendingReservas.length > 0
                 ? 'Pend.'
                 : uSnap.activeReservas.length > 0
                 ? `${uSnap.activeReservas.length}r`
-                : 'Bloq.';
+                : uSnap.manualCount > 0
+                ? 'Bloq.'
+                : 'Tel/WA';
               pills.push(`<span class="gcal-mini-pill" style="background:${getUnitCalColor(idx)};">${escapeHtml(shortName)} · ${statusTxt}</span>`);
             }
           });
@@ -6069,6 +6163,7 @@
           if (anyPending) { cls = 'pendiente'; tag = 'Pend.'; }
           else if (anyOccupied) { cls = 'parcial'; tag = 'Activo'; }
           else if (anyManual) { cls = 'manual'; tag = 'Bloq.'; }
+          else if (anyAnot) { cls = 'parcial'; tag = 'Tel/WA'; }
           if (pills.length > 0) {
             miniEventsHtml = `<span class="gcal-mini-events">${pills.slice(0, 2).join('')}${pills.length > 2 ? `<span class="gcal-mini-pill" style="background:#555;">+${pills.length - 2} más</span>` : ''}</span>`;
           }
@@ -6082,11 +6177,12 @@
             else if (totalPend > 0) { cls = 'pendiente'; tag = 'Pend.'; }
             else if (activeUnit && activeUnit.tipo !== 'experiencia' && snap.stockTotal > 1) {
               if (snap.stockLibre === 0) { cls = 'ocupado'; tag = 'Lleno'; }
-              else if (snap.stockUsado > 0) { cls = 'parcial'; tag = `${snap.stockLibre}/${snap.stockTotal} lib.`; }
+              else if (snap.stockLibre < snap.stockTotal) { cls = 'parcial'; tag = `${snap.stockLibre}/${snap.stockTotal} lib.`; }
               else { cls = 'libre'; tag = `${snap.stockTotal}/${snap.stockTotal} lib.`; }
             }
             else if (totalRes > 0 && hasCustomSlots && snap.freeSlotsCount > 0) { cls = 'parcial'; tag = `${snap.freeSlotsCount} libre`; }
             else if (totalRes > 0) { cls = 'ocupado'; tag = 'Reserv.'; }
+            else if (snap.anotCount > 0) { cls = hasCustomSlots || snap.stockLibre > 0 ? 'parcial' : 'ocupado'; tag = 'Tel/WA'; }
             if (hasCustomSlots) {
               slotBarsHtml = `<span class="cal-slot-bars" aria-hidden="true">${snap.slotStates.map((st) => `<span class="cal-slot-bar-seg seg-${st.status}"></span>`).join('')}</span>`;
             }
@@ -6127,12 +6223,12 @@
         if (!activeUnit && units.length > 0) {
           const hasAny = units.some((u) => {
             const s = getDaySnapshot(dIso, ficha, disp, reservasEmp, u);
-            return s.activeReservas.length > 0 || s.manualCount > 0;
+            return s.activeReservas.length > 0 || s.manualCount > 0 || s.anotCount > 0;
           });
           if (hasAny) dateSet.add(dIso);
         } else {
           const snapCheck = getDaySnapshot(dIso, ficha, disp, reservasEmp, activeUnit);
-          if (snapCheck.activeReservas.length > 0 || snapCheck.manualCount > 0) dateSet.add(dIso);
+          if (snapCheck.activeReservas.length > 0 || snapCheck.manualCount > 0 || snapCheck.anotCount > 0) dateSet.add(dIso);
         }
       }
       const sortedDates = Array.from(dateSet).sort();
@@ -6257,7 +6353,7 @@
         try {
           if (gcalBackendReady && gcal.conectado) {
             // 1) Publica la disponibilidad (solo fechas) para el feed iCal.
-            const icalEvents = global.BioTourGoogleCalendar.buildIcalEvents(reservasEmp, disp);
+            const icalEvents = global.BioTourGoogleCalendar.buildIcalEvents(reservasEmp, await Store.getDisponibilidadIcal(ficha.id));
             await global.BioTourGoogleCalendar.publishIcal(emp.id, icalEvents);
             // 2) Empuja a Google los eventos de reservas confirmadas futuras.
             const futuras = reservasEmp.filter((r) => (r.estado === 'Reservado' || r.estado === 'Completada') && (r.fechaFin || r.fechaInicio) >= todayIso);
@@ -6292,7 +6388,7 @@
     const goSubBtn = document.getElementById('btn-cal-go-sub');
     if (goSubBtn) goSubBtn.addEventListener('click', () => { appState.empTab = 'suscripcion'; renderEmprendedorPanel(); });
     const copyIcalBtn = document.getElementById('btn-copy-ical-feed');
-    if (copyIcalBtn) copyIcalBtn.addEventListener('click', (e) => {
+    if (copyIcalBtn) copyIcalBtn.addEventListener('click', async (e) => {
       e.preventDefault();
       e.stopPropagation();
       if (gcalBackendReady && gcal.conectado) {
@@ -6300,7 +6396,7 @@
         copyToClipboard(copyIcalBtn.getAttribute('data-ical-url'), 'Enlace iCal copiado.');
       } else {
         // Sin backend: descarga un .ics real generado en el navegador.
-        const icalEvents = global.BioTourGoogleCalendar.buildIcalEvents(reservasEmp, disp);
+        const icalEvents = global.BioTourGoogleCalendar.buildIcalEvents(reservasEmp, await Store.getDisponibilidadIcal(ficha.id));
         global.BioTourGoogleCalendar.downloadIcs(icalEvents, emp.id);
         showToast('Archivo .ics descargado con tu disponibilidad.');
       }
@@ -6338,6 +6434,7 @@
           <input type="text" class="gcal-slot-name" value="${escapeHtml(nombre)}" placeholder="Nombre">
           <input type="time" class="gcal-slot-start" value="${escapeHtml(inicio)}">
           <input type="time" class="gcal-slot-end" value="${escapeHtml(fin)}">
+          <input type="number" min="1" class="gcal-slot-cupos" aria-label="Cupos" title="Cupos" value="${Store.cuposDe(activeUnit, null)}">
           <button type="button" class="btn btn-outline btn-xs gcal-slot-del">✕</button>
         `;
         listEl.appendChild(div);
@@ -6367,16 +6464,19 @@
         saveHorBtn.addEventListener('click', async () => {
           try {
             const rows = Array.from(listEl.querySelectorAll('.gcal-slot-edit-row'));
+            const cupos = {};
             const slots = rows
               .map((row) => {
                 const n = (row.querySelector('.gcal-slot-name').value || '').trim();
                 const s = (row.querySelector('.gcal-slot-start').value || '').trim();
                 const e = (row.querySelector('.gcal-slot-end').value || '').trim();
                 if (!s || !e) return '';
-                return n ? `${n} (${s}–${e})` : `${s}–${e}`;
+                const label = n ? `${n} (${s}–${e})` : `${s}–${e}`;
+                cupos[label] = row.querySelector('.gcal-slot-cupos').value;
+                return label;
               })
               .filter(Boolean);
-            await Store.updateUnitHorarios(ficha.id, activeUnit.id, slots);
+            await Store.updateUnitHorarios(ficha.id, activeUnit.id, slots, cupos);
             appState.calShowHorariosEditor = false;
             appState.calSlot = 'Día completo';
             showToast(slots.length > 0 ? `Horarios de "${activeUnit.nombre}" guardados.` : `"${activeUnit.nombre}" quedó por noche / día completo.`);
@@ -6406,6 +6506,9 @@
         showToast('Disponibilidad actualizada.');
         await renderEmprendedorPanel();
       } catch (err) { showToast(err.message, true); }
+    }));
+    container.querySelectorAll('[data-anot-del]').forEach((b) => b.addEventListener('click', async () => {
+      try { await Store.removeAnotacion(b.getAttribute('data-anot-del')); showToast('Anotación quitada.'); await renderEmprendedorPanel(); } catch (err) { showToast(err.message, true); }
     }));
     container.querySelectorAll('[data-slot-manual-date]').forEach((b) => b.addEventListener('click', () => openEmpQuickManualModal(emp, ficha, b.getAttribute('data-slot-manual-date'), b.getAttribute('data-slot-manual-name'), b.getAttribute('data-slot-unit-id') || null)));
     container.querySelectorAll('[data-day-close]').forEach((b) => b.addEventListener('click', async () => { try { await Store.blockFullDay(ficha.id, b.getAttribute('data-day-close'), 'Día cerrado completo', b.getAttribute('data-slot-unit-id') || null); showToast('Día cerrado.'); await renderEmprendedorPanel(); } catch (err) { showToast(err.message, true); } }));
