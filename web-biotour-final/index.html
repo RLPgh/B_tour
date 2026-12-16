@@ -23,6 +23,7 @@
       <nav class="header-nav" aria-label="Navegación principal">
         <button type="button" class="header-nav-link active" data-header-nav="alojamiento">Hospedajes</button>
         <button type="button" class="header-nav-link" data-header-nav="evento_dia">Experiencias y servicios</button>
+        <button type="button" class="header-nav-link" data-header-nav="nosotros">Nosotros</button>
         <button type="button" class="header-nav-link" data-header-nav="emprende">Emprende con nosotros</button>
       </nav>
       <div class="header-right-cluster">
@@ -198,6 +199,14 @@
           </button>
         </div>
 
+        <div class="catalog-search-bar" role="search" aria-label="Buscar destinos por nombre o servicio">
+          <span class="catalog-search-icon" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          </span>
+          <input type="search" id="catalog-text-search" maxlength="100" autocomplete="off" placeholder="Buscar por nombre de emprendimiento, comuna o servicio (ej: Huicaleifu, tinaja, Salto del Laja)..." aria-label="Buscar por nombre de emprendimiento, comuna o servicio">
+          <button type="button" class="catalog-search-clear" id="btn-clear-text-search" hidden aria-label="Limpiar búsqueda">&times;</button>
+        </div>
+
         <div class="chip-row" id="chips-categorias" aria-label="Filtro rápido por categoría"></div>
 
         <div class="chip-row" id="chips-modo-operacion" aria-label="Filtro por tipo de emprendimiento"></div>
@@ -205,14 +214,19 @@
         <div id="active-filter-banner" class="notice notice-info" style="display:none;"></div>
 
         <div class="cards-grid" id="fichas-grid"></div>
+        <div id="catalog-pagination" class="catalog-pagination" aria-label="Paginación del catálogo"></div>
 
         <div class="trust-strip" data-tour="client-trust" aria-label="Cómo funciona BioTour">
           <div class="trust-card">
-            <h3 id="trust-2-title">1. Elige unidades a tu medida</h3>
+            <h3 id="trust-1-title">1. Trato directo y sin comisiones</h3>
+            <p id="trust-1-desc">Conectas directamente con emprendedores verificados de las 14 comunas, sin cobros ocultos de intermediarios.</p>
+          </div>
+          <div class="trust-card">
+            <h3 id="trust-2-title">2. Elige unidades a tu medida</h3>
             <p id="trust-2-desc">Combina cabañas por capacidad y experiencias por horario en un mismo carrito.</p>
           </div>
           <div class="trust-card">
-            <h3 id="trust-3-title">2. Asistencia oficial BioTour</h3>
+            <h3 id="trust-3-title">3. Asistencia oficial BioTour</h3>
             <p id="trust-3-desc">¿Tienes dudas antes de reservar? Escribe directo al WhatsApp oficial de BioTour.</p>
           </div>
         </div>
@@ -314,16 +328,10 @@
             <img src="./assets/logo-negro.png" alt="BioTour" style="height:40px; width:auto;">
             <div>
               <h2 style="margin-bottom:2px;">Panel Administrativo BioTour</h2>
-              <p class="section-subtitle">Operación comercial, planes, moderación y afiliaciones — Catalina Carrasco</p>
+              <p class="section-subtitle">Operación comercial, planes, revisión de fotos e inscripciones — Catalina Carrasco</p>
             </div>
           </div>
           <div class="panel-header-buttons">
-            <button type="button" class="btn btn-outline btn-sm" id="btn-open-supabase-panel">
-              &#9729; Cloud Supabase <span class="notif-pill-count" id="sb-dock-badge" style="background:#4d6d48; color:#fff; margin-left:4px;">Local</span>
-            </button>
-            <button type="button" class="btn btn-outline btn-sm" id="btn-edit-biotour-bank">
-              Cuenta Bancaria BioTour
-            </button>
             <button type="button" class="btn btn-dark btn-sm" id="btn-admin-tour">
               ? Guía del Panel
             </button>
@@ -336,17 +344,20 @@
           <button type="button" class="tab-btn active" data-admin-tab="hoy">
             Hoy <span class="tab-badge" id="badge-admin-hoy" style="display:none;">0</span>
           </button>
-          <button type="button" class="tab-btn" data-admin-tab="catalogo">
-            Catálogo y Cobertura <span class="tab-badge" id="badge-admin-cat" style="display:none;">0</span>
+          <button type="button" class="tab-btn" data-admin-tab="pymes">
+            Emprendimientos <span class="tab-badge" id="badge-admin-pymes" style="display:none;">0</span>
           </button>
-          <button type="button" class="tab-btn" data-admin-tab="ventas">
-            Ventas y Conversión <span class="tab-badge" id="badge-admin-ven" style="display:none;">0</span>
+          <button type="button" class="tab-btn" data-admin-tab="calidad">
+            Calidad <span class="tab-badge" id="badge-admin-calidad" style="display:none;">0</span>
           </button>
-          <button type="button" class="tab-btn" data-admin-tab="planes">
-            Planes y Portada 15d <span class="tab-badge" id="badge-admin-pla" style="display:none;">0</span>
+          <button type="button" class="tab-btn" data-admin-tab="comercial">
+            Comercial <span class="tab-badge" id="badge-admin-comercial" style="display:none;">0</span>
           </button>
-          <button type="button" class="tab-btn" data-admin-tab="red">
-            Red, Reseñas y Cupones <span class="tab-badge" id="badge-admin-red" style="display:none;">0</span>
+          <button type="button" class="tab-btn" data-admin-tab="reportes">
+            Comunas e Historial
+          </button>
+          <button type="button" class="tab-btn" data-admin-tab="config">
+            Configuración
           </button>
         </div>
 
@@ -367,6 +378,7 @@
           Contacto comercial: hola@biotourbiobio.cl · WhatsApp BioTour: +56 9 8200 4410
         </p>
         <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-outline btn-sm" id="btn-footer-about" style="min-height:40px;">Sobre BioTour</button>
           <button type="button" class="btn btn-outline btn-sm" id="btn-footer-terms" style="min-height:40px;">Términos y Condiciones</button>
           <button type="button" class="btn btn-primary btn-sm" id="btn-footer-affiliate" style="min-height:40px;">Registrar mi emprendimiento</button>
         </div>
@@ -377,6 +389,49 @@
       </div>
     </div>
   </footer>
+
+  <!-- Modal: Sobre BioTour (Identidad oficial de marca) -->
+  <div class="modal-backdrop" id="modal-sobre-biotour" role="dialog" aria-modal="true" aria-labelledby="about-biotour-heading">
+    <div class="modal-box about-modal-box">
+      <div class="about-modal-hero">
+        <button type="button" class="modal-close about-modal-close" data-close-modal="modal-sobre-biotour" aria-label="Cerrar">&times;</button>
+        <div class="about-modal-hero-inner">
+          <img src="./assets/logo-blanco.png" alt="BioTour" class="about-modal-logo">
+          <span class="about-modal-eyebrow" id="about-biotour-badge">Región del Biobío · Chile</span>
+          <h2 id="about-biotour-heading">Sobre BioTour</h2>
+          <p id="about-biotour-sub" class="about-modal-sub">Santa Bárbara &amp; Provincia de Biobío · Nuestra identidad</p>
+        </div>
+      </div>
+      <div class="about-modal-body" id="sobre-biotour-section">
+        <p id="about-biotour-p1" class="about-lead-quote">
+          BioTour nace en la Región del Biobío, a orillas del río que le da nombre. Este territorio, y en particular la comuna de Santa Bárbara, es nuestra raíz y el punto de partida de este proyecto; el lugar que impulsó la creación de BioTour y que forma parte esencial de su identidad.
+        </p>
+        <p id="about-biotour-p2" class="about-body-p">
+          Buscamos promover y visibilizar los destinos de la región, poniendo en valor su riqueza natural, cultural y humana, con una proyección clara de expansión hacia otros destinos del país. Nuestro propósito es crecer, conectar territorios y, a largo plazo, posicionar a Chile como un destino atractivo a nivel internacional.
+        </p>
+        <p id="about-biotour-p3" class="about-body-p">
+          Aspiramos a convertirnos en una agencia de turismo de alcance nacional e internacional, capaz de conectar a viajeros de todo el mundo con la diversidad natural y turística de Chile, y al mismo tiempo acompañar a los chilenos a descubrir nuevos destinos fuera del país, siempre bajo una guía cercana, profesional y con identidad.
+        </p>
+        <div class="about-pillars-row">
+          <div class="about-pillar">
+            <strong>14 Comunas</strong>
+            <span>Turismo rural y natural del Biobío</span>
+          </div>
+          <div class="about-pillar">
+            <strong>0% Comisión</strong>
+            <span>Trato directo con emprendedores</span>
+          </div>
+          <div class="about-pillar">
+            <strong>Identidad Local</strong>
+            <span>Raíz en Santa Bárbara, proyección país</span>
+          </div>
+        </div>
+        <div class="about-modal-footer">
+          <button type="button" class="btn btn-forest" data-close-modal="modal-sobre-biotour">Explorar destinos del Biobío</button>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <!-- MODAL 1: ORIENTACIÓN EN 3 CLICS -->
   <div class="modal-backdrop" id="modal-assistant" role="dialog" aria-modal="true" aria-labelledby="assistant-title">
