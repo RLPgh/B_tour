@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=28">
+  <link rel="stylesheet" href="./styles.css?v=29">
 </head>
 <body>
   <a href="#top" class="skip-link">Saltar al contenido principal</a>
@@ -640,20 +640,6 @@
     </div>
   </div>
 
-  <!-- Modal: Pago en línea "próximamente" (al elegir medio de pago) -->
-  <div class="modal-backdrop" id="modal-pago-proximamente" role="dialog" aria-modal="true" aria-labelledby="pago-prox-title">
-    <div class="modal-box" style="max-width:460px;">
-      <div class="modal-header">
-        <h2 id="pago-prox-title" style="margin:0;">Pago en línea · Próximamente</h2>
-        <button type="button" class="modal-close" data-close-modal="modal-pago-proximamente" aria-label="Cerrar">&times;</button>
-      </div>
-      <div class="modal-body">
-        <p id="pago-prox-body" style="margin:0 0 16px;">El pago en línea se habilitará muy pronto.</p>
-        <button type="button" class="btn btn-primary btn-block" id="btn-pago-prox-volver">Volver al carrito</button>
-      </div>
-    </div>
-  </div>
-
   <!-- Modal: Diagnóstico y Prueba Real Supabase (PostgreSQL + Auth + RLS) -->
   <div class="modal-backdrop" id="modal-supabase-live" role="dialog" aria-modal="true" aria-labelledby="sb-live-title">
     <div class="modal-box" style="max-width:640px;">
@@ -683,8 +669,9 @@
   <script src="./services/supabaseConfig.js"></script>
   <script src="./services/supabaseLiveClient.js"></script>
   <script src="./services/googleCalendarClient.js"></script>
-  <script src="./services/biotourStore.js?v=28"></script>
-  <script src="./services/calendarioReserva.js?v=28"></script>
-  <script src="./app.js?v=28"></script>
+  <script src="./services/reservasCompartidas.js?v=29"></script>
+  <script src="./services/biotourStore.js?v=29"></script>
+  <script src="./services/calendarioReserva.js?v=29"></script>
+  <script src="./app.js?v=29"></script>
 </body>
 </html>

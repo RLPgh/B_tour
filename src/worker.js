@@ -436,6 +436,12 @@ export default {
         return handleIcalFeed(request, env, decodeURIComponent(icalMatch[1]));
       }
 
+      // Reservas compartidas entre navegadores (solo responde en localhost).
+      if (pathname === '/api/reservas' || pathname === '/api/reservas/reservas.json') {
+        const { handleReservas } = await import('./reservasCompartidas.js');
+        return await handleReservas(request);
+      }
+
       if (pathname.startsWith('/api/')) return json({ error: 'Ruta no encontrada.' }, 404);
     } catch (e) {
       return json({ error: 'Error interno del Worker.', detail: String(e && e.message || e) }, 500);
