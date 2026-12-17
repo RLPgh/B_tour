@@ -1032,53 +1032,65 @@
         desc: 'Si necesitas resolver dudas antes de reservar, las consultas se canalizan al WhatsApp oficial de BioTour.'
       }
     ],
+    // Un paso por pestaña, en el mismo orden y con el mismo nombre que en el panel.
+    // descVitrina: texto para quien no ha iniciado actividades; soloFormalizado: ese perfil no ve la pestaña.
     emprendedor: [
       {
         selector: '[data-tour="emp-wizard"]',
-        title: '1. Personaliza tu panel en 3 pasos',
-        desc: 'Configura si ofreces hospedajes o experiencias, sincronización de agenda y reglas de tarifa.'
+        title: 'Personaliza tu panel',
+        desc: 'Indica qué ofreces, cómo llevas tus fechas y tus tarifas. Puedes cambiarlo cuando quieras.'
       },
       {
         empTab: 'calendario',
-        selector: '[data-tour="emp-calendar"]',
-        title: '2. Calendario',
-        desc: 'Mira qué días tienes reservados. Toca un día para ver el detalle, o usa "Cerrar día" cuando no vayas a atender.'
+        selector: '[data-emp-tab="calendario"]',
+        title: 'Calendario',
+        desc: 'Toca una fecha para ver sus reservas. Usa "Bloquear" si una unidad no está disponible y "Cerrar día" si no vas a atender.',
+        descVitrina: 'Toca una fecha y usa "+ Tel/WA" para anotar las reservas que recibes por teléfono o WhatsApp. Usa "Cerrar día" si no vas a atender.'
       },
       {
         empTab: 'reservas',
-        selector: '[data-tour="emp-reservas"]',
-        title: '3. Reservas y Vouchers (Empresas formalizadas)',
-        desc: 'Aprueba comprobantes de pago, marca estadías o experiencias completadas y gestiona eventuales rechazos con motivo.'
+        soloFormalizado: true,
+        selector: '[data-emp-tab="reservas"]',
+        title: 'Reservas',
+        desc: 'Las reservas pagadas en línea se confirman solas. Aquí las revisas, respondes cambios de fecha y registras devoluciones.'
       },
       {
         empTab: 'oferta',
-        selector: '[data-tour="emp-ficha"]',
-        title: '4. Mi Oferta y Servicios Adicionales',
-        desc: 'Administra tus modalidades de hospedaje/experiencias y extras opcionales compatibles desde una sola vista.'
+        selector: '[data-emp-tab="oferta"]',
+        title: 'Mi Oferta',
+        desc: 'Agrega tus hospedajes y experiencias con su precio, capacidad y cantidad. También puedes sumar servicios adicionales.'
+      },
+      {
+        empTab: 'ficha',
+        selector: '[data-emp-tab="ficha"]',
+        title: 'Galería',
+        desc: 'Sube las fotos de tu emprendimiento. BioTour las revisa antes de publicarlas, en un máximo de 24 horas.'
       },
       {
         empTab: 'resenas',
-        selector: '[data-tour="emp-resenas"]',
-        title: '5. Reseñas y permanencia',
-        desc: 'Responde las evaluaciones verificadas (el contador de la pestaña muestra las que no tienen respuesta) y revisa tu estado de permanencia por calidad.'
+        selector: '[data-emp-tab="resenas"]',
+        title: 'Reseñas',
+        desc: 'Lee y responde las evaluaciones de tus visitantes. El número en la pestaña indica cuántas faltan por responder.'
       },
       {
         empTab: 'marketing',
-        selector: '[data-tour="emp-marketing"]',
-        title: '6. Marketing: estadísticas, movimientos y cupones',
-        desc: 'Consulta vistas, clics y conversión, revisa los ingresos y egresos de tus reservas, solicita tu video mensual y gestiona tus cupones de Hospedaje.'
+        selector: '[data-emp-tab="marketing"]',
+        title: 'Marketing',
+        desc: 'Revisa los ingresos y egresos de tus reservas. Según tu plan, también tendrás estadísticas, cupones y videos.',
+        descVitrina: 'Revisa cómo le va a tu publicación. Las herramientas disponibles dependen de tu plan.'
       },
       {
         empTab: 'suscripcion',
-        selector: '[data-tour="emp-cupones-sub"]',
-        title: '7. Mi Plan',
-        desc: 'Revisa el vencimiento de tu plan, renueva o cambia de plan subiendo el comprobante y activa o desactiva la renovación automática.'
+        selector: '[data-emp-tab="suscripcion"]',
+        title: 'Mi Plan',
+        desc: 'Mira cuándo vence tu plan. Para renovarlo o cambiarlo, transfiere y sube tu comprobante.'
       },
       {
         empTab: 'configuracion',
-        selector: '[data-tour="emp-config"]',
-        title: '8. Configuración: Banco, Cancelación y Google Calendar',
-        desc: 'Edita tu cuenta bancaria para recibir pagos, tu política de cancelación y conecta tu Google Calendar.'
+        selector: '[data-emp-tab="configuracion"]',
+        title: 'Configuración',
+        desc: 'Revisa tu cuenta bancaria y tu política de cancelación, y conecta Google Calendar para ver ahí tus reservas.',
+        descVitrina: 'Edita la descripción y la tarifa que ven los viajeros. Aquí también encuentras el enlace para formalizar tu negocio.'
       }
     ],
     admin: [
@@ -1131,6 +1143,16 @@
     currentSelector: null,
     _rafPending: false,
 
+    steps() {
+      const steps = TOURS[this.role] || [];
+      if (this.role !== 'emprendedor') return steps;
+      const tabReservas = document.querySelector('[data-emp-tab="reservas"]');
+      const esVitrina = Boolean(tabReservas) && tabReservas.style.display === 'none';
+      return steps
+        .filter((s) => !(esVitrina && s.soloFormalizado))
+        .map((s, i) => ({ ...s, title: `${i + 1}. ${s.title}`, desc: (esVitrina && s.descVitrina) || s.desc }));
+    },
+
     async start(role) {
       const targetRole = role || appState.activeRole || 'cliente';
       this.role = targetRole;
@@ -1150,7 +1172,7 @@
     },
 
     async next() {
-      const steps = TOURS[this.role] || [];
+      const steps = this.steps();
       if (this.index + 1 >= steps.length) {
         this.stop();
         showToast('Guía interactiva completada.');
@@ -1178,7 +1200,7 @@
     },
 
     async showCurrentStep() {
-      const steps = TOURS[this.role] || [];
+      const steps = this.steps();
       const step = steps[this.index];
       if (!step) {
         this.stop();
