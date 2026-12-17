@@ -933,6 +933,13 @@
       resolvedUrl = fileMeta.previewUrl || fileMeta.src;
     }
 
+    if (!resolvedUrl && fileMeta && fileMeta.mimeType === 'application/json') {
+      // Pago en línea: no hay archivo que mostrar.
+      bodyEl.innerHTML = `<p style="margin:0;"><strong>${escapeHtml(fileMeta.fileName || 'Pago en línea')}</strong></p><p class="field-hint">Registrado el ${new Date(fileMeta.uploadedAt).toLocaleString('es-CL')}. Los pagos en línea no llevan comprobante adjunto.</p>`;
+      openModal('modal-preview');
+      return;
+    }
+
     if (!resolvedUrl) {
       bodyEl.innerHTML = `<div class="notice notice-warn">No se encontró el archivo en el almacenamiento local.</div>`;
       openModal('modal-preview');
@@ -2321,7 +2328,7 @@
                         <span class="badge ${r.estado === 'Reservado' || r.estado === 'Completada' ? 'badge-ok' : r.estado === 'Pendiente' ? 'badge-warn' : 'badge-danger'}">${escapeHtml(r.estado)}</span>
                       </div>
                       <div style="font-size:0.9rem;">
-                        <strong>Total:</strong> ${formatCLP(r.totalTransferir)} <span class="field-hint">· Pago en línea${r.estado === 'Pendiente' ? ' (por confirmar con el emprendedor)' : ''}</span>
+                        <strong>Total:</strong> ${formatCLP(r.totalTransferir)} <span class="field-hint">· ${r.pagoSimulado ? 'Pago de prueba' : 'Pago en línea'}${r.estado === 'Pendiente' ? ' (por confirmar con el emprendedor)' : ''}</span>
                       </div>
                       ${cancelBlock}
                       ${
@@ -5384,8 +5391,10 @@
           </div>
 
           <div class="notice" style="border:1px solid var(--borde); border-radius:10px; padding:12px 14px; margin-bottom:12px;">
-            <strong style="display:block; margin-bottom:2px;">Pago en línea (directo al emprendedor)</strong>
-            <p class="field-hint" style="margin:0;">El cobro se realiza con tarjeta o débito y va directo a la cuenta de <strong>${escapeHtml(emp.nombreComercial)}</strong>. BioTour no recibe ni administra estos fondos.</p>
+            <strong style="display:block; margin-bottom:2px;">${pasarelaConectada(b.metodoPago) ? 'Pago en línea (directo al emprendedor)' : 'Pago de prueba: no se cobrará dinero'}</strong>
+            <p class="field-hint" style="margin:0;">${pasarelaConectada(b.metodoPago)
+              ? `El cobro se realiza con tarjeta o débito y va directo a la cuenta de <strong>${escapeHtml(emp.nombreComercial)}</strong>. BioTour no recibe ni administra estos fondos.`
+              : `Al presionar Pagar, tu reserva queda registrada y confirmada con <strong>${escapeHtml(emp.nombreComercial)}</strong>.`}</p>
           </div>
 
           <form id="form-pago-online">
@@ -5415,15 +5424,17 @@
 
             <div style="margin-top:12px;">
               <strong style="display:block; margin-bottom:6px; font-size:0.9rem;">Elige tu medio de pago</strong>
-              <p class="field-hint" id="pay-terms-hint" style="margin:0 0 8px; ${b.aceptoTerminos ? 'display:none;' : ''}">Acepta los Términos y Condiciones para habilitar los medios de pago.</p>
-              <div class="pay-logos-row">
-                <button type="button" class="btn-pay-logo" data-pay-gateway="mercadopago" aria-label="Pagar con Mercado Pago" ${b.aceptoTerminos ? '' : 'disabled'}>
+              <div class="pay-logos-row" role="group" aria-label="Medio de pago">
+                <button type="button" class="btn-pay-logo" data-pay-gateway="mercadopago" aria-label="Mercado Pago" aria-pressed="${b.metodoPago === 'mercadopago'}">
                   <img src="assets/pay/mercadopago.webp" alt="Mercado Pago" loading="lazy">
                 </button>
-                <button type="button" class="btn-pay-logo" data-pay-gateway="kushki" aria-label="Pagar con Kushki" ${b.aceptoTerminos ? '' : 'disabled'}>
+                <button type="button" class="btn-pay-logo" data-pay-gateway="kushki" aria-label="Kushki" aria-pressed="${b.metodoPago === 'kushki'}">
                   <img src="assets/pay/kushki.png" alt="Kushki" loading="lazy">
                 </button>
               </div>
+              <p class="field-hint" id="pay-terms-hint" style="margin:10px 0 0; ${b.aceptoTerminos ? 'display:none;' : ''}">Acepta los Términos y Condiciones para poder pagar.</p>
+              <button type="button" class="btn btn-primary btn-block" id="btn-pagar" data-texto="Pagar ${formatCLP(total)}" style="margin-top:10px;" ${b.aceptoTerminos ? '' : 'disabled'}>Pagar ${formatCLP(total)}</button>
+              ${esEntornoLocal() ? '<button type="button" class="link-btn" id="btn-simular-rechazo" style="margin-top:8px;">Probar un pago rechazado</button>' : ''}
             </div>
 
             <div style="margin-top:12px;">
@@ -5440,7 +5451,7 @@
         <div>
           <h3 style="margin:0 0 8px;">Reserva confirmada</h3>
           <div style="text-align:center; padding:6px 0 12px;">
-            <span class="badge badge-ok" style="padding:7px 14px;">Pago recibido</span>
+            <span class="badge badge-ok" style="padding:7px 14px;">${r.pagoSimulado ? 'Pago de prueba registrado' : 'Pago recibido'}</span>
             <h3 style="font-size:1.6rem; margin:12px 0 6px;">${escapeHtml(r.codigo)}</h3>
             <p style="margin:0; font-size:0.92rem;">
               <strong>${escapeHtml(emp.nombreComercial)}</strong> ya tiene tu reserva y las fechas quedaron bloqueadas en su calendario.
@@ -5653,12 +5664,13 @@
         });
       }
 
-      // #4: los medios de pago sólo se habilitan si están aceptados los T&C.
+      // #4: el botón de pago sólo se habilita si están aceptados los T&C.
       const payButtons = Array.from(container.querySelectorAll('[data-pay-gateway]'));
+      const payNow = document.getElementById('btn-pagar');
       const payHint = document.getElementById('pay-terms-hint');
       const syncPayEnabled = () => {
         const ok = Boolean(b.aceptoTerminos);
-        payButtons.forEach((pb) => { pb.disabled = !ok; });
+        payNow.disabled = !ok;
         if (payHint) payHint.style.display = ok ? 'none' : '';
       };
       const termsCheck = document.getElementById('bk-accept-terms');
@@ -5680,30 +5692,30 @@
         });
       }
 
-      // #6: al elegir un medio de pago se muestra el aviso "próximamente" como pop-up.
-      // La pasarela cobra directo al emprendedor; cuando se configuren los endpoints en
-      // BioTourPayments.GATEWAY_CONFIG, aquí se iniciará el checkout real.
+      // Los logos eligen el medio; el botón "Pagar" registra la reserva.
       payButtons.forEach((btn) => {
         btn.addEventListener('click', () => {
-          syncStep2();
-          if (!b.aceptoTerminos) {
-            showToast('Debes aceptar los Términos y Condiciones antes de pagar.', true);
-            syncPayEnabled();
-            return;
-          }
-          const metodo = btn.getAttribute('data-pay-gateway');
-          b.metodoPago = metodo;
-          const label = metodo === 'mercadopago' ? 'Mercado Pago' : 'Kushki / Webpay';
-          const cfg = (global.BioTourPayments && global.BioTourPayments.GATEWAY_CONFIG) || {};
-          const endpoint = metodo === 'mercadopago' ? cfg.mercadoPagoEndpoint : cfg.kushkiEndpoint;
-          if (!endpoint) {
-            if (esEntornoLocal()) pagarEnPrueba(ficha, label, reRender);
-            else openPagoProximamenteModal(label);
-            return;
-          }
-          // TODO(pasarela): iniciar aquí el checkout real de ${label} con el cobro dirigido
-          // a la cuenta del emprendedor; al confirmar el pago, crear la reserva y avanzar a b.step = 3.
+          b.metodoPago = btn.getAttribute('data-pay-gateway');
+          payButtons.forEach((x) => x.setAttribute('aria-pressed', String(x === btn)));
         });
+      });
+
+      payNow.addEventListener('click', async () => {
+        syncStep2();
+        if (!document.getElementById('form-pago-online').reportValidity()) return;
+        payNow.disabled = true; // evita una reserva doble por doble clic
+        payNow.textContent = 'Registrando tu reserva…';
+        // TODO(pasarela): si pasarelaConectada(b.metodoPago), iniciar aquí el cobro real y llamar a
+        // confirmarReservaPagada solo cuando la pasarela confirme el pago.
+        if (!(await confirmarReservaPagada(ficha, reRender))) {
+          payNow.textContent = payNow.getAttribute('data-texto');
+          syncPayEnabled();
+        }
+      });
+
+      const rechazoBtn = document.getElementById('btn-simular-rechazo');
+      if (rechazoBtn) rechazoBtn.addEventListener('click', () => {
+        showToast('Pago rechazado (prueba). Tu carrito sigue intacto y no se bloqueó ninguna fecha.', true);
       });
 
       return;
@@ -5718,24 +5730,14 @@
     }
   }
 
-  // Solo en el equipo de desarrollo: permite recorrer la reserva completa sin dinero real.
   function esEntornoLocal() {
     return ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname);
   }
 
-  async function pagarEnPrueba(ficha, label, reRender) {
-    const form = document.getElementById('form-pago-online');
-    if (form && !form.reportValidity()) return;
-    const b = appState.booking;
-    const aprobado = await showConfirmDialog(
-      `Pago de prueba (solo en este equipo). ${label} aún no está conectado: no se cobrará dinero. ¿Simular que el pago fue aprobado?`,
-      { okLabel: 'Aprobar pago de prueba', cancelLabel: 'Simular rechazo' }
-    );
-    if (!aprobado) {
-      showToast('Pago rechazado (prueba). Tu carrito sigue intacto y no se bloqueó ninguna fecha.', true);
-      return;
-    }
-    await confirmarReservaPagada(ficha, reRender);
+  // Mientras la pasarela no tenga su dirección en BioTourPayments.GATEWAY_CONFIG, el pago es de prueba.
+  function pasarelaConectada(metodo) {
+    const cfg = (global.BioTourPayments && global.BioTourPayments.GATEWAY_CONFIG) || {};
+    return Boolean(metodo === 'mercadopago' ? cfg.mercadoPagoEndpoint : cfg.kushkiEndpoint);
   }
 
   // Crea la reserva una vez aprobado el pago. La pasarela real debe llamar a esta misma función.
@@ -5754,6 +5756,8 @@
         notas: b.notas,
         cuponCodigo: b.cuponResult && b.cuponResult.valid ? b.cuponCodigo : '',
         metodoPago: b.metodoPago,
+        pagoSimulado: !pasarelaConectada(b.metodoPago),
+        cuentaEmail: (appState.currentUser && appState.currentUser.email) || b.clienteEmail,
         aceptoTerminos: b.aceptoTerminos
       }, null);
       stopCheckoutTimer();
@@ -5762,23 +5766,19 @@
         notas: '', aceptoTerminos: false, fechaInicio: '', fechaFin: ''
       });
       await reRender();
-      window.scrollTo({ top: 0 });
+      // En celular la confirmación queda bajo las fotos y el calendario: llévalo hasta ella.
+      const tarjeta = document.getElementById('sticky-booking-card');
+      if (tarjeta) {
+        const bajoEncabezado = document.querySelector('.site-header').offsetHeight + 80;
+        window.scrollTo({ top: Math.max(0, tarjeta.getBoundingClientRect().top + window.scrollY - bajoEncabezado) });
+      }
       await refreshNotificationBadge();
       sincronizarConGoogle(reserva);
+      return true;
     } catch (err) {
       showToast(err.message, true);
+      return false;
     }
-  }
-
-  // #6: pop-up "próximamente" al elegir medio de pago.
-  function openPagoProximamenteModal(label) {
-    const titleEl = document.getElementById('pago-prox-title');
-    const bodyEl = document.getElementById('pago-prox-body');
-    if (titleEl) titleEl.textContent = 'Pago en línea · Próximamente';
-    if (bodyEl) {
-      bodyEl.textContent = `El pago con ${label} se habilitará muy pronto. Estamos finalizando la integración de la pasarela para que el cobro vaya directo al emprendedor.`;
-    }
-    openModal('modal-pago-proximamente');
   }
 
   /* ========================================================================
@@ -7188,7 +7188,7 @@
 
                 <div class="res-amount-row">
                   <span class="res-amount-direct">Pago total (100%): ${formatCLP(totalRes)} CLP</span>
-                  <span class="res-amount-sub">Sin saldo pendiente al llegar</span>
+                  <span class="res-amount-sub">${r.pagoSimulado ? 'Pago de prueba, sin dinero real' : 'Sin saldo pendiente al llegar'}</span>
                 </div>
 
                 ${r.reprogramacion && r.reprogramacion.estado === 'solicitada'
@@ -11561,15 +11561,6 @@
       });
     }
 
-    // #6: "Volver al carrito" desde el pop-up de pago → vuelve a la página de carrito.
-    const payProxBack = document.getElementById('btn-pago-prox-volver');
-    if (payProxBack) {
-      payProxBack.addEventListener('click', () => {
-        closeModal('modal-pago-proximamente');
-        openCarritoPage();
-      });
-    }
-
     document.getElementById('emp-selector').addEventListener('change', (e) => {
       appState.empId = e.target.value;
       appState.calUnitId = 'all';
@@ -11801,6 +11792,59 @@
     }
   }
 
+  /* ---------- Refresco del panel cuando otra ventana cambia las reservas ---------- */
+  function initRefrescoReservas() {
+    let pendiente = false;
+    let conocidas = null;
+
+    const ocupado = () => {
+      const a = document.activeElement;
+      const escribiendo = a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName);
+      return Boolean(escribiendo || document.querySelector('.modal-backdrop.open') || appState.calShowHorariosEditor || TourEngine.active);
+    };
+
+    const avisarNuevas = async () => {
+      const reservas = await Store.getReservas();
+      const antes = conocidas;
+      conocidas = new Map(reservas.map((r) => [r.id, r.estado]));
+      if (!antes || appState.activeRole !== 'emprendedor') return;
+      const nuevas = reservas.filter((r) => !antes.has(r.id) && r.emprendedorId === appState.empId);
+      if (nuevas.length === 1) showToast(`Nueva reserva ${nuevas[0].codigo}: ${nuevas[0].clienteNombre}, ${formatCompactDateRange(nuevas[0].fechaInicio, nuevas[0].fechaFin)}.`);
+      else if (nuevas.length > 1) showToast(`${nuevas.length} reservas nuevas.`);
+    };
+
+    const refrescar = async () => {
+      if (!pendiente || ocupado()) return; // no interrumpe a quien está escribiendo
+      pendiente = false;
+      const y = window.scrollY;
+      if (appState.activeRole === 'emprendedor' && ['calendario', 'reservas', 'marketing'].includes(appState.empTab)) await renderEmprendedorPanel();
+      else if (appState.activeRole === 'viajero') await renderViajeroPanel();
+      window.scrollTo({ top: y, behavior: 'instant' });
+    };
+
+    const alCambiar = async () => {
+      pendiente = true;
+      await avisarNuevas();
+      await refreshNotificationBadge();
+      await refrescar();
+    };
+
+    const enLocal = ['localhost', '127.0.0.1'].includes(global.location.hostname);
+    if (enLocal && !(global.BioTourCompartidas && global.BioTourCompartidas.estaActivo())) {
+      showToast('Las reservas no se están compartiendo entre ventanas. Reinicia el servidor con npx wrangler dev y recarga.', true);
+    }
+    Store.getReservas().then((rs) => { conocidas = new Map(rs.map((r) => [r.id, r.estado])); });
+    global.addEventListener('biotour:datos-actualizados', alCambiar);
+    // Otra pestaña del mismo navegador: solo si cambiaron las reservas o el calendario.
+    const huella = (raw) => {
+      try { const s = JSON.parse(raw); return JSON.stringify([s.reservas, s.disponibilidad, s.anotaciones]); } catch (_) { return ''; }
+    };
+    global.addEventListener('storage', (e) => {
+      if (e.key === Store.STATE_KEY && huella(e.oldValue) !== huella(e.newValue)) alCambiar();
+    });
+    setInterval(refrescar, 2000);
+  }
+
   function initSupabaseLiveBridge() {
     const sb = global.BioTourSupabase;
     if (!sb) return;
@@ -11862,6 +11906,7 @@
     global.__biotourReady = true;
     if (typeof global.__biotourHideBootError === 'function') global.__biotourHideBootError();
     initSupabaseLiveBridge();
+    initRefrescoReservas();
     await refreshNotificationBadge();
     handleGcalReturn();
     if (appState.currentUser && appState.currentUser.rol === 'emprendedor') {

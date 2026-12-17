@@ -53,6 +53,19 @@ El cambio es **automático** mediante las variables de build (sin editar código
 
 ---
 
+## Pago de prueba y reservas en ambos paneles
+
+Mientras no haya pasarela conectada, el botón **Pagar** registra la reserva sin cobrar dinero. Queda confirmada, bloquea las fechas y aparece en *Reservas* del emprendedor y en *Mis reservas* del viajero, marcada como pago de prueba.
+
+| Dónde se usa | Qué ve cada navegador |
+|---|---|
+| **Local** (`npx wrangler dev --port 8788`) | Todos los navegadores del mismo computador comparten las reservas, en un JSON descargable en `/api/reservas/reservas.json`. Los paneles se actualizan solos en unos 3 segundos. |
+| **Publicada** en Cloudflare | Cada navegador guarda sus propias reservas. Para verla en ambos paneles hay que usar el mismo navegador. Compartirlas en internet requiere guardarlas en Supabase, que aún no tiene tabla de reservas. |
+
+Para conectar la pasarela real: completa `GATEWAY_CONFIG` en `services/paymentGatewayAdapter.js` e implementa el cobro donde dice `TODO(pasarela)` en `app.js`. La reserva debe crearse solo cuando la pasarela confirme el pago.
+
+---
+
 ## Cuentas de prueba (contraseña: `123`)
 
 Para demostraciones en vivo se recomienda abrir 3 ventanas separadas (normal, incógnito y otro perfil/navegador):

@@ -114,6 +114,23 @@ describe('Reservas', () => {
     assert.equal(r.totalTransferir, P.calculatePaymentBreakdown(r.precioBruto, 'kushki').montoTotal);
     assert.equal(r.montoRealRecibido, r.totalTransferir);
   });
+  test('el pago de prueba queda confirmado y lo ven el emprendedor y la cuenta del viajero', async () => {
+    const r = await S.createReserva(pedido({ pagoSimulado: true, cuentaEmail: 'viajero@biotour.cl', clienteEmail: 'otro@correo.cl', metodoPago: 'mercadopago' }), null);
+    assert.equal(r.estado, 'Reservado');
+    assert.equal(r.pagoSimulado, true);
+    const tiene = async (f) => (await S.getReservas(f)).some((x) => x.id === r.id);
+    assert.deepEqual([await tiene({ emprendedorId: 'emp-huicaleifu' }), await tiene({ clienteEmail: 'viajero@biotour.cl' }), await tiene({ clienteEmail: 'otro@correo.cl' })], [true, true, true]);
+  });
+  test('la reserva cumple las reglas de la tabla pagos de Supabase', async () => {
+    const r = await S.createReserva(pedido({ pagoSimulado: true }), null);
+    const sql = fs.readFileSync(path.join(__dirname, '..', 'sql', '01-supabase-evidencia-hibrida-y-rls.sql'), 'utf8');
+    const metodos = sql.match(/metodo IN \(([^)]+)\)/)[1];
+    assert.ok(metodos.includes(`'${r.metodoPago}'`));
+    assert.ok(r.codigo.length <= 40);
+    const neto = r.precioBruto - r.descuentoMonto;
+    assert.ok(neto > 0 && Number.isInteger(r.totalTransferir));
+    assert.equal(neto + r.ivaMonto + r.recargoPasarela, r.totalTransferir);
+  });
   test('la estadía no se puede completar antes de que termine', async () => {
     const r = await S.createReserva(pedido(), null);
     await assert.rejects(S.confirmVoucher2(r.id), /cuando termine/);

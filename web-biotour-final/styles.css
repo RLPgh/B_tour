@@ -4175,6 +4175,7 @@ button.today-rail-row:hover {
   border-color: var(--verde-musgo, #44583a);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
 }
+.btn-pay-logo[aria-pressed="true"], .btn-pay-logo[aria-pressed="true"]:hover { border: 3px solid var(--naranjo) !important; }
 .btn-pay-logo:active:not(:disabled) { transform: translateY(1px); }
 
 .terms-check-row {

@@ -1162,8 +1162,12 @@
     return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
   }
 
-  function generateReservaCode() {
-    return `BT-2026-${Math.floor(1000 + Math.random() * 9000)}`;
+  // El código identifica el pago en la base de datos: no puede repetirse.
+  function generateReservaCode(state) {
+    let codigo;
+    do codigo = `BT-2026-${Math.floor(1000 + Math.random() * 9000)}`;
+    while (state && state.reservas.some((r) => r.codigo === codigo));
+    return codigo;
   }
 
   function generateDirectCode() {
@@ -4028,6 +4032,77 @@
     return mutated;
   }
 
+  /* ---------- Datos compartidos entre navegadores (services/reservasCompartidas.js) ---------- */
+  const LISTAS_COMPARTIDAS = ['reservas', 'anotaciones', 'notificaciones'];
+  const leidoDe = new WeakMap(); // estado en memoria → texto de localStorage desde el que se leyó
+  const compartidas = () => (global.BioTourCompartidas && global.BioTourCompartidas.estaActivo() ? global.BioTourCompartidas : null);
+
+  // Cambios entre dos versiones, elemento por elemento.
+  function calcularCambios(antes, ahora) {
+    const ops = [];
+    LISTAS_COMPARTIDAS.forEach((col) => {
+      const previos = new Map((antes[col] || []).map((x) => [x.id, JSON.stringify(x)]));
+      const actuales = ahora[col] || [];
+      (col === 'anotaciones' ? actuales : [...actuales].reverse()).forEach((x) => {
+        if (previos.get(x.id) !== JSON.stringify(x)) ops.push({ col, id: x.id, valor: x });
+      });
+      if (col === 'anotaciones') {
+        const quedan = new Set(actuales.map((x) => x.id));
+        previos.forEach((_v, id) => { if (!quedan.has(id)) ops.push({ col, id, valor: null }); });
+      }
+    });
+    const dAntes = antes.disponibilidad || {};
+    const dAhora = ahora.disponibilidad || {};
+    new Set([...Object.keys(dAntes), ...Object.keys(dAhora)]).forEach((ficha) => {
+      const a = dAntes[ficha] || {};
+      const b = dAhora[ficha] || {};
+      new Set([...Object.keys(a), ...Object.keys(b)]).forEach((clave) => {
+        if (JSON.stringify(a[clave]) !== JSON.stringify(b[clave])) {
+          ops.push({ col: 'disponibilidad', ficha, clave, valor: b[clave] === undefined ? null : b[clave] });
+        }
+      });
+    });
+    return ops;
+  }
+
+  function aplicarCambios(datos, ops) {
+    ops.forEach((op) => {
+      if (op.col === 'disponibilidad') {
+        if (!datos.disponibilidad[op.ficha]) datos.disponibilidad[op.ficha] = {};
+        if (op.valor == null) delete datos.disponibilidad[op.ficha][op.clave];
+        else datos.disponibilidad[op.ficha][op.clave] = op.valor;
+        return;
+      }
+      if (!Array.isArray(datos[op.col])) datos[op.col] = [];
+      const lista = datos[op.col];
+      const i = lista.findIndex((x) => x.id === op.id);
+      if (op.valor == null) { if (i >= 0) lista.splice(i, 1); }
+      else if (i >= 0) lista[i] = op.valor;
+      else if (op.col === 'anotaciones') lista.push(op.valor);
+      else lista.unshift(op.valor);
+    });
+  }
+
+  const conexionCompartida = {
+    leer() {
+      const st = loadState();
+      return { reservas: st.reservas, anotaciones: st.anotaciones || [], notificaciones: st.notificaciones || [], disponibilidad: st.disponibilidad };
+    },
+    // Reemplaza los datos comunes por los del JSON y conserva lo que aún no se ha enviado.
+    aplicar(datos, pendientes) {
+      const st = loadState();
+      const huella = () => JSON.stringify([st.reservas, st.anotaciones || [], st.notificaciones || [], st.disponibilidad]);
+      const antes = huella();
+      LISTAS_COMPARTIDAS.forEach((c) => { st[c] = datos[c] || []; });
+      st.disponibilidad = datos.disponibilidad || {};
+      (st.fichas || []).forEach((f) => { if (!st.disponibilidad[f.id]) st.disponibilidad[f.id] = {}; });
+      aplicarCambios(st, pendientes);
+      if (huella() === antes) return false;
+      escribirEstado(st);
+      return true;
+    }
+  };
+
   /* ---------- Carga y guardado de estado ---------- */
   function normalizeFullPaymentModel(state) {
     if (!state || !Array.isArray(state.reservas)) return;
@@ -4050,6 +4125,7 @@
       if (raw) {
         const parsed = JSON.parse(raw);
         if (parsed && parsed.version === 7 && parsed.fichas && parsed.emprendedores) {
+          leidoDe.set(parsed, raw);
           normalizeFullPaymentModel(parsed);
           if (syncReservationLifecycle(parsed)) {
             saveState(parsed);
@@ -4071,14 +4147,36 @@
     if (state && state.metricas) {
       state.metricas.ultimaActualizacion = new Date().toISOString();
     }
+    const sync = compartidas();
+    const base = sync && leidoDe.get(state);
+    if (base) {
+      const ops = calcularCambios(JSON.parse(base), state);
+      const actual = global.localStorage.getItem(STATE_KEY);
+      if (actual && actual !== base) {
+        // Otro navegador o pestaña guardó entretanto: se aplican solo nuestros cambios sobre lo último.
+        const ultimo = JSON.parse(actual);
+        LISTAS_COMPARTIDAS.forEach((c) => { state[c] = ultimo[c] || []; });
+        state.disponibilidad = ultimo.disponibilidad || {};
+        aplicarCambios(state, ops);
+      }
+      escribirEstado(state);
+      sync.registrar(ops);
+      return state;
+    }
+    escribirEstado(state);
+    return state;
+  }
+
+  function escribirEstado(state) {
     try {
       if (global.localStorage) {
-        global.localStorage.setItem(STATE_KEY, JSON.stringify(state));
+        const raw = JSON.stringify(state);
+        global.localStorage.setItem(STATE_KEY, raw);
+        leidoDe.set(state, raw);
       }
     } catch (_err) {
       // Si localStorage excede cuota, se mantiene en memoria
     }
-    return state;
   }
 
   function pushAudit(state, actor, accion, detalle) {
@@ -4254,6 +4352,8 @@
 
     async init() {
       await openMediaDB();
+      loadState();
+      if (global.BioTourCompartidas) await global.BioTourCompartidas.iniciar(conexionCompartida);
       return loadState();
     },
 
@@ -6206,12 +6306,15 @@
       if (filters.estado) list = list.filter((r) => r.estado === filters.estado);
       if (filters.clienteEmail) {
         const em = filters.clienteEmail.trim().toLowerCase();
-        list = list.filter((r) => (r.clienteEmail || '').toLowerCase() === em);
+        // La cuenta que reservó o el correo de contacto: el viajero puede escribir otro correo al pagar.
+        list = list.filter((r) => (r.cuentaEmail || '').toLowerCase() === em || (r.clienteEmail || '').toLowerCase() === em);
       }
       return list;
     },
 
     async createReserva(payload, voucherFile) {
+      // Trae primero lo último de los otros navegadores, para no vender un cupo ya tomado.
+      if (compartidas()) await compartidas().sincronizar();
       const metodoPagoPre = ['transferencia', 'kushki', 'mercadopago'].includes(payload.metodoPago)
         ? payload.metodoPago
         : 'transferencia';
@@ -6259,6 +6362,9 @@
         payload.serviciosAdicionales || []
       );
       const hasAloj = cartPricing.items.some((i) => i.tipo === 'alojamiento');
+      if (hasAloj && (!payload.fechaFin || payload.fechaFin <= payload.fechaInicio)) {
+        throw new Error('La fecha de salida debe ser posterior al ingreso.');
+      }
       const modalidad = hasAloj ? 'alojamiento' : 'evento_dia';
       const fechaFinFinal = hasAloj ? payload.fechaFin : payload.fechaInicio;
 
@@ -6319,7 +6425,7 @@
 
       const reserva = {
         id: generateId('res'),
-        codigo: generateReservaCode(),
+        codigo: generateReservaCode(state),
         fichaId: ficha.id,
         emprendedorId: ficha.emprendedorId,
         modalidad,
@@ -6329,6 +6435,7 @@
         clienteNombre: payload.clienteNombre.trim(),
         clienteEmail: payload.clienteEmail.trim().toLowerCase(),
         clienteTelefono: payload.clienteTelefono.trim(),
+        cuentaEmail: String(payload.cuentaEmail || payload.clienteEmail).trim().toLowerCase(),
         fechaInicio: payload.fechaInicio,
         fechaFin: fechaFinFinal,
         noches: cartPricing.noches,
@@ -6341,6 +6448,7 @@
         descuentoMonto: descuento,
         cuponAsumidoPor,
         metodoPago,
+        pagoSimulado: isOnlineGateway && Boolean(payload.pagoSimulado),
         recargoPasarela,
         ivaMonto: pago ? pago.iva : null,
         confirmadaEn: isOnlineGateway ? new Date().toISOString() : null,
@@ -6391,15 +6499,16 @@
           'reserva_confirmada',
           'emprendedor',
           `Nueva reserva pagada en línea (${reserva.codigo})`,
-          `${reserva.clienteNombre} pagó $${totalFinal.toLocaleString('es-CL')}. La fecha ya quedó bloqueada en tu calendario.`
+          `${reserva.clienteNombre} pagó $${totalFinal.toLocaleString('es-CL')}${reserva.pagoSimulado ? ' (pago de prueba, sin dinero real)' : ''}. La fecha ya quedó bloqueada en tu calendario.`
         );
         pushAudit(
           state,
           `Viajero (${reserva.clienteNombre})`,
           'Reserva pagada en línea',
-          `${reserva.codigo} en ${ficha.titulo} · $${totalFinal.toLocaleString('es-CL')}.`
+          `${reserva.codigo} en ${ficha.titulo} · $${totalFinal.toLocaleString('es-CL')}${reserva.pagoSimulado ? ' (pago de prueba)' : ''}.`
         );
         saveState(state);
+        if (compartidas()) await compartidas().sincronizar();
         return reserva;
       }
 
@@ -7540,6 +7649,7 @@
       const fresh = buildSeedState();
       syncReservationLifecycle(fresh);
       saveState(fresh);
+      if (compartidas()) await compartidas().reiniciar(conexionCompartida.leer());
       return fresh;
     }
   };
