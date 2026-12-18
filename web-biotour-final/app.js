@@ -5247,12 +5247,8 @@
       : { montoNeto, iva: Math.round(montoNeto * 0.19), comisionPasarela: Math.round(montoNeto * 0.02), montoTotal: Math.round(montoNeto * 1.21), etiquetaValidacion: 'Validación inmediata en línea' };
     const total = payBreak.montoTotal;
     const hasAloj = cartPricing.items.some((i) => i.tipo === 'alojamiento');
-    const isOnlyExp = cartPricing.items.length > 0 && !hasAloj;
-    const pctAnticipo = isOnlyExp && Number(ficha.porcentajeAnticipoExperiencia) === 100 ? 100 : 50;
-    const anticipo50 = pctAnticipo === 100 ? total : Math.round(total * 0.5);
-    const saldo50 = Math.max(0, total - anticipo50);
-    const lblVoucher1 = pctAnticipo === 100 ? '100% pago al reservar (Voucher 1)' : '50% anticipo ahora (Voucher 1)';
-    const lblVoucher2 = pctAnticipo === 100 ? 'Saldo al llegar al recinto' : '50% al llegar al recinto (Voucher 2)';
+    const isTransferencia = b.metodoPago === 'transferencia';
+    const empBanco = (emp && emp.banco) || {};
 
     const fichaHasAloj = Array.isArray(ficha.modalidades) && ficha.modalidades.includes('alojamiento');
 
@@ -5364,7 +5360,7 @@
     if (b.step === 2) {
       return `
         <div>
-          <h3 style="margin:0 0 8px;">Pago en línea</h3>
+          <h3 style="margin:0 0 8px;">${isTransferencia ? 'Pago por transferencia bancaria' : 'Pago en línea'}</h3>
 
           <div class="payment-split-box">
             <div class="payment-split-row">
@@ -5381,20 +5377,33 @@
                     <span>Comisión de la pasarela (2%)</span>
                     <strong>${formatCLP(payBreak.comisionPasarela)} CLP</strong>
                   </div>`
-                : ''
+                : `<div class="payment-split-row" style="color:var(--exito);">
+                    <span>Comisión por transferencia</span>
+                    <strong>$0 CLP (0%)</strong>
+                  </div>`
             }
             <div class="payment-split-row" style="border-top:1px solid var(--borde); padding-top:6px; margin-top:4px;">
-              <span><strong>Total a pagar:</strong></span>
+              <span><strong>Total a pagar (100%):</strong></span>
               <strong style="font-size:1.15rem; color:var(--verde-musgo);">${formatCLP(total)} CLP</strong>
             </div>
             <div class="field-hint" style="margin-top:4px;">Política de Cancelación: <strong>${escapeHtml(policy.nombre)}</strong> — ${escapeHtml(policy.resumen)}${payBreak.comisionPasarela > 0 ? ' Si cancelas tú, la comisión de la pasarela (2%) no se devuelve.' : ''}</div>
           </div>
 
           <div class="notice" style="border:1px solid var(--borde); border-radius:10px; padding:12px 14px; margin-bottom:12px;">
-            <strong style="display:block; margin-bottom:2px;">${pasarelaConectada(b.metodoPago) ? 'Pago en línea (directo al emprendedor)' : 'Pago de prueba: no se cobrará dinero'}</strong>
-            <p class="field-hint" style="margin:0;">${pasarelaConectada(b.metodoPago)
-              ? `El cobro se realiza con tarjeta o débito y va directo a la cuenta de <strong>${escapeHtml(emp.nombreComercial)}</strong>. BioTour no recibe ni administra estos fondos.`
-              : `Al presionar Pagar, tu reserva queda registrada y confirmada con <strong>${escapeHtml(emp.nombreComercial)}</strong>.`}</p>
+            <strong style="display:block; margin-bottom:2px;">${
+              isTransferencia
+                ? 'Transferencia directa al emprendedor (0% comisión)'
+                : pasarelaConectada(b.metodoPago)
+                  ? 'Pago en línea (directo al emprendedor)'
+                  : 'Pago de prueba: no se cobrará dinero'
+            }</strong>
+            <p class="field-hint" style="margin:0;">${
+              isTransferencia
+                ? `Transfiere el 100% a la cuenta de <strong>${escapeHtml(emp.nombreComercial)}</strong> y adjunta tu comprobante. Tus fechas se retienen mientras el emprendedor valida el abono (máx. día hábil siguiente).`
+                : pasarelaConectada(b.metodoPago)
+                  ? `El cobro se realiza con tarjeta o débito y va directo a la cuenta de <strong>${escapeHtml(emp.nombreComercial)}</strong>. BioTour no recibe ni administra estos fondos.`
+                  : `Al presionar Pagar, tu reserva queda registrada y confirmada con <strong>${escapeHtml(emp.nombreComercial)}</strong>.`
+            }</p>
           </div>
 
           <form id="form-pago-online">
@@ -5415,16 +5424,12 @@
               <input type="text" id="bk-notas" value="${escapeHtml(b.notas)}" placeholder="Ej: Llegamos a las 16:00">
             </div>
 
-            <label class="terms-check-row">
-              <input type="checkbox" id="bk-accept-terms" ${b.aceptoTerminos ? 'checked' : ''} required>
-              <span>
-                Acepto los <button type="button" class="link-btn" id="btn-open-terms-inline">Términos y Condiciones</button> y la Política de Cancelación (${escapeHtml(policy.nombre)}).
-              </span>
-            </label>
-
             <div style="margin-top:12px;">
               <strong style="display:block; margin-bottom:6px; font-size:0.9rem;">Elige tu medio de pago</strong>
-              <div class="pay-logos-row" role="group" aria-label="Medio de pago">
+              <div class="pay-logos-row" role="group" aria-label="Medio de pago" style="grid-template-columns:repeat(3, 1fr);">
+                <button type="button" class="btn-pay-logo" data-pay-gateway="transferencia" aria-label="Transferencia bancaria (0% comisión)" aria-pressed="${isTransferencia}" style="font-weight:700; font-size:0.84rem; color:var(--verde-bosque); padding:8px 6px; line-height:1.2;">
+                  🏦 Transferencia<br><span style="font-size:0.74rem; color:var(--exito);">0% comisión</span>
+                </button>
                 <button type="button" class="btn-pay-logo" data-pay-gateway="mercadopago" aria-label="Mercado Pago" aria-pressed="${b.metodoPago === 'mercadopago'}">
                   <img src="assets/pay/mercadopago.webp" alt="Mercado Pago" loading="lazy">
                 </button>
@@ -5432,9 +5437,39 @@
                   <img src="assets/pay/kushki.png" alt="Kushki" loading="lazy">
                 </button>
               </div>
-              <p class="field-hint" id="pay-terms-hint" style="margin:10px 0 0; ${b.aceptoTerminos ? 'display:none;' : ''}">Acepta los Términos y Condiciones para poder pagar.</p>
-              <button type="button" class="btn btn-primary btn-block" id="btn-pagar" data-texto="Pagar ${formatCLP(total)}" style="margin-top:10px;" ${b.aceptoTerminos ? '' : 'disabled'}>Pagar ${formatCLP(total)}</button>
-              ${esEntornoLocal() ? '<button type="button" class="link-btn" id="btn-simular-rechazo" style="margin-top:8px;">Probar un pago rechazado</button>' : ''}
+            </div>
+
+            ${
+              isTransferencia
+                ? `<div class="summary-box" style="margin-top:12px; padding:12px 14px; font-size:0.88rem; background:#f7faf4; border:1px solid #cdd8be;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
+                      <strong style="color:var(--verde-musgo);">Datos bancarios del emprendedor</strong>
+                      <button type="button" class="btn btn-outline btn-xs" id="btn-copy-bank-data">Copiar datos</button>
+                    </div>
+                    <div class="summary-row"><span>Banco</span><strong>${escapeHtml(empBanco.institucion || 'BancoEstado')}</strong></div>
+                    <div class="summary-row"><span>Tipo y N° cuenta</span><strong>${escapeHtml(empBanco.tipoCuenta || 'Cuenta Vista')} · ${escapeHtml(empBanco.numero || 'Por confirmar')}</strong></div>
+                    <div class="summary-row"><span>Titular / RUT</span><strong>${escapeHtml(empBanco.titular || emp.titular || emp.nombreComercial)} (${escapeHtml(empBanco.rut || '—')})</strong></div>
+                    <div class="summary-row"><span>Correo comprobante</span><strong>${escapeHtml(empBanco.correoComprobante || emp.email || '—')}</strong></div>
+                    <div class="field" style="margin:10px 0 0;">
+                      <label for="bk-voucher-file"><strong>Adjuntar comprobante de transferencia *</strong></label>
+                      <input type="file" id="bk-voucher-file" accept="image/jpeg,image/png,image/webp,application/pdf" required>
+                      <div class="field-hint" style="margin-top:4px;">Imagen (JPG, PNG, WebP) o PDF · Máx. 5 MB. Solo el emprendedor podrá ver y validar este archivo.</div>
+                    </div>
+                  </div>`
+                : ''
+            }
+
+            <label class="terms-check-row" style="margin-top:12px;">
+              <input type="checkbox" id="bk-accept-terms" ${b.aceptoTerminos ? 'checked' : ''} required>
+              <span>
+                Acepto los <button type="button" class="link-btn" id="btn-open-terms-inline">Términos y Condiciones</button> y la Política de Cancelación (${escapeHtml(policy.nombre)}).
+              </span>
+            </label>
+
+            <div>
+              <p class="field-hint" id="pay-terms-hint" style="margin:8px 0 0; ${b.aceptoTerminos ? 'display:none;' : ''}">Acepta los Términos y Condiciones para poder continuar.</p>
+              <button type="button" class="btn btn-primary btn-block" id="btn-pagar" data-texto="${isTransferencia ? `Enviar comprobante (${formatCLP(total)})` : `Pagar ${formatCLP(total)}`}" style="margin-top:10px;" ${b.aceptoTerminos ? '' : 'disabled'}>${isTransferencia ? `Enviar comprobante (${formatCLP(total)})` : `Pagar ${formatCLP(total)}`}</button>
+              ${!isTransferencia && esEntornoLocal() ? '<button type="button" class="link-btn" id="btn-simular-rechazo" style="margin-top:8px;">Probar un pago rechazado</button>' : ''}
             </div>
 
             <div style="margin-top:12px;">
@@ -5447,22 +5482,33 @@
 
     if (b.step === 3 && b.createdReserva) {
       const r = b.createdReserva;
+      const isPendingTransfer = r.metodoPago === 'transferencia' && r.estado !== 'Reservado';
       return `
         <div>
-          <h3 style="margin:0 0 8px;">Reserva confirmada</h3>
+          <h3 style="margin:0 0 8px;">${isPendingTransfer ? 'Comprobante enviado' : 'Reserva confirmada'}</h3>
           <div style="text-align:center; padding:6px 0 12px;">
-            <span class="badge badge-ok" style="padding:7px 14px;">${r.pagoSimulado ? 'Pago de prueba registrado' : 'Pago recibido'}</span>
+            <span class="badge ${isPendingTransfer ? 'badge-warn' : 'badge-ok'}" style="padding:7px 14px;">${
+              isPendingTransfer
+                ? 'Pendiente de validación por el emprendedor'
+                : r.pagoSimulado
+                  ? 'Pago de prueba registrado'
+                  : 'Pago recibido'
+            }</span>
             <h3 style="font-size:1.6rem; margin:12px 0 6px;">${escapeHtml(r.codigo)}</h3>
             <p style="margin:0; font-size:0.92rem;">
-              <strong>${escapeHtml(emp.nombreComercial)}</strong> ya tiene tu reserva y las fechas quedaron bloqueadas en su calendario.
+              ${
+                isPendingTransfer
+                  ? `<strong>${escapeHtml(emp.nombreComercial)}</strong> recibió tu comprobante y lo revisará desde su panel. Tus fechas quedaron bloqueadas preventivamente mientras confirma el abono.`
+                  : `<strong>${escapeHtml(emp.nombreComercial)}</strong> ya tiene tu reserva y las fechas quedaron bloqueadas en su calendario.`
+              }
             </p>
           </div>
           <div class="summary-box" style="padding:12px 14px; font-size:0.9rem;">
             <div class="summary-row"><span>Recinto</span><strong>${escapeHtml(ficha.titulo)}</strong></div>
             <div class="summary-row"><span>Unidades</span><strong>${escapeHtml(r.tarifaTipo)}</strong></div>
             <div class="summary-row"><span>Fechas</span><strong>${formatCompactDateRange(r.fechaInicio, r.fechaFin)}</strong></div>
-            <div class="summary-row"><span>${r.saldoPendiente50 === 0 ? 'Pago 100% al reservar (Voucher 1)' : '50% Anticipo (Voucher 1)'}</span><strong>${formatCLP(r.montoAnticipo50)}</strong></div>
-            ${r.saldoPendiente50 > 0 ? `<div class="summary-row"><span>50% al llegar (Voucher 2)</span><strong>${formatCLP(r.saldoPendiente50)}</strong></div>` : '<div class="summary-row"><span>Saldo al llegar</span><strong>$0 (Pagado 100%)</strong></div>'}
+            <div class="summary-row"><span>Medio de pago</span><strong>${r.metodoPago === 'transferencia' ? 'Transferencia bancaria (0%)' : escapeHtml(r.metodoPago || 'Pasarela')}</strong></div>
+            <div class="summary-row"><span>Saldo al llegar</span><strong>$0 (Pago 100% al reservar)</strong></div>
             <div class="summary-row total"><span>Total reserva</span><span>${formatCLP(r.totalTransferir)} CLP</span></div>
           </div>
           <div style="display:flex; flex-direction:column; gap:8px;">
@@ -5692,22 +5738,56 @@
         });
       }
 
-      // Los logos eligen el medio; el botón "Pagar" registra la reserva.
+      // Los botones eligen el medio y re-renderizan para recalcular comisión (0% transferencia vs 2% pasarela) y mostrar datos bancarios.
       payButtons.forEach((btn) => {
         btn.addEventListener('click', () => {
-          b.metodoPago = btn.getAttribute('data-pay-gateway');
-          payButtons.forEach((x) => x.setAttribute('aria-pressed', String(x === btn)));
+          syncStep2();
+          const nextMethod = btn.getAttribute('data-pay-gateway');
+          if (b.metodoPago !== nextMethod) {
+            b.metodoPago = nextMethod;
+            reRender();
+          }
         });
       });
+
+      const copyBankBtn = document.getElementById('btn-copy-bank-data');
+      if (copyBankBtn && _emp) {
+        copyBankBtn.addEventListener('click', async () => {
+          const bk = _emp.banco || {};
+          const txt = [
+            `Emprendimiento: ${_emp.nombreComercial || ''}`,
+            `Banco: ${bk.institucion || 'BancoEstado'}`,
+            `Cuenta: ${bk.tipoCuenta || 'Cuenta Vista'} ${bk.numero || ''}`,
+            `Titular: ${bk.titular || _emp.titular || ''} (${bk.rut || ''})`,
+            `Correo: ${bk.correoComprobante || _emp.email || ''}`
+          ].join('\n');
+          try {
+            if (navigator.clipboard && navigator.clipboard.writeText) await navigator.clipboard.writeText(txt);
+            showToast('Datos bancarios copiados.');
+          } catch (_) {
+            showToast('Copia los datos bancarios directamente desde la ficha.');
+          }
+        });
+      }
 
       payNow.addEventListener('click', async () => {
         syncStep2();
         if (!document.getElementById('form-pago-online').reportValidity()) return;
+        let voucherFile = null;
+        if (b.metodoPago === 'transferencia') {
+          const fileInput = document.getElementById('bk-voucher-file');
+          voucherFile = fileInput && fileInput.files && fileInput.files[0] ? fileInput.files[0] : null;
+          if (!voucherFile) {
+            showToast('Debes adjuntar el comprobante de transferencia (imagen o PDF).', true);
+            if (fileInput) fileInput.focus();
+            return;
+          }
+        }
         payNow.disabled = true; // evita una reserva doble por doble clic
-        payNow.textContent = 'Registrando tu reserva…';
+        payNow.textContent = b.metodoPago === 'transferencia' ? 'Enviando comprobante…' : 'Registrando tu reserva…';
         // TODO(pasarela): si pasarelaConectada(b.metodoPago), iniciar aquí el cobro real y llamar a
         // confirmarReservaPagada solo cuando la pasarela confirme el pago.
-        if (!(await confirmarReservaPagada(ficha, reRender))) {
+        if (!(await confirmarReservaPagada(ficha, reRender, voucherFile))) {
           payNow.textContent = payNow.getAttribute('data-texto');
           syncPayEnabled();
         }
@@ -5740,8 +5820,8 @@
     return Boolean(metodo === 'mercadopago' ? cfg.mercadoPagoEndpoint : cfg.kushkiEndpoint);
   }
 
-  // Crea la reserva una vez aprobado el pago. La pasarela real debe llamar a esta misma función.
-  async function confirmarReservaPagada(ficha, reRender) {
+  // Crea la reserva (pagada por pasarela o pendiente de validación por transferencia).
+  async function confirmarReservaPagada(ficha, reRender, voucherFile = null) {
     const b = appState.booking;
     try {
       const reserva = await Store.createReserva({
@@ -5756,10 +5836,10 @@
         notas: b.notas,
         cuponCodigo: b.cuponResult && b.cuponResult.valid ? b.cuponCodigo : '',
         metodoPago: b.metodoPago,
-        pagoSimulado: !pasarelaConectada(b.metodoPago),
+        pagoSimulado: b.metodoPago !== 'transferencia' && !pasarelaConectada(b.metodoPago),
         cuentaEmail: (appState.currentUser && appState.currentUser.email) || b.clienteEmail,
         aceptoTerminos: b.aceptoTerminos
-      }, null);
+      }, voucherFile);
       stopCheckoutTimer();
       Object.assign(b, {
         step: 3, createdReserva: reserva, cartItems: [], selectedAddons: [], cuponCodigo: '', cuponResult: null,
@@ -5773,7 +5853,7 @@
         window.scrollTo({ top: Math.max(0, tarjeta.getBoundingClientRect().top + window.scrollY - bajoEncabezado) });
       }
       await refreshNotificationBadge();
-      sincronizarConGoogle(reserva);
+      if (reserva.estado === 'Reservado') sincronizarConGoogle(reserva);
       return true;
     } catch (err) {
       showToast(err.message, true);

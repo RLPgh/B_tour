@@ -6329,9 +6329,21 @@
         throw new Error('El tiempo de 15 minutos para transferir expiró. Reinicia tu cotización.');
       }
       if (voucherFile) {
-        const allowed = voucherFile.type.startsWith('image/') || voucherFile.type === 'application/pdf';
-        if (!allowed) throw new Error('El comprobante debe ser una imagen (JPG/PNG) o archivo PDF.');
+        const allowedMimes = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
+        if (!allowedMimes.includes(voucherFile.type)) {
+          throw new Error('El comprobante debe ser una imagen (JPG, PNG, WebP) o archivo PDF.');
+        }
         if (voucherFile.size > MAX_VOUCHER_BYTES) throw new Error('El comprobante supera el límite máximo de 5 MB.');
+        if (typeof voucherFile.slice === 'function') {
+          const h = new Uint8Array(await voucherFile.slice(0, 12).arrayBuffer());
+          const isJpg = h[0] === 0xff && h[1] === 0xd8 && h[2] === 0xff;
+          const isPng = h[0] === 0x89 && h[1] === 0x50 && h[2] === 0x4e && h[3] === 0x47;
+          const isWebp = h[0] === 0x52 && h[1] === 0x49 && h[2] === 0x46 && h[3] === 0x46 && h[8] === 0x57 && h[9] === 0x45 && h[10] === 0x42 && h[11] === 0x50;
+          const isPdf = h[0] === 0x25 && h[1] === 0x50 && h[2] === 0x44 && h[3] === 0x46;
+          if (!(isJpg || isPng || isWebp || isPdf)) {
+            throw new Error('La cabecera binaria del comprobante no corresponde a una imagen o PDF válido.');
+          }
+        }
       }
 
       const state = loadState();
@@ -6412,13 +6424,14 @@
       const metodoPago = ['transferencia', 'kushki', 'mercadopago'].includes(payload.metodoPago)
         ? payload.metodoPago
         : 'transferencia';
-      const baseConIva = Math.max(0, cartPricing.precioBruto - descuento);
-      // En línea se registra exactamente el total que el viajero vio y pagó en el carrito (mismo cálculo).
-      const pago = isOnlineGateway && global.BioTourPayments
-        ? global.BioTourPayments.calculatePaymentBreakdown(baseConIva, metodoPago)
+      const baseNeta = Math.max(0, cartPricing.precioBruto - descuento);
+      // Mismo cálculo exacto del carrito: Neto + IVA 19% + (2% pasarela | 0% transferencia).
+      const pago = global.BioTourPayments
+        ? global.BioTourPayments.calculatePaymentBreakdown(baseNeta, metodoPago)
         : null;
-      const recargoPasarela = pago ? pago.comisionPasarela : isOnlineGateway ? Math.round(baseConIva * 0.02) : 0;
-      const totalFinal = pago ? pago.montoTotal : baseConIva + recargoPasarela;
+      const ivaCalc = pago ? pago.iva : Math.round(baseNeta * 0.19);
+      const recargoPasarela = pago ? pago.comisionPasarela : isOnlineGateway ? Math.round(baseNeta * 0.02) : 0;
+      const totalFinal = pago ? pago.montoTotal : baseNeta + ivaCalc + recargoPasarela;
       const pctAnticipo = 100;
       const montoAnticipo50 = totalFinal;
       const saldoPendiente50 = 0;
