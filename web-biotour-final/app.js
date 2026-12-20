@@ -1052,7 +1052,7 @@
         soloFormalizado: true,
         selector: '[data-emp-tab="reservas"]',
         title: 'Reservas',
-        desc: 'Las reservas pagadas en línea se confirman solas. Aquí las revisas, respondes cambios de fecha y registras devoluciones.'
+        desc: 'Las reservas pagadas en línea se confirman solas. Si el viajero paga por transferencia, revisa su comprobante y aprueba el pago. También respondes cambios de fecha y registras devoluciones.'
       },
       {
         empTab: 'oferta',
